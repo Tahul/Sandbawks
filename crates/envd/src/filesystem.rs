@@ -31,6 +31,7 @@
 //! computed.
 
 use std::collections::HashMap;
+use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
@@ -38,6 +39,7 @@ use std::time::SystemTime;
 
 use futures::Stream;
 use notify::{event::ModifyKind, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use tokio::io::AsyncWriteExt as _;
 use tokio::sync::Mutex;
 use tonic::{async_trait, Request, Response, Status};
 
@@ -376,6 +378,7 @@ impl Filesystem for FilesystemService {
         &self,
         request: Request<MakeDirRequest>,
     ) -> Result<Response<MakeDirResponse>, Status> {
+        let user = crate::user::resolve_for_request(request.metadata())?;
         let req = request.into_inner();
         let call_id = crate::gen_ai::next_call_id();
         let args = crate::gen_ai::capture_content()
@@ -383,11 +386,30 @@ impl Filesystem for FilesystemService {
         crate::gen_ai::instrument_tool("fs.make_dir", call_id, args.as_deref(), async move {
             let path = self.resolve(&req.path)?;
             // `create_dir_all` mirrors what the upstream E2B SDK's
-            // `files.makeDir` does — it creates parent dirs as needed
-            // rather than erroring on a missing prefix.
-            tokio::fs::create_dir_all(&path)
+            // `files.makeDir` does: parents are created as needed. Each missing
+            // component is created on its own so that only directories this
+            // call really created (not ones a concurrent request won the race
+            // for) are handed to the requesting user.
+            let mut missing: Vec<&Path> = path.ancestors().take_while(|p| !p.exists()).collect();
+            missing.reverse();
+            for dir in missing {
+                match tokio::fs::create_dir(dir).await {
+                    Ok(()) => {
+                        if let Some(u) = &user {
+                            u.chown(dir).map_err(io_to_status)?;
+                        }
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+                    Err(e) => return Err(io_to_status(e)),
+                }
+            }
+            if !tokio::fs::metadata(&path)
                 .await
-                .map_err(io_to_status)?;
+                .map_err(io_to_status)?
+                .is_dir()
+            {
+                return Err(Status::already_exists("path exists and is not a directory"));
+            }
             let md = tokio::fs::symlink_metadata(&path)
                 .await
                 .map_err(io_to_status)?;
@@ -650,6 +672,7 @@ impl Filesystem for FilesystemService {
         &self,
         request: Request<WriteAllRequest>,
     ) -> Result<Response<WriteAllResponse>, Status> {
+        let user = crate::user::resolve_for_request(request.metadata())?;
         let req = request.into_inner();
         let call_id = crate::gen_ai::next_call_id();
         let args = crate::gen_ai::capture_content()
@@ -660,9 +683,35 @@ impl Filesystem for FilesystemService {
             // metadata RPCs use is the only thing keeping a leaked-key
             // attacker from clobbering files outside the sandbox root.
             let path = self.resolve(&req.path)?;
-            tokio::fs::write(&path, &req.data)
+            // Whoever creates the file owns it: an exclusive create decides who
+            // that is, atomically, so a concurrent request or an overwrite never
+            // changes an existing owner. Ownership is applied through the open
+            // descriptor, not the path.
+            let mut file = match tokio::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&path)
                 .await
-                .map_err(io_to_status)?;
+            {
+                Ok(f) => {
+                    if let Some(u) = &user {
+                        u.fchown(f.as_raw_fd()).map_err(io_to_status)?;
+                    }
+                    f
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    tokio::fs::OpenOptions::new()
+                        .write(true)
+                        .create(true)
+                        .truncate(true)
+                        .open(&path)
+                        .await
+                        .map_err(io_to_status)?
+                }
+                Err(e) => return Err(io_to_status(e)),
+            };
+            file.write_all(&req.data).await.map_err(io_to_status)?;
+            file.flush().await.map_err(io_to_status)?;
             Ok(Response::new(WriteAllResponse {}))
         })
         .await

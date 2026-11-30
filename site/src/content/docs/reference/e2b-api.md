@@ -107,6 +107,33 @@ Long-running process streams aren't subject to the gateway's request timeout. Fo
 how these routes behave while a sandbox is still starting, see
 [The sandbox lifecycle](/explanation/sandbox-lifecycle/).
 
+### Running as a user
+
+`envd` can run commands and file operations as the user a request names. The
+SDKs name it as the username of an HTTP Basic `Authorization` header (and as the
+`username` query parameter on `/files`). `envd` reads it from the request's
+`authorization` metadata.
+
+| `envd` runs as | Request names | Result |
+|----------------|---------------|--------|
+| root | a user in the image's `/etc/passwd` | The process runs as that user: `setgroups` with the user's supplementary groups from `/etc/group`, then `setgid` and `setuid`. `HOME`, `USER` and `LOGNAME` are set, and the working directory defaults to the user's home. Files and directories the request creates are owned by that user. PTY processes too. |
+| root | no user | The default user, from the `SANDBAWKS_ENVD_DEFAULT_USER` environment variable, or `user` (the E2B SDK default) when it's unset. If the image has no such account, `envd` keeps running work as itself. |
+| root | a user the image doesn't have | `invalid_argument` error. |
+| not root | no user, `envd`'s own user, or the default user | Runs as `envd`'s own user, as before. |
+| not root | any other user | `permission_denied` error: `envd` can't switch users. |
+
+Run `envd` as root only in a VM-isolated sandbox such as Kata. A moved file keeps
+its owner, because a move creates nothing. File reads and writes still use
+`envd`'s own privileges: `envd` sets the owner of what it creates but doesn't
+apply the user's permission checks.
+
+:::caution
+The table describes `envd` itself. The gateway doesn't yet forward the SDK's
+`Authorization` header, or the `/files` `username` parameter, to `envd`
+([#67](https://github.com/hypotheosis/Sandbawks/issues/67)). Until it does, every
+request through Sandbawks takes the "no user" row, whatever user the SDK names.
+:::
+
 ## File helper routes
 
 Sandbawks also serves file routes that use the team API key instead of an `envd`
