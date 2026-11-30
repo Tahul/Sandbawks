@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 229,
+  "next_claim_seq": 234,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "827fc855f12b8025fa0c5ec017444986cbbb0708e2d64bf45fe5ca83da218a45"
+    "mac": "df5e9327be9ce815912825b7a03c93237fbac1626674719dde648f6d5a9654a9"
   },
-  "next_evidence_seq": 295,
+  "next_evidence_seq": 310,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "c65f4170676b5715962c01e81e0a1d9c3ba93a31fc371a4b6ef39cd2671b380a"
+    "mac": "3a002cd3453970627726d882b673f612f65692c509ec45b0f7308a2b2d054ce0"
   },
   "claims": [
     {
@@ -12754,6 +12754,18 @@
             "by": "server",
             "mac": "c69a5681b01cfc8da093b54f1c7d76229ec7367f604958d381c48e965bd3fca1"
           }
+        },
+        {
+          "id": "EVD-0309",
+          "kind": "analysis",
+          "locator": "children of CLM-0204",
+          "summary": "At 8e7714f every active child is supported, including the re-audited CLM-0207, CLM-0209 to CLM-0213, CLM-0221 and CLM-0227, and the new review-finding claims CLM-0229 to CLM-0232 and the 13-test count CLM-0233. Remaining caveat: the controller's ancestor rejection (CLM-0230) is supported by code reading only.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T13:31:46.388082050Z",
+          "seal": {
+            "by": "server",
+            "mac": "0df42f88afb0686a6fa6157f7d9fb716d875cfea22c660c2b3296905502b3ea0"
+          }
         }
       ],
       "verdicts": [
@@ -12795,13 +12807,26 @@
             "by": "server",
             "mac": "388e5b5c93514f244aa6f5a36674550f8ef8b2678fb3452e65abc52e5450d34a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported at 8e7714f; CLM-0230 rests on code reading because the controller test does not cover an ancestor source.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0309"
+          ],
+          "recorded_at": "2026-11-30T13:31:49.093028532Z",
+          "seal": {
+            "by": "server",
+            "mac": "e243df564ec7dda793af193649a90d7661536cd4e1fd7dad9bb806b41acfde59"
+          }
         }
       ],
       "created_at": "2026-11-30T12:55:58.164342931Z",
-      "updated_at": "2026-11-30T13:00:04.602949001Z",
+      "updated_at": "2026-11-30T13:31:49.093028532Z",
       "seal": {
         "by": "server",
-        "mac": "25cfdd91ffdd35ee74f394dc263f0cb2b93b0404cc1d480941cc8ed911b34dcc"
+        "mac": "91e68d6d6f0789ac04e5153563d2a965329fd3ff4d5e058b3ae60507d0195afa"
       }
     },
     {
@@ -12979,6 +13004,28 @@
             "by": "server",
             "mac": "c524dbfef7bfc60c0cb0572460252108ee0a545c05df6d983c026a88934b36c5"
           }
+        },
+        {
+          "id": "EVD-0301",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller populate (validate_populate_sources_rejects_hidden_and_malformed) at 8e7714f",
+          "summary": "Passed at head. Still rejects \"/home/user\", \"/home/user/\", \"/home/user/skel\", \"skel\", \"/etc/../x\" with the template name; accepts \"/etc/skel\", \"/home/user2\", \"/home/use\". The anchor on validate_populate_sources moved/changed because the check now also rejects ancestors (pod_adapter.rs:2383); the original rejection cases are unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 2363,
+                "end": 2394
+              },
+              "commit": "8e7714f31c2a501cbcb0ed85c0263d4205a36008"
+            }
+          },
+          "recorded_at": "2026-11-30T13:31:16.392256416Z",
+          "seal": {
+            "by": "server",
+            "mac": "165bd92cc2d4af9ee78883110d8b916f7e392379059bf0f06113ca6ff507e1d0"
+          }
         }
       ],
       "verdicts": [
@@ -12994,13 +13041,26 @@
             "by": "server",
             "mac": "99c05404cf879364c6955c61442991745b2cf7e3f703f817d848b1013367a944"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head after the ancestor check was added: the original rejected and accepted cases still pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0301"
+          ],
+          "recorded_at": "2026-11-30T13:31:33.886331617Z",
+          "seal": {
+            "by": "server",
+            "mac": "042dbea10e59b7d076ce3f4676cd250e92de7cbea0e69e9103536597e0db52da"
+          }
         }
       ],
       "created_at": "2026-11-30T12:55:58.164342931Z",
-      "updated_at": "2026-11-30T12:57:05.678857948Z",
+      "updated_at": "2026-11-30T13:31:33.886331617Z",
       "seal": {
         "by": "server",
-        "mac": "a8ff3ae4e5b4898b0cdb4d659712216fe1edecb6b8f5432cc1d0293fc085c9e1"
+        "mac": "d8a04670509d5648a735a40c34547e9062edb5de22bc6cb55a7f279e2c9c3923"
       }
     },
     {
@@ -13111,6 +13171,28 @@
             "by": "server",
             "mac": "67e8dc97e3be812300c7a228ed77b59646b4876ed7518649e8f3c34d2834f199"
           }
+        },
+        {
+          "id": "EVD-0302",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib populate (copy_reproduces_tree_modes_symlinks_and_mtimes, interrupted_file_write_...) at 8e7714f",
+          "summary": "Still passes after the atomic temp-and-rename file write: content, 0o750 mode, symlink target and .bashrc mtime asserted; 13 of 13 passed. finish() applies mode, owner and mtime to the temp file before the rename.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 446,
+                "end": 472
+              },
+              "commit": "8e7714f31c2a501cbcb0ed85c0263d4205a36008"
+            }
+          },
+          "recorded_at": "2026-11-30T13:31:18.626703958Z",
+          "seal": {
+            "by": "server",
+            "mac": "21fb78412971e1cd088524238d870cebe6e71aa17984cf27532102f940cc3107"
+          }
         }
       ],
       "verdicts": [
@@ -13126,13 +13208,26 @@
             "by": "server",
             "mac": "4500f4cf2a53597ed8d7bd311c0d580759c359814d95de006049420e53dd2de6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head after the atomic write: assertions still pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0302"
+          ],
+          "recorded_at": "2026-11-30T13:31:35.350907837Z",
+          "seal": {
+            "by": "server",
+            "mac": "4cf443ab32698734afabd9491dfda2bb03b0ad5b2ffe05d0ecfb08ddf417dd23"
+          }
         }
       ],
       "created_at": "2026-11-30T12:55:58.164342931Z",
-      "updated_at": "2026-11-30T12:57:08.749652364Z",
+      "updated_at": "2026-11-30T13:31:35.350907837Z",
       "seal": {
         "by": "server",
-        "mac": "308ecdc602f0186d0b4afca80feff16be21599f3cd58c6431df099992b54d930"
+        "mac": "ffc49cc08afa30ef04bee4fa2128f39a17998c702061c65e6af3e70a9f4f0185"
       }
     },
     {
@@ -13177,6 +13272,28 @@
             "by": "server",
             "mac": "cb2b4bd73c53dd76e9b88dfb4613baf21e2757dca94c20369f4715fcc50f4732"
           }
+        },
+        {
+          "id": "EVD-0303",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib populate (copy_does_not_clobber_existing_files) at 8e7714f",
+          "summary": "Passes at head. copy_dir still skips an existing entry, and write_then_publish additionally refuses to rename over an entry that appeared after the check (populate.rs:350-356).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 328,
+                "end": 361
+              },
+              "commit": "8e7714f31c2a501cbcb0ed85c0263d4205a36008"
+            }
+          },
+          "recorded_at": "2026-11-30T13:31:20.625942544Z",
+          "seal": {
+            "by": "server",
+            "mac": "df5484115297a16582921c3124024fe01c7c857eb5d5be33096f263d126d8d1d"
+          }
         }
       ],
       "verdicts": [
@@ -13192,13 +13309,26 @@
             "by": "server",
             "mac": "444339a01e9aa6a1c97410044beebb654186c98c24fa62d2818aa30200ea53c4"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: no-clobber test passes and the publish step never replaces an existing entry.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0303"
+          ],
+          "recorded_at": "2026-11-30T13:31:36.953276777Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0d39c30d2909cd337745df5cd78ed114c90a79acf0b565b4262b5c8652ea6ff"
+          }
         }
       ],
       "created_at": "2026-11-30T12:55:58.164342931Z",
-      "updated_at": "2026-11-30T12:57:10.113775851Z",
+      "updated_at": "2026-11-30T13:31:36.953276777Z",
       "seal": {
         "by": "server",
-        "mac": "81ebba0b67aa78d3866e6a9e6623079a9805cbdc38666639ee5e3b28c95c041e"
+        "mac": "40f6cc7e8aad018c0b95aa8715db528d2eb023c23766c55bf37f31d9af576ac3"
       }
     },
     {
@@ -13243,6 +13373,28 @@
             "by": "server",
             "mac": "5204e94bde447fc65c306ac32af588a6b33b89c570e3da3322d83f4831c84d5e"
           }
+        },
+        {
+          "id": "EVD-0304",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib populate (second_run_is_a_noop_and_does_not_resurrect_deleted_files, copy_reproduces_tree_modes_symlinks_and_mtimes) at 8e7714f",
+          "summary": "Both pass at head with the marker now published via temp file and rename: marker exists after success, second run is AlreadyPopulated and the deleted file stays gone.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 386,
+                "end": 407
+              },
+              "commit": "8e7714f31c2a501cbcb0ed85c0263d4205a36008"
+            }
+          },
+          "recorded_at": "2026-11-30T13:31:22.659267468Z",
+          "seal": {
+            "by": "server",
+            "mac": "09273d1c9258ea463bcdf474a8a19a1d6b0c029fd0c9cc05c11f955ef04710eb"
+          }
         }
       ],
       "verdicts": [
@@ -13258,13 +13410,26 @@
             "by": "server",
             "mac": "39f26029f4e52d48f1d11ba574b17716a165003f4b1d8b6a7816714f4ad9480e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head with the marker published by rename: marker and no-op tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0304"
+          ],
+          "recorded_at": "2026-11-30T13:31:38.488043802Z",
+          "seal": {
+            "by": "server",
+            "mac": "d923f8f9a1237b2ac404a48244c4ff07612318342acb522332fa2100ff77ec97"
+          }
         }
       ],
       "created_at": "2026-11-30T12:55:58.164342931Z",
-      "updated_at": "2026-11-30T12:57:11.581884906Z",
+      "updated_at": "2026-11-30T13:31:38.488043802Z",
       "seal": {
         "by": "server",
-        "mac": "058f26454df22f24e53c32aed7f818123f6b8b8dd3682837c542f0a227f0d2ba"
+        "mac": "0c3981ad949e98eb5f594bfe47b465d2629ed9017995e503580b780a1e235f2c"
       }
     },
     {
@@ -13309,6 +13474,28 @@
             "by": "server",
             "mac": "f17a4c71a62a9eb210cef0b632d1c149d91e8cdaf57f1c4c6453cafeec0f8d11"
           }
+        },
+        {
+          "id": "EVD-0305",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib populate (failed_copy_writes_no_marker_and_retry_completes, interrupted_file_write_leaves_no_partial_file_and_retry_is_complete, failed_marker_preparation_leaves_no_marker) at 8e7714f",
+          "summary": "All three pass at head: a failed copy leaves no marker and the retry completes; a failed file write leaves no partial file; a failed marker preparation leaves no marker.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 509,
+                "end": 533
+              },
+              "commit": "8e7714f31c2a501cbcb0ed85c0263d4205a36008"
+            }
+          },
+          "recorded_at": "2026-11-30T13:31:24.793344962Z",
+          "seal": {
+            "by": "server",
+            "mac": "010c29b1c8016eaa1808dc7f9e71a3c5fb79bbc425ad51cfb23e41f80041ba99"
+          }
         }
       ],
       "verdicts": [
@@ -13324,13 +13511,26 @@
             "by": "server",
             "mac": "7a6a5d15c107e70dd4f0df4856075788de65942c61741fbd8439a11b07e46dcb"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: the original failure test and the two new failure-injection tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0305"
+          ],
+          "recorded_at": "2026-11-30T13:31:39.921572225Z",
+          "seal": {
+            "by": "server",
+            "mac": "72e644070cad8d372a924ff56b5876d442cf1438cb40d184374432b0f535603c"
+          }
         }
       ],
       "created_at": "2026-11-30T12:55:58.164342931Z",
-      "updated_at": "2026-11-30T12:57:13.347882742Z",
+      "updated_at": "2026-11-30T13:31:39.921572225Z",
       "seal": {
         "by": "server",
-        "mac": "146ac2d8da13c4318288e25da134dd3f452f271f5bae79c6cc136a00606949e4"
+        "mac": "a897b38313436702bd91269dd6f0bf1548cd791ed40c81f8967997d92dd10374"
       }
     },
     {
@@ -13375,6 +13575,28 @@
             "by": "server",
             "mac": "c7a9e0e088a5174775763580b41f5c809431b90e4a7bcace734012ab4b61ec8b"
           }
+        },
+        {
+          "id": "EVD-0306",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib populate (missing_or_non_directory_source_is_an_error) at 8e7714f",
+          "summary": "Passes at head; SourceNotDirectory is unchanged by the review commits and its message still names source and mount (populate.rs:59-65).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 58,
+                "end": 65
+              },
+              "commit": "8e7714f31c2a501cbcb0ed85c0263d4205a36008"
+            }
+          },
+          "recorded_at": "2026-11-30T13:31:26.760583508Z",
+          "seal": {
+            "by": "server",
+            "mac": "19ac524d9ab90c85933cd5f0c23886fe3036d7c07d3994c3b7eae25b12fbf1ea"
+          }
         }
       ],
       "verdicts": [
@@ -13390,13 +13612,26 @@
             "by": "server",
             "mac": "034340f433ce5560ad7d9476be64ad108b4b2232c3ffc857b80ea099d086c5f1"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: test passes and the error text is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0306"
+          ],
+          "recorded_at": "2026-11-30T13:31:41.454847815Z",
+          "seal": {
+            "by": "server",
+            "mac": "be13b190d795591a36904905fa3304a5ff6bcc5c00bf8a538c121a3971125ecc"
+          }
         }
       ],
       "created_at": "2026-11-30T12:55:58.164342931Z",
-      "updated_at": "2026-11-30T12:57:14.822782063Z",
+      "updated_at": "2026-11-30T13:31:41.454847815Z",
       "seal": {
         "by": "server",
-        "mac": "0135cceb5daa09afac343fb57889f8bfab34cd0db70fd6ced92dfadaf1cd35f0"
+        "mac": "6913f651fffe1461f638a39feada3def5bebb0c6468ad63a9a5d60c343ebb559"
       }
     },
     {
@@ -14004,6 +14239,28 @@
             "by": "server",
             "mac": "7c02b9d0a4fb5b93ae62c4ecd93939bc0adbcacf376b90be00e51e690415b83d"
           }
+        },
+        {
+          "id": "EVD-0307",
+          "kind": "inspection",
+          "locator": "git diff 6edb99a..HEAD -- site changelog",
+          "summary": "The how-to, reference and changelog all still exist; the follow-up commits extend them (how-to bullet and sandbox.md sentence now mention a source that contains the mount; changelog gains a \"Review follow-up\" section).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/how-to/keep-sandbox-files-on-persistent-volumes.md",
+              "lines": {
+                "start": 140,
+                "end": 190
+              },
+              "commit": "8e7714f31c2a501cbcb0ed85c0263d4205a36008"
+            }
+          },
+          "recorded_at": "2026-11-30T13:31:28.926860113Z",
+          "seal": {
+            "by": "server",
+            "mac": "2472c76424508334f145307b98c95b36a6892b54d6aa366db13cae60fc08815e"
+          }
         }
       ],
       "verdicts": [
@@ -14019,13 +14276,26 @@
             "by": "server",
             "mac": "6823eec93eb29603fe3ed1673463ed8736450389eb557d1751b0ba34bf01ed14"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: the three doc artifacts still exist and were extended.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0307"
+          ],
+          "recorded_at": "2026-11-30T13:31:42.988349125Z",
+          "seal": {
+            "by": "server",
+            "mac": "61a598e9c5b49a9f7bcd6d0892876942a21ee1f39d124427d39875627dc7fc46"
+          }
         }
       ],
       "created_at": "2026-11-30T12:55:58.164342931Z",
-      "updated_at": "2026-11-30T12:57:30.044875294Z",
+      "updated_at": "2026-11-30T13:31:42.988349125Z",
       "seal": {
         "by": "server",
-        "mac": "85e090f6889b8e93a18b80d19f3b53488b80a2c744e21583b8fa6f5db7f5d02d"
+        "mac": "99b0e81af0dc376f8e5411ab6c34032b27790a1072cb2c97507e9f35b8c42e85"
       }
     },
     {
@@ -14440,6 +14710,28 @@
             "by": "server",
             "mac": "aa57b53e0f6d47c930143c3c5abd007c1e8cb4712872d9dcb1f21200882ff5e2"
           }
+        },
+        {
+          "id": "EVD-0308",
+          "kind": "inspection",
+          "locator": "how-to:176-185 at 8e7714f",
+          "summary": "The sentence about which errors name the template is unchanged; only the third bullet gained \"or contains the mount path (the copy would recurse into itself)\". envd's SourceOverlapsMount names source and mount and the controller's message names the template, so the doc still matches the code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/how-to/keep-sandbox-files-on-persistent-volumes.md",
+              "lines": {
+                "start": 176,
+                "end": 185
+              },
+              "commit": "8e7714f31c2a501cbcb0ed85c0263d4205a36008"
+            }
+          },
+          "recorded_at": "2026-11-30T13:31:30.927213013Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6c1a864d445a7312f8e45384109047f3154375f2dfdadb25eecd8b14817abd0"
+          }
         }
       ],
       "verdicts": [
@@ -14455,13 +14747,26 @@
             "by": "server",
             "mac": "81c2057600c98f458c2e936be6c37aa643ce7411edd8c0d2e5aa8e2a865f919a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: the template-naming sentence is unchanged and still matches the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0308"
+          ],
+          "recorded_at": "2026-11-30T13:31:44.454908433Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b0889fc646bc5598c00eba783ac4bb666677a028b2fafaf51352fb1b144e11b"
+          }
         }
       ],
       "created_at": "2026-11-30T12:59:16.899987026Z",
-      "updated_at": "2026-11-30T12:59:21.815679891Z",
+      "updated_at": "2026-11-30T13:31:44.454908433Z",
       "seal": {
         "by": "server",
-        "mac": "5df84f43b11d1c4e0d7e42bd08f0bc8bfa573b69377fe4a58808a94ea5c94575"
+        "mac": "7170f6634a69bf4f67bb390e7f4c51af42ceeaf116abcc5a8db2557bd6e939ae"
       }
     },
     {
@@ -14482,7 +14787,9 @@
         "from-issue:56"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "The envd populate test count is now 13; replaced by CLM-0233.",
+        "retired_at": "2026-11-30T13:31:13.920206665Z"
       },
       "evidence": [
         {
@@ -14514,10 +14821,352 @@
         }
       ],
       "created_at": "2026-11-30T12:59:54.153766168Z",
-      "updated_at": "2026-11-30T12:59:59.507178665Z",
+      "updated_at": "2026-11-30T13:31:13.920206665Z",
       "seal": {
         "by": "server",
-        "mac": "e2003cf65aa9db1c7adaf73eb4555e5f033b59364f3958107c784de60b2837ea"
+        "mac": "0ad8281efdf205f344201ff1dab7f8019a2744d181a5b41b1d520fc35bec61fa"
+      }
+    },
+    {
+      "id": "CLM-0229",
+      "statement": "envd rejects a populate source that contains the mount (compared on canonical paths, including via a symlink) with SourceOverlapsMount, copies nothing and writes no marker.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Review finding (a) on PR #57: a source containing the mount would be copied into its own destination",
+      "derived_from": [
+        "CLM-0204"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:56"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0295",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib populate (source_containing_the_mount_is_rejected_even_via_symlink, source_overlapping_mount_is_rejected_even_via_symlink)",
+          "summary": "Passed. Sources equal to the real parent, a symlink to it, and the tempdir above it (all ancestors of the mount) each return SourceOverlapsMount; no marker is written and no copy appears under the volume. The older test still rejects the mount itself, a dir under it and a symlink into it. Code: populate.rs:175 checks canon_source.starts_with(canon_mount) || canon_mount.starts_with(canon_source) before any copy.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 172,
+                "end": 182
+              },
+              "commit": "8e7714f31c2a501cbcb0ed85c0263d4205a36008"
+            }
+          },
+          "recorded_at": "2026-11-30T13:30:51.381502987Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce99741087fe820e51c9846464e1546aea35096141c309706a747fbcd3baab98"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests reject ancestor sources (direct, via symlink, higher ancestor), assert no marker and nothing copied; check runs on canonical paths before copying.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0295"
+          ],
+          "recorded_at": "2026-11-30T13:31:06.120691929Z",
+          "seal": {
+            "by": "server",
+            "mac": "c2f4d4f407d1e6fc89e013e9dbecc91afb555d94701812ef4e9ec7ca0f6862f5"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:30:47.247593399Z",
+      "updated_at": "2026-11-30T13:31:06.120691929Z",
+      "seal": {
+        "by": "server",
+        "mac": "9aecf460f103c55563fdd8ef1e8d5f1865ae95c31ccf3eee51668911605255f2"
+      }
+    },
+    {
+      "id": "CLM-0230",
+      "statement": "The controller's validate_populate_sources rejects a source that is an ancestor of the template's mount path, with an error naming the template.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Review finding (a) on PR #57; commit message of ae5561d",
+      "derived_from": [
+        "CLM-0204"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/pod_adapter.rs"
+      ],
+      "tags": [
+        "from-issue:56"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0296",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-controller/src/pod_adapter.rs:2383",
+          "summary": "The check is `src_path.starts_with(&mount) || Path::new(&mount).starts_with(src_path)`; Path::starts_with is component-wise, so source \"/home\" or \"/\" with mount \"/home/user\" matches the second term and returns the error that includes the quoted template name. Sibling \"/home/use\" and \"/home/user2\" do not match.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 2380,
+                "end": 2391
+              },
+              "commit": "8e7714f31c2a501cbcb0ed85c0263d4205a36008"
+            }
+          },
+          "recorded_at": "2026-11-30T13:30:53.717445700Z",
+          "seal": {
+            "by": "server",
+            "mac": "fc36f0516cd8e7baf3519534f0d0a0c38651bca34e66bcaa56f951b6c9cde33a"
+          }
+        },
+        {
+          "id": "EVD-0297",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller populate (validate_populate_sources_rejects_hidden_and_malformed)",
+          "summary": "Passed, but it does not exercise an ancestor source. The rejected list is still \"/home/user\", \"/home/user/\", \"/home/user/skel\", \"skel\", \"/etc/../x\". The commit only swapped \"/home\" out of the accepted list and added \"/home/use\"; no ancestor such as \"/home\" or \"/\" was added to the rejected list. The controller's ancestor rejection therefore has no test.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 3893,
+                "end": 3912
+              },
+              "commit": "8e7714f31c2a501cbcb0ed85c0263d4205a36008"
+            }
+          },
+          "recorded_at": "2026-11-30T13:30:56.121675327Z",
+          "seal": {
+            "by": "server",
+            "mac": "28385e409ead5e9a7fac0f7075896543766ff532ae30f849e12ee867fda7140b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading shows a component-wise ancestor check returning the template-naming error. Caveat: no controller test asserts an ancestor source is rejected (EVD-0297), so this rests on analysis only; the requested test coverage is missing. Not a refutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0296"
+          ],
+          "recorded_at": "2026-11-30T13:31:08.053730946Z",
+          "seal": {
+            "by": "server",
+            "mac": "0dae0d2ed17793dbf655693885001a5b274094ec6bc74528e23a7a429eed5d63"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:30:47.247593399Z",
+      "updated_at": "2026-11-30T13:31:08.053730946Z",
+      "seal": {
+        "by": "server",
+        "mac": "9b4d20e4f777f9c12a887df0f9a4924a1e0adf0f11b81909920fc82cdc74b52b"
+      }
+    },
+    {
+      "id": "CLM-0231",
+      "statement": "An interrupted file write leaves no file (and no temp file) under the real name, and the retry produces the complete contents with the source's mode and mtime.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Review finding (b) on PR #57; PR changelog: 'an interrupted write never leaves a truncated file that a retry would accept as complete'",
+      "derived_from": [
+        "CLM-0204"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:56"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0298",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib populate (interrupted_file_write_leaves_no_partial_file_and_retry_is_complete)",
+          "summary": "Passed. A transfer that writes \"comp\" then fails leaves no file at the real path and no .sandbawks-tmp- sibling; the retry through copy_file yields \"complete contents\", mode 0o640 and the source mtime. Code: copy_file_with writes a temp sibling, applies finish(), and renames (populate.rs:312-361).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 306,
+                "end": 366
+              },
+              "commit": "8e7714f31c2a501cbcb0ed85c0263d4205a36008"
+            }
+          },
+          "recorded_at": "2026-11-30T13:30:58.651908040Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c5883891dac3ebd80896ab726f68a71c0758fa2156f258fa369e48587f8aa34"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test injects a mid-transfer failure and asserts no file or temp left, then a complete retry with mode and mtime.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0298"
+          ],
+          "recorded_at": "2026-11-30T13:31:09.653472585Z",
+          "seal": {
+            "by": "server",
+            "mac": "beec7fbe0edc85852ff6b89d1cbf65f67f3fac968ae5a4c8068dbfae91390926"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:30:47.247593399Z",
+      "updated_at": "2026-11-30T13:31:09.653472585Z",
+      "seal": {
+        "by": "server",
+        "mac": "8ecec94803a8a7b68d2392c7133c54686d14fc9ba02742a7af21cf5ac63bd614"
+      }
+    },
+    {
+      "id": "CLM-0232",
+      "statement": "The marker is published by writing a temporary file, chowning it, then renaming it into place, so a failed preparation leaves no marker and the next run still populates.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Review finding (c) on PR #57; PR changelog: 'a failed chown can no longer leave a marker behind'",
+      "derived_from": [
+        "CLM-0204"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:56"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0299",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib populate (failed_marker_preparation_leaves_no_marker)",
+          "summary": "Passed. write_marker_with with a failing prepare step returns the error, leaves no marker and no temp file, and a following populate_volume returns Populated rather than AlreadyPopulated. Code: write_marker passes Owner::apply as the prepare step, then renames (populate.rs:389-406). The real chown failure is simulated by injection, not exercised.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 386,
+                "end": 407
+              },
+              "commit": "8e7714f31c2a501cbcb0ed85c0263d4205a36008"
+            }
+          },
+          "recorded_at": "2026-11-30T13:31:00.855575872Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee37fe12eba6d3070f46d46cd7673f397d0cd18e1807466edfd0b7f70707d908"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test shows a failed preparation leaves no marker or temp file and the next populate runs; code renames only after prepare succeeds. Failure is injected, not a real chown error.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0299"
+          ],
+          "recorded_at": "2026-11-30T13:31:11.386976921Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc6b7851c26cf486a3be0b9026d96fa235874a2a59dab5a3e2bdc96181f38361"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:30:47.247593399Z",
+      "updated_at": "2026-11-30T13:31:11.386976921Z",
+      "seal": {
+        "by": "server",
+        "mac": "d2301c391ac1ab982158ba736c31c93bf5941e74f4586b835e77ff858317aaa9"
+      }
+    },
+    {
+      "id": "CLM-0233",
+      "statement": "cargo test -p envd --lib populate runs 13 tests and all pass.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Latest PR test-count statement, replacing the 10-test one; review follow-up on PR #57",
+      "derived_from": [
+        "CLM-0204"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:56"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0300",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib populate --jobs 4 at 8e7714f",
+          "summary": "test result: ok. 13 passed; 0 failed; 0 ignored; 38 filtered out. The draft PR body (read at the scratchpad path) still says 10 tests in the Manual Test Plan and \"10 passed\" in the CLM-0209 row.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T13:31:02.485638863Z",
+          "seal": {
+            "by": "server",
+            "mac": "863382a774e7e70e891d3e949e7e5558c88a57817eed9df18c0286116665c3e7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Rerun at head printed 13 passed. The draft PR body still says 10, which the author will update.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0300"
+          ],
+          "recorded_at": "2026-11-30T13:31:12.887126480Z",
+          "seal": {
+            "by": "server",
+            "mac": "72f9bb92811e65b03c1afc1765c829c69499d74809b26cbaec70bc2d9c40d83f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:30:47.247593399Z",
+      "updated_at": "2026-11-30T13:31:12.887126480Z",
+      "seal": {
+        "by": "server",
+        "mac": "ed976b6d40dfbc5152c70511c10f3a9495663616cf65c3dce9475cc7b8827997"
       }
     }
   ]
