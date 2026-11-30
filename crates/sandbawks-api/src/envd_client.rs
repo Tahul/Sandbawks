@@ -31,11 +31,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use base64::Engine as _;
 use dashmap::DashMap;
 use envd::proto::filesystem::filesystem_client::FilesystemClient;
 use envd::proto::process::process_client::ProcessClient;
 use sandbawks_observability::Injector;
-use tonic::metadata::{MetadataKey, MetadataMap, MetadataValue};
+use tonic::metadata::{Ascii, MetadataKey, MetadataMap, MetadataValue};
 use tonic::service::interceptor::InterceptedService;
 use tonic::service::Interceptor;
 use tonic::transport::{Channel, Endpoint};
@@ -52,8 +53,31 @@ use crate::middleware::HTTP_REQUEST_TIMEOUT_SECS;
 /// header back and parents its per-RPC span to the api span, so both share one
 /// `trace_id`. Outside any span the injected context is empty and no header is
 /// written — an un-traced call path stays valid.
-#[derive(Clone, Copy, Default)]
-pub struct TraceparentInjector;
+///
+/// It also carries the user the E2B SDK asked to run as (issue #67), when the
+/// request named one, as the `authorization` metadata entry envd's
+/// `user::requested_user` reads. See [`basic_authorization`].
+#[derive(Clone, Default)]
+pub struct TraceparentInjector {
+    authorization: Option<MetadataValue<Ascii>>,
+}
+
+/// The `authorization` metadata value that tells envd to run a request as
+/// `user`: `Basic base64("<user>:")`, the form the E2B SDK sends and the one
+/// `envd::user::basic_auth_username` parses.
+///
+/// It carries only a user name. The password is empty and it is never a
+/// credential: the gateway authenticates on `X-Access-Token`, and envd reads
+/// this only to pick who the work runs as. `None` for an empty name or one that
+/// is not valid in a metadata value (the base64 form is always ASCII, so only
+/// the empty name is refused).
+pub fn basic_authorization(user: &str) -> Option<MetadataValue<Ascii>> {
+    if user.is_empty() {
+        return None;
+    }
+    let encoded = base64::engine::general_purpose::STANDARD.encode(format!("{user}:"));
+    format!("Basic {encoded}").parse().ok()
+}
 
 impl Interceptor for TraceparentInjector {
     fn call(
@@ -61,7 +85,19 @@ impl Interceptor for TraceparentInjector {
         mut request: tonic::Request<()>,
     ) -> Result<tonic::Request<()>, tonic::Status> {
         sandbawks_observability::inject_current(&mut MetadataInjector(request.metadata_mut()));
+        if let Some(value) = &self.authorization {
+            request
+                .metadata_mut()
+                .insert("authorization", value.clone());
+        }
         Ok(request)
+    }
+}
+
+/// The interceptor for a client that runs as `user`, if any.
+fn injector_for(user: Option<&str>) -> TraceparentInjector {
+    TraceparentInjector {
+        authorization: user.and_then(basic_authorization),
     }
 }
 
@@ -324,9 +360,19 @@ impl EnvdPool {
     /// but lifts the channel boilerplate out of every filesystem
     /// route handler.
     pub async fn filesystem(&self, addr: &str) -> Result<EnvdFilesystemClient, AppError> {
+        self.filesystem_as(addr, None).await
+    }
+
+    /// [`filesystem`](Self::filesystem) whose calls ask envd to run as `user`
+    /// (issue #67). `None` sends no user, so envd uses its default.
+    pub async fn filesystem_as(
+        &self,
+        addr: &str,
+        user: Option<&str>,
+    ) -> Result<EnvdFilesystemClient, AppError> {
         Ok(FilesystemClient::with_interceptor(
             self.channel(addr).await?,
-            TraceparentInjector,
+            injector_for(user),
         ))
     }
 
@@ -335,9 +381,19 @@ impl EnvdPool {
     /// process RPCs (`List`, `SendSignal`, `SendInput`, `Update`,
     /// `CloseStdin`).
     pub async fn process(&self, addr: &str) -> Result<EnvdProcessClient, AppError> {
+        self.process_as(addr, None).await
+    }
+
+    /// [`process`](Self::process) whose calls ask envd to run as `user`
+    /// (issue #67).
+    pub async fn process_as(
+        &self,
+        addr: &str,
+        user: Option<&str>,
+    ) -> Result<EnvdProcessClient, AppError> {
         Ok(ProcessClient::with_interceptor(
             self.channel(addr).await?,
-            TraceparentInjector,
+            injector_for(user),
         ))
     }
 
@@ -347,9 +403,21 @@ impl EnvdPool {
     ///
     /// [`streaming_channel`]: Self::streaming_channel
     pub async fn process_streaming(&self, addr: &str) -> Result<EnvdProcessClient, AppError> {
+        self.process_streaming_as(addr, None).await
+    }
+
+    /// [`process_streaming`](Self::process_streaming) whose calls ask envd to
+    /// run as `user` (issue #67).
+    ///
+    /// [`process_streaming`]: Self::process_streaming
+    pub async fn process_streaming_as(
+        &self,
+        addr: &str,
+        user: Option<&str>,
+    ) -> Result<EnvdProcessClient, AppError> {
         Ok(ProcessClient::with_interceptor(
             self.streaming_channel(addr).await?,
-            TraceparentInjector,
+            injector_for(user),
         ))
     }
 
@@ -416,6 +484,20 @@ mod tests {
             EnvdPool::STREAMING_TIMEOUT.is_none(),
             "streaming channel must remain deadline-free"
         );
+    }
+
+    /// The gateway's metadata value is exactly what envd's parser reads back.
+    #[test]
+    fn basic_authorization_round_trips_through_envds_parser() {
+        let value = basic_authorization("root").expect("value");
+        assert_eq!(value.to_str().unwrap(), "Basic cm9vdDo=");
+        assert_eq!(
+            envd::user::basic_auth_username(value.to_str().unwrap()),
+            Some("root".to_owned())
+        );
+        assert!(basic_authorization("").is_none());
+        // A non-ASCII name is base64-encoded, so it is still a valid value.
+        assert!(basic_authorization("us\u{e9}r").is_some());
     }
 
     /// The unary flavour is the one that *does* carry the bounded deadline.

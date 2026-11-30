@@ -84,6 +84,8 @@ clap = { workspace = true }
 # builds only.
 tokio = { workspace = true, features = ["test-util"] }
 tempfile = { workspace = true }
+# `TcpListenerStream` for the in-process envd that `tests/envd_proxy_user.rs` dials.
+tokio-stream = { workspace = true, features = ["net"] }
 hegel = { workspace = true }
 http-body-util = "0.1"
 # Real-recorder assertions for the warm-claim metrics (#288): the SDK's

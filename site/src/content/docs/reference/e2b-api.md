@@ -118,7 +118,8 @@ SDKs name it as the username of an HTTP Basic `Authorization` header (and as the
 |----------------|---------------|--------|
 | root | a user in the image's `/etc/passwd` | The process runs as that user: `setgroups` with the user's supplementary groups from `/etc/group`, then `setgid` and `setuid`. `HOME`, `USER` and `LOGNAME` are set, and the working directory defaults to the user's home. Files and directories the request creates are owned by that user. PTY processes too. |
 | root | no user | The default user, from the `SANDBAWKS_ENVD_DEFAULT_USER` environment variable, or `user` (the E2B SDK default) when it's unset. If the image has no such account, `envd` keeps running work as itself. |
-| root | a user the image doesn't have | `invalid_argument` error. |
+| root | the default user, and the image has no such account | `envd` keeps running work as itself, as for no user. An unmodified SDK always names `user`, so this keeps images without that account working. |
+| root | any other user the image doesn't have | `invalid_argument` error. |
 | not root | no user, `envd`'s own user, or the default user | Runs as `envd`'s own user, as before. |
 | not root | any other user | `permission_denied` error: `envd` can't switch users. |
 
@@ -127,12 +128,16 @@ its owner, because a move creates nothing. File reads and writes still use
 `envd`'s own privileges: `envd` sets the owner of what it creates but doesn't
 apply the user's permission checks.
 
-:::caution
-The table describes `envd` itself. The gateway doesn't yet forward the SDK's
-`Authorization` header, or the `/files` `username` parameter, to `envd`
-([#67](https://github.com/hypotheosis/Sandbawks/issues/67)). Until it does, every
-request through Sandbawks takes the "no user" row, whatever user the SDK names.
-:::
+The gateway forwards the user to `envd` on every proxied call. On Connect-RPC
+routes it reads the username from the request's Basic `Authorization` header; on
+`GET` and `POST /files` it reads the `username` query parameter, else that
+header. A request authorised only by a signed URL takes the signed `username`
+alone (none if absent or empty), because the signature doesn't cover the header. It sends `envd` only the name, as `Basic
+base64("<user>:")`, and drops any password. A request that names no user reaches
+`envd` with none, which is the "no user" row.
+
+The header is not a credential. The gateway authenticates a request by its
+`X-Access-Token` header or a `/files` URL signature, never by `Authorization`.
 
 ## File helper routes
 
