@@ -542,60 +542,19 @@ e2b-node-smoke domain template="compound-sandbox":
 bench *EXTRA_ARGS:
     cd tests/bench && cargo run --release -- {{EXTRA_ARGS}}
 
-# Internal helper: read the workspace version from Cargo.toml and create +
-# push a single `vX.Y.Z` tag. Idempotent against the local tag (skips if it
-# already exists) so re-running a release recipe doesn't blow up.
-tag-workspace-version:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  version="$(grep '^version = ' Cargo.toml | head -1 | cut -d'"' -f2)"
-  tag="v${version}"
-  if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
-    echo "tag ${tag} already exists locally, skipping create"
-  else
-    git tag -a "${tag}" -m "Release ${tag}"
-  fi
-  git push origin "${tag}"
-
+# Releases go through a pull request; nothing is pushed to `main` (its ruleset
+# requires a PR merged with a merge commit). `just release-<level>` bumps the
+# version on a `release/vX.Y.Z` branch and opens the PR; once it has merged,
+# `just release-tag` tags the merge commit and pushes only the tag, which runs
+# the release workflows. See scripts/release.sh.
 release-patch:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  git pull origin main 
-  current="$(grep '^version = ' Cargo.toml | head -1 | cut -d'"' -f2)"
-  IFS='.' read -r major minor patch_ver <<< "$current"
-  next_version="${major}.${minor}.$((patch_ver + 1))"
-  sed -i "s/^appVersion: .*/appVersion: \"${next_version}\"/" deploy/helm/sandbawks/Chart.yaml
-  git add deploy/helm/sandbawks/Chart.yaml
-  git commit -m "chore: bump Chart.yaml appVersion to ${next_version}" || true
-  cargo release --no-publish --no-verify patch --execute
-  just tag-workspace-version
-  cat deploy/helm/sandbawks/Chart.yaml |grep ersi
-
+    scripts/release.sh prepare patch
 
 release-minor:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  git pull origin main
-  current="$(grep '^version = ' Cargo.toml | head -1 | cut -d'"' -f2)"
-  IFS='.' read -r major minor patch_ver <<< "$current"
-  next_version="${major}.$((minor + 1)).0"
-  sed -i "s/^appVersion: .*/appVersion: \"${next_version}\"/" deploy/helm/sandbawks/Chart.yaml
-  git add deploy/helm/sandbawks/Chart.yaml
-  git commit -m "chore: bump Chart.yaml appVersion to ${next_version}"
-  cargo release --no-publish --no-verify minor --execute
-  just tag-workspace-version
-  cat deploy/helm/sandbawks/Chart.yaml |grep ersi
+    scripts/release.sh prepare minor
 
 release-major:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  git pull origin main
-  current="$(grep '^version = ' Cargo.toml | head -1 | cut -d'"' -f2)"
-  IFS='.' read -r major minor patch_ver <<< "$current"
-  next_version="$((major + 1)).0.0"
-  sed -i "s/^appVersion: .*/appVersion: \"${next_version}\"/" deploy/helm/sandbawks/Chart.yaml
-  git add deploy/helm/sandbawks/Chart.yaml
-  git commit -m "chore: bump Chart.yaml appVersion to ${next_version}"
-  cargo release --no-publish --no-verify major --execute
-  just tag-workspace-version
-  cat deploy/helm/sandbawks/Chart.yaml |grep ersi
+    scripts/release.sh prepare major
+
+release-tag:
+    scripts/release.sh tag
