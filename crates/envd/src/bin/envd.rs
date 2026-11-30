@@ -792,6 +792,15 @@ async fn run(cli: Cli, rearm: RearmHandle) -> Result<()> {
         .context("joining the volume populate task")?
         .context("populating volumes from image directories")?;
 
+    // #64: start the template's background services (dockerd, ...) and wait for
+    // their readiness checks *before* binding any listener. The kubelet's TCP
+    // readiness probe targets the gRPC port, so the sandbox cannot be handed
+    // out until every service is ready. A failure aborts startup. With no
+    // services this returns at once and nothing changes.
+    let services = envd::services::Services::start_from_env()
+        .await
+        .context("starting template services")?;
+
     let (seed_processes, seed_ptys, seed_watches) = load_boot_seed(&state_file, &root).await?;
 
     let filesystem = FilesystemService::with_seed(root.clone(), seed_watches)
@@ -925,6 +934,7 @@ async fn run(cli: Cli, rearm: RearmHandle) -> Result<()> {
             // Flush the snapshot anyway — losing it is worse than losing the
             // serve error, which is already logged. The HTTP task is left to
             // drop here (the broadcast hangs up on `signal_tx`'s last drop).
+            services.stop().await;
             let flush = write_snapshot(&snapshot, &state_file).await;
             return Err(e.context(
                 flush
@@ -964,6 +974,10 @@ async fn run(cli: Cli, rearm: RearmHandle) -> Result<()> {
     // for any subscribers that didn't fire — keeping it in scope
     // until now stops a premature drop from poisoning the receivers.
     drop(signal_tx);
+
+    // Stop the template services (#64) before the snapshot is written, so it
+    // reflects a sandbox with its daemons down.
+    services.stop().await;
 
     write_snapshot(&snapshot, &state_file).await?;
     tracing::info!("envd exit");

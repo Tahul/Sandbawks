@@ -2816,6 +2816,9 @@ async fn resolve_pod_inputs<'s>(
         && spec.container_security_context.is_some();
     // Extra emptyDir volumes inherit on the same rule (issue #62).
     let fill_volumes = sandbox.spec.volumes.is_none() && spec.volumes.is_some();
+    // Background services and the default user inherit the same way (issue #64).
+    let fill_services = sandbox.spec.services.is_none() && spec.services.is_some();
+    let fill_default_user = sandbox.spec.default_user.is_none() && spec.default_user.is_some();
     // PVC requests resolve in two steps (epic #603 Phase 5 / issue #608):
     //   - An *absent* tenant list (`None`) inherits the template's wholesale,
     //     the same empty-slot rule as the scheduling hints. There is no tenant
@@ -2876,6 +2879,8 @@ async fn resolve_pod_inputs<'s>(
         || fill_security_context
         || fill_container_security_context
         || fill_volumes
+        || fill_services
+        || fill_default_user
         || fill_persistence
         || set_vcts
     {
@@ -2911,6 +2916,12 @@ async fn resolve_pod_inputs<'s>(
         }
         if fill_volumes {
             owned.spec.volumes = spec.volumes;
+        }
+        if fill_services {
+            owned.spec.services = spec.services;
+        }
+        if fill_default_user {
+            owned.spec.default_user = spec.default_user;
         }
         // `persistence_mode` is `Copy`. Stamp the resolved effective mode
         // (explicit-wins, else template, else VCT inference) so the adapter and
@@ -2989,6 +3000,13 @@ async fn resolve_pod_inputs<'s>(
                 .as_deref()
                 .unwrap_or_default(),
         )?;
+    }
+
+    // Guardrail (issue #64): background services need `filesystem` persistence
+    // (see `PersistenceMode::validate_services`), and each must be well formed.
+    if let Some(services) = effective.spec.services.as_deref() {
+        effective_persistence.validate_services(!services.is_empty())?;
+        sandbawks_types::validate_services(services)?;
     }
 
     Ok((spec.image, effective, vct_suppressions))
@@ -4197,6 +4215,8 @@ mod tests {
                 security_context: None,
                 container_security_context: None,
                 volumes: None,
+                services: None,
+                default_user: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,
@@ -5629,6 +5649,8 @@ mod tests {
                     security_context: None,
                     container_security_context: None,
                     volumes: None,
+                    services: None,
+                    default_user: None,
                     persistence_mode: mode,
                     volume_claim_templates: None,
                     volume_claim_templates_policy: None,
@@ -5746,6 +5768,8 @@ mod tests {
                     security_context: None,
                     container_security_context: None,
                     volumes: None,
+                    services: None,
+                    default_user: None,
                     persistence_mode: None,
                     volume_claim_templates: vcts,
                     volume_claim_templates_policy: None,
@@ -5856,6 +5880,8 @@ mod tests {
                     security_context: None,
                     container_security_context: None,
                     volumes: None,
+                    services: None,
+                    default_user: None,
                     persistence_mode: None,
                     volume_claim_templates: Some(vec![vct("workspace")]),
                     volume_claim_templates_policy: policy,
@@ -5969,6 +5995,8 @@ mod tests {
                     }),
                     container_security_context: None,
                     volumes: None,
+                    services: None,
+                    default_user: None,
                     persistence_mode: None,
                     volume_claim_templates: None,
                     volume_claim_templates_policy: None,
@@ -6063,6 +6091,8 @@ mod tests {
                     security_context: None,
                     container_security_context: Some(csc),
                     volumes: None,
+                    services: None,
+                    default_user: None,
                     // Kata rejects the default `snapshot`; opt into filesystem.
                     persistence_mode: Some(PersistenceMode::Filesystem),
                     volume_claim_templates: None,
@@ -6166,6 +6196,8 @@ mod tests {
                     node_selector: None,
                     security_context: None,
                     container_security_context: None,
+                    services: None,
+                    default_user: None,
                     volumes: Some(volumes),
                     persistence_mode: (class != "gvisor")
                         .then_some(sandbawks_types::PersistenceMode::Filesystem),
@@ -6237,5 +6269,103 @@ mod tests {
             .await
             .expect_err("envd path");
         assert!(err.to_string().contains("envd"), "{err}");
+    }
+
+    /// Issue #64: the template's services and default user are inherited, an
+    /// explicit Sandbox value wins, and a malformed service is rejected.
+    #[tokio::test]
+    async fn resolve_pod_inputs_inherits_and_validates_services() {
+        use std::sync::Arc;
+
+        use sandbawks_types::{
+            PersistenceMode, SandboxTemplate, SandboxTemplateSpec, ServiceReady, ServiceSpec,
+        };
+
+        use super::{resolve_pod_inputs, PvcRetentionConfig, ReconcileContext};
+        use crate::{
+            FakeRuntimeAdapter, FakeSandboxStore, FakeSandboxTemplateStore, FakeSnapshotJobStore,
+        };
+
+        fn svc(name: &str) -> ServiceSpec {
+            ServiceSpec {
+                name: name.into(),
+                command: "dockerd".into(),
+                args: vec![],
+                env: Default::default(),
+                user: Some("root".into()),
+                ready: Some(ServiceReady {
+                    unix_socket: Some("/var/run/docker.sock".into()),
+                    ..Default::default()
+                }),
+            }
+        }
+        fn template(name: &str, services: Vec<ServiceSpec>) -> SandboxTemplate {
+            SandboxTemplate::new(
+                name,
+                SandboxTemplateSpec {
+                    image: "ghcr.io/hypotheosis/test-workload:latest".into(),
+                    default_runtime_class: "kata-qemu".into(),
+                    default_resources: ResourceRequests {
+                        cpu: "1".parse().expect("valid cpu"),
+                        memory: "1Gi".parse().expect("valid memory"),
+                        ephemeral_storage: None,
+                    },
+                    envd_image: None,
+                    default_timeout_seconds: 60,
+                    network_policy: None,
+                    tolerations: None,
+                    node_selector: None,
+                    security_context: None,
+                    container_security_context: None,
+                    volumes: None,
+                    services: Some(services),
+                    default_user: Some("dev".into()),
+                    persistence_mode: Some(PersistenceMode::Filesystem),
+                    volume_claim_templates: None,
+                    volume_claim_templates_policy: None,
+                },
+            )
+        }
+
+        let templates = Arc::new(FakeSandboxTemplateStore::strict());
+        templates.insert(template("tpl-ok", vec![svc("dockerd")]));
+        templates.insert(template("tpl-bad", vec![svc("Bad_Name")]));
+        let ctx = ReconcileContext {
+            store: Arc::new(FakeSandboxStore::new()),
+            adapter: Arc::new(FakeRuntimeAdapter::new("fake")),
+            snapshot_jobs: Arc::new(FakeSnapshotJobStore::new()),
+            templates,
+            client: None,
+            pvc_retention: PvcRetentionConfig::default(),
+            usage_sink: Arc::new(crate::usage::NoopUsageSink),
+            usage_spill: Arc::new(crate::usage_spill::NoopUsageSpillQueue),
+        };
+
+        let mut sb = sandbox_with(60, false, None);
+        sb.spec.template_ref = "tpl-ok".into();
+        let (_, resolved, _) = resolve_pod_inputs(&ctx, "ns", &sb).await.expect("inherits");
+        let names: Vec<_> = resolved
+            .spec
+            .services
+            .iter()
+            .flatten()
+            .map(|s| s.name.as_str())
+            .collect();
+        assert_eq!(names, ["dockerd"]);
+        assert_eq!(resolved.spec.default_user.as_deref(), Some("dev"));
+
+        // Explicit Sandbox values replace the template's.
+        sb.spec.services = Some(Vec::new());
+        sb.spec.default_user = Some("agent".into());
+        let (_, resolved, _) = resolve_pod_inputs(&ctx, "ns", &sb).await.expect("explicit");
+        assert_eq!(resolved.spec.services, Some(Vec::new()));
+        assert_eq!(resolved.spec.default_user.as_deref(), Some("agent"));
+
+        let mut bad = sandbox_with(60, false, None);
+        bad.spec.template_ref = "tpl-bad".into();
+        let err = resolve_pod_inputs(&ctx, "ns", &bad)
+            .await
+            .expect_err("bad name");
+        assert!(err.to_string().contains("DNS-1123"), "{err}");
     }
 }

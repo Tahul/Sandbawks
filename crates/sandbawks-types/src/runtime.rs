@@ -84,6 +84,16 @@ pub const POPULATE_FROM_ANNOTATION: &str = "sandbawks.dev/populate-from";
 /// test in `crates/envd` pins the two together.
 pub const ENVD_POPULATE_ENV: &str = "SANDBAWKS_ENVD_POPULATE";
 
+/// Env var on the envd container carrying the template's background services:
+/// a JSON array of [`crate::ServiceSpec`] (#64). Omitted when there are none.
+/// envd mirrors this name; a test in `crates/envd` pins the two together.
+pub const ENVD_SERVICES_ENV: &str = "SANDBAWKS_ENVD_SERVICES";
+
+/// Env var on the envd container naming the user SDK work runs as when a
+/// request names none (#63, set from the template's `defaultUser` by #64).
+/// envd mirrors this name; a test in `crates/envd` pins the two together.
+pub const ENVD_DEFAULT_USER_ENV: &str = "SANDBAWKS_ENVD_DEFAULT_USER";
+
 /// File envd writes at a volume's root once seeding finished, so a resume, pod
 /// restart or retained-PVC reuse never re-seeds it (#56).
 pub const POPULATED_MARKER: &str = ".sandbawks-populated";

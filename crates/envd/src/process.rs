@@ -691,6 +691,23 @@ fn global_reaper() -> ChildReaper {
         .clone()
 }
 
+/// Spawn `cmd` under the process-global reaper, for children envd runs itself
+/// rather than for an RPC (the template services, issue #64).
+///
+/// The reaper is the sole `waitpid` caller, so such a child must be registered
+/// with it: awaiting `Child::wait` instead would race it. Hold the returned
+/// [`Child`](tokio::process::Child) until the status arrives on the receiver,
+/// and never call `wait` on it.
+pub(crate) fn spawn_reaped(
+    cmd: &mut Command,
+) -> std::io::Result<(
+    tokio::process::Child,
+    u32,
+    oneshot::Receiver<std::process::ExitStatus>,
+)> {
+    global_reaper().spawn_registered(cmd)
+}
+
 /// Reconstruct a [`std::process::ExitStatus`] for a normally-exited child.
 ///
 /// [`std::os::unix::process::ExitStatusExt::from_raw`] expects the raw

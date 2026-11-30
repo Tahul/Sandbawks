@@ -46,9 +46,9 @@ use sandbawks_types::{
     canonical_capability_name, is_dns1123_label, vct_mount_path, PodReadiness, PodRef,
     PodStatusSummary, PodTerminationCause, RestorePlacement, RestoreSource, RuntimeAdapter,
     RuntimeError, Sandbox, SnapshotManifest, SnapshotSink, SnapshotSource, VolumeClaimTemplate,
-    VolumePopulate, ENVD_BIN_DIR, ENVD_BIN_VOLUME, ENVD_POPULATE_ENV, ENVD_RELOCATE_TARGET,
-    ENVD_RELOCATE_TARGET_ENV, ENVD_STAGED_LABEL, POPULATE_FROM_ANNOTATION, RUNSC_VERSION_LABEL,
-    SANDBOX_NAME_LABEL,
+    VolumePopulate, ENVD_BIN_DIR, ENVD_BIN_VOLUME, ENVD_DEFAULT_USER_ENV, ENVD_POPULATE_ENV,
+    ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV, ENVD_SERVICES_ENV, ENVD_STAGED_LABEL,
+    POPULATE_FROM_ANNOTATION, RUNSC_VERSION_LABEL, SANDBOX_NAME_LABEL,
 };
 
 /// envd's well-known gRPC port. Matches `DEFAULT_LISTEN` in
@@ -1817,6 +1817,37 @@ impl PodAdapter {
             });
         }
 
+        // #64: background services envd starts and supervises at boot, and the
+        // default user for SDK work. Both omitted when unset, so existing
+        // PodSpecs are byte-identical, and neither is customer-overridable (a
+        // `spec.env` pin of the same key is dropped). On a restore Pod they are
+        // inert, as with populate, and `snapshot` mode rejects services anyway.
+        if let Some(services) = sandbox.spec.services.as_deref().filter(|s| !s.is_empty()) {
+            env.retain(|e| e.name != ENVD_SERVICES_ENV);
+            env.push(EnvVar {
+                name: ENVD_SERVICES_ENV.into(),
+                value: Some(
+                    serde_json::to_string(services)
+                        .expect("a list of plain strings and integers serializes to JSON"),
+                ),
+                value_from: None,
+            });
+        }
+        if let Some(user) = sandbox
+            .spec
+            .default_user
+            .as_deref()
+            .map(str::trim)
+            .filter(|u| !u.is_empty())
+        {
+            env.retain(|e| e.name != ENVD_DEFAULT_USER_ENV);
+            env.push(EnvVar {
+                name: ENVD_DEFAULT_USER_ENV.into(),
+                value: Some(user.to_owned()),
+                value_from: None,
+            });
+        }
+
         // A restore Pod must run under a runtime class whose containerd
         // handler routes to a restore-capable shim. Unlike the old design
         // it is *not* pinned to a node — the scheduler places it (epic
@@ -3448,6 +3479,8 @@ mod tests {
                 security_context: None,
                 container_security_context: None,
                 volumes: None,
+                services: None,
+                default_user: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,
@@ -3593,6 +3626,68 @@ mod tests {
             .expect("securityContext stamped");
         assert_eq!(sc.fs_group, Some(42));
         assert_eq!(sc.supplemental_groups, None);
+    }
+
+    /// Issue #64: services and the default user reach envd as env vars, and are
+    /// absent (so the PodSpec is unchanged) when unset or blank.
+    #[test]
+    fn envd_gets_services_and_default_user_env() {
+        use sandbawks_types::{ServiceReady, ServiceSpec};
+
+        let env_of = |sb: &Sandbox, key: &str| {
+            PodAdapter::pod_spec_for(sb, "img:latest", None)
+                .spec
+                .unwrap()
+                .containers[0]
+                .env
+                .iter()
+                .flatten()
+                .find(|e| e.name == key)
+                .and_then(|e| e.value.clone())
+        };
+
+        let mut sandbox = minimal_sandbox("sbx-svc");
+        assert_eq!(env_of(&sandbox, ENVD_SERVICES_ENV), None);
+        assert_eq!(env_of(&sandbox, ENVD_DEFAULT_USER_ENV), None);
+
+        sandbox.spec.services = Some(vec![ServiceSpec {
+            name: "dockerd".into(),
+            command: "dockerd".into(),
+            args: vec!["--group=docker".into()],
+            env: Default::default(),
+            user: Some("root".into()),
+            ready: Some(ServiceReady {
+                unix_socket: Some("/var/run/docker.sock".into()),
+                ..Default::default()
+            }),
+        }]);
+        sandbox.spec.default_user = Some(" dev ".into());
+        let json = env_of(&sandbox, ENVD_SERVICES_ENV).expect("services env");
+        let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(parsed[0]["name"], "dockerd");
+        assert_eq!(parsed[0]["ready"]["unixSocket"], "/var/run/docker.sock");
+        assert_eq!(
+            env_of(&sandbox, ENVD_DEFAULT_USER_ENV).as_deref(),
+            Some("dev"),
+            "trimmed"
+        );
+
+        // An empty list and a blank user leave the Pod untouched.
+        sandbox.spec.services = Some(Vec::new());
+        sandbox.spec.default_user = Some("  ".into());
+        assert_eq!(env_of(&sandbox, ENVD_SERVICES_ENV), None);
+        assert_eq!(env_of(&sandbox, ENVD_DEFAULT_USER_ENV), None);
+
+        // A customer env pin of the same key does not survive.
+        sandbox
+            .spec
+            .env
+            .insert(ENVD_DEFAULT_USER_ENV.into(), "root".into());
+        sandbox.spec.default_user = Some("dev".into());
+        assert_eq!(
+            env_of(&sandbox, ENVD_DEFAULT_USER_ENV).as_deref(),
+            Some("dev")
+        );
     }
 
     /// Issue #62: extra emptyDir volumes become Pod volumes plus workload mounts,
@@ -3744,6 +3839,8 @@ mod tests {
                 security_context: None,
                 container_security_context: None,
                 volumes: None,
+                services: None,
+                default_user: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,
@@ -4973,6 +5070,8 @@ mod tests {
                 security_context: None,
                 container_security_context: None,
                 volumes: None,
+                services: None,
+                default_user: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,

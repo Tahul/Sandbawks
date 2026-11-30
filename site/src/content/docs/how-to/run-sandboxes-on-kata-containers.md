@@ -207,6 +207,31 @@ Docker's images and layers as well as the workload. After a `Filesystem` pause
 and resume the volume is empty, so Docker pulls its images again. See
 [Volumes](/reference/custom-resources/sandbox/#volumes).
 
+### Start the Docker daemon at boot
+
+A client shouldn't have to start `dockerd` as root before its first `docker`
+command. Declare it as a template service, and set the user SDK work runs as to
+the image's non-root user, which must be in the `docker` group:
+
+```yaml
+spec:
+  defaultUser: user
+  services:
+    - name: dockerd
+      user: root
+      command: dockerd
+      args: ["--host=unix:///var/run/docker.sock", "--group=docker"]
+      ready:
+        unixSocket: /var/run/docker.sock
+```
+
+envd runs as root in this setup, so it starts `dockerd` as root and runs
+SDK commands as `user`. It starts the daemon before it accepts connections and
+reports ready only once `/var/run/docker.sock` accepts a connection, so the
+sandbox isn't handed out earlier. It restarts `dockerd` if it exits. The log is
+`/var/tmp/envd/run/services/dockerd.log`. After a `Filesystem` pause and resume
+envd starts `dockerd` again. See [Services](/reference/custom-resources/sandbox/#services).
+
 ## See also
 
 - [Keep sandbox files on persistent volumes](/how-to/keep-sandbox-files-on-persistent-volumes/)

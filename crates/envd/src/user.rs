@@ -252,6 +252,27 @@ pub fn resolve_for_request(md: &MetadataMap) -> Result<Option<ResolvedUser>, Sta
     decide(euid, requested.as_deref(), &default, &passwd, &groups).map_err(Status::from)
 }
 
+/// Resolve the user a template service runs as (issue #64) against the real
+/// system. Unlike a request, a service that names a user the image lacks is an
+/// error even when it is the default user. `None` means envd's own identity.
+///
+/// # Errors
+///
+/// [`UserError::Unknown`] when envd is root and the image has no such user;
+/// [`UserError::CannotSwitch`] when envd is not root and the user is not its own.
+pub fn resolve_named_user(name: &str) -> Result<Option<ResolvedUser>, UserError> {
+    let read = |p: &str| std::fs::read_to_string(p).unwrap_or_default();
+    // An empty default user never equals a (non-empty) service user, so the
+    // default-user leniency in `decide` cannot apply.
+    decide(
+        Uid::effective().as_raw(),
+        Some(name),
+        "",
+        &parse_passwd(&read(PASSWD_PATH)),
+        &parse_group(&read(GROUP_PATH)),
+    )
+}
+
 impl ResolvedUser {
     /// Make `cmd` run as this user: `HOME`, `USER` and `LOGNAME` (set before the
     /// caller's own envs, so a request can still override them), the user's home

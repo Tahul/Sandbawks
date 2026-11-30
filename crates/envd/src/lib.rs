@@ -48,6 +48,7 @@ pub mod populate;
 pub mod process;
 pub mod proto;
 pub mod pty;
+pub mod services;
 pub mod state;
 pub mod trace;
 pub mod user;

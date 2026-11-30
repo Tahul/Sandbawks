@@ -82,6 +82,10 @@ spec:
                     nullable: true
                     type: boolean
                 type: object
+              defaultUser:
+                description: 'The user SDK commands and file operations run as when the request names none (issue #64, epic #65). Resolved from the template''s [`crate::SandboxTemplateSpec::default_user`] (the CR value wins) and handed to envd as `SANDBAWKS_ENVD_DEFAULT_USER`. `None` leaves envd''s own default (`user`).'
+                nullable: true
+                type: string
               desiredPhase:
                 description: |-
                   Phase the API gateway wants the controller to drive toward.
@@ -237,6 +241,68 @@ spec:
                       type: integer
                     type: array
                 type: object
+              services:
+                description: |-
+                  Background services envd starts at boot and supervises (issue #64, epic #65), for example `dockerd`. Resolved from the template's [`crate::SandboxTemplateSpec::services`] with the same precedence as [`Self::volumes`]: an explicit CR value (even an empty list) replaces the template's list wholesale. See [`ServiceSpec`] and [`validate_services`].
+
+                  Rejected when the effective persistence mode is `snapshot`.
+                items:
+                  description: |-
+                    A background daemon envd starts at boot, before it accepts connections, and restarts with backoff when it exits (issue #64).
+
+                    envd stops it with `SIGTERM` (then `SIGKILL` after a grace period) when it shuts down. Its output goes to envd's log and to `/var/tmp/envd/run/services/<name>.log`.
+                  properties:
+                    args:
+                      description: Arguments.
+                      items:
+                        type: string
+                      type: array
+                    command:
+                      description: Executable, resolved through `PATH` unless it contains a `/`.
+                      type: string
+                    env:
+                      additionalProperties:
+                        type: string
+                      description: Extra environment variables, on top of envd's own.
+                      type: object
+                    name:
+                      description: Unique DNS-1123 label; names the log file.
+                      maxLength: 63
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                      type: string
+                    ready:
+                      description: Readiness check. Without one the service counts as ready once started. envd reports ready only after every check passes, so a sandbox is never handed out before, say, `/var/run/docker.sock` exists.
+                      nullable: true
+                      properties:
+                        tcpPort:
+                          description: TCP port the service listens on at `127.0.0.1`. Ready once a connection succeeds.
+                          format: uint16
+                          maximum: 65535.0
+                          minimum: 1.0
+                          nullable: true
+                          type: integer
+                        timeoutSeconds:
+                          description: How long envd waits for the check to pass before it fails startup. Defaults to 60, at most 600.
+                          format: uint32
+                          maximum: 600.0
+                          minimum: 1.0
+                          nullable: true
+                          type: integer
+                        unixSocket:
+                          description: Absolute path of a Unix socket the service listens on. Ready once a connection to it succeeds (a stale socket file does not count).
+                          nullable: true
+                          type: string
+                      type: object
+                    user:
+                      description: User to run as. Unset runs as envd itself (root in the Docker case). Naming a user other than envd's own needs envd to be root, and the user must exist in the image.
+                      nullable: true
+                      type: string
+                  required:
+                  - command
+                  - name
+                  type: object
+                nullable: true
+                type: array
               snapshotRetention:
                 description: |-
                   How long to retain this sandbox's snapshot in the snapshot store after the controller writes it. Encoded as an ISO-8601 duration string (`P7D`, `PT24H`, `PT30M`, …) so the wire shape is the same one Kubernetes uses for `pod.spec.activeDeadlineSeconds`- adjacent time fields without locking us into a single unit.

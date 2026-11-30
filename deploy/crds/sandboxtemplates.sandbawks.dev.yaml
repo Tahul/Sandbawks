@@ -84,6 +84,10 @@ spec:
                 format: uint32
                 minimum: 0.0
                 type: integer
+              defaultUser:
+                description: 'User that SDK commands and file operations run as when the request names none (issue #64, epic #65). The controller passes it to envd as `SANDBAWKS_ENVD_DEFAULT_USER`. envd must be root to switch to it; with a non-root envd it is accepted only when it is envd''s own user. Unset keeps envd''s default, `user`. Propagated into each minted Sandbox''s [`crate::SandboxSpec::default_user`] (explicit Sandbox value wins).'
+                nullable: true
+                type: string
               envdImage:
                 description: |-
                   envd-rs binary carrier image (separate from [`Self::image`] so envd can be updated independently of the customer's rootfs).
@@ -168,6 +172,68 @@ spec:
                       type: integer
                     type: array
                 type: object
+              services:
+                description: |-
+                  Background services envd starts at boot and supervises for every sandbox minted from this template (issue #64, epic #65): `dockerd` is the case that motivates it. envd starts them before it accepts connections and reports ready only after each readiness check passes, so the sandbox is not handed out before `/var/run/docker.sock` exists. Propagated into each minted Sandbox's [`crate::SandboxSpec::services`] at [`resolve_pod_inputs`] (explicit Sandbox value wins). Not allowed with `persistenceMode: snapshot`; see [`crate::PersistenceMode::validate_services`].
+
+                  [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
+                items:
+                  description: |-
+                    A background daemon envd starts at boot, before it accepts connections, and restarts with backoff when it exits (issue #64).
+
+                    envd stops it with `SIGTERM` (then `SIGKILL` after a grace period) when it shuts down. Its output goes to envd's log and to `/var/tmp/envd/run/services/<name>.log`.
+                  properties:
+                    args:
+                      description: Arguments.
+                      items:
+                        type: string
+                      type: array
+                    command:
+                      description: Executable, resolved through `PATH` unless it contains a `/`.
+                      type: string
+                    env:
+                      additionalProperties:
+                        type: string
+                      description: Extra environment variables, on top of envd's own.
+                      type: object
+                    name:
+                      description: Unique DNS-1123 label; names the log file.
+                      maxLength: 63
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                      type: string
+                    ready:
+                      description: Readiness check. Without one the service counts as ready once started. envd reports ready only after every check passes, so a sandbox is never handed out before, say, `/var/run/docker.sock` exists.
+                      nullable: true
+                      properties:
+                        tcpPort:
+                          description: TCP port the service listens on at `127.0.0.1`. Ready once a connection succeeds.
+                          format: uint16
+                          maximum: 65535.0
+                          minimum: 1.0
+                          nullable: true
+                          type: integer
+                        timeoutSeconds:
+                          description: How long envd waits for the check to pass before it fails startup. Defaults to 60, at most 600.
+                          format: uint32
+                          maximum: 600.0
+                          minimum: 1.0
+                          nullable: true
+                          type: integer
+                        unixSocket:
+                          description: Absolute path of a Unix socket the service listens on. Ready once a connection to it succeeds (a stale socket file does not count).
+                          nullable: true
+                          type: string
+                      type: object
+                    user:
+                      description: User to run as. Unset runs as envd itself (root in the Docker case). Naming a user other than envd's own needs envd to be root, and the user must exist in the image.
+                      nullable: true
+                      type: string
+                  required:
+                  - command
+                  - name
+                  type: object
+                nullable: true
+                type: array
               tolerations:
                 description: |-
                   Scheduling tolerations every sandbox minted from this template inherits (issue #592), letting its Pod schedule onto tainted nodes — e.g. a dedicated Kata/Azure node pool whose taint repels untolerated Pods. Propagated by the controller into each minted Pod's `spec.tolerations` at the pod-creation edge (`resolve_pod_inputs`), so both cold-start *and* warm-pool members pick it up without hand-editing the resulting CR — mirroring how `networkPolicy` / `defaultRuntimeClass` flow down. Composes with the controller's internal runsc-version node affinity rather than replacing it.
