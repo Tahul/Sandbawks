@@ -41,6 +41,13 @@ KEY_NAME="${SANDBAWKS_GARAGE_KEY_NAME:-sandbawks-key}"
 # Pinned garage image. Bump deliberately when validated.
 GARAGE_IMAGE="${SANDBAWKS_GARAGE_IMAGE:-docker.io/dxflrs/garage:v1.0.1}"
 
+# Garage's CPU *request*, i.e. its guaranteed CFS share (see the resources
+# block below). The default is small so the pod schedules on a 4-vCPU
+# GitHub-hosted runner: a request of 4 can never fit there once the kind
+# system pods have taken their share, and the Deployment never becomes
+# Available. Set it to 4 (or 8) for the GiB pause/resume bench on a big host.
+GARAGE_CPU_REQUEST="${SANDBAWKS_GARAGE_CPU_REQUEST:-500m}"
+
 # Random tokens. The rpc_secret protects the cluster's internal RPC
 # (irrelevant in a single-node setup but garage refuses to start without
 # it); admin_token gates the /admin HTTP API (which we don't expose
@@ -140,7 +147,9 @@ spec:
             # the local A/B. limit 8 ≥ the default client PARALLELISM (8) so each
             # in-flight PUT can get a core (CI build host has 32).
             #
-            # request 4 (not 1): the *request* is the CFS share, i.e. garage's
+            # The request comes from SANDBAWKS_GARAGE_CPU_REQUEST (default 500m,
+            # so the pod fits a 4-vCPU CI runner). For the bench, set it to 4:
+            # the *request* is the CFS share, i.e. garage's
             # *guaranteed* slice under contention — and on this node garage
             # competes with our zstd/hashing + the gVisor sandbox during each
             # pause. request 1 would only guarantee ~1 core if the node briefly
@@ -149,7 +158,7 @@ spec:
             # Guaranteed QoS) for zero contention variability. (Limits set the
             # hard CFS quota; requests only set shares — they don't themselves
             # throttle on an idle node.)
-            requests: { cpu: "4",   memory: "256Mi" }
+            requests: { cpu: "${GARAGE_CPU_REQUEST}", memory: "256Mi" }
             limits:   { cpu: "8",   memory: "2Gi" }
       volumes:
         - name: config

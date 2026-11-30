@@ -26,9 +26,19 @@ The same command run locally with cargo-llvm-cov 0.8.7 on the PR head
 The `crd-yaml-up-to-date` job and `docs.yml` still use `@stable`. They don't
 collect coverage.
 
-## Not addressed
+## kind-smoke: Garage CPU request (`deploy/kind/fixtures/install-garage.sh`)
 
-`kind-smoke` fails before any Sandbawks component is deployed. The Garage
-snapshot-store pod can't be scheduled (`0/2 nodes are available: 1
-Insufficient cpu`) on the CI kind cluster. It also failed on PR #18. This is a
-CI capacity problem, not this change.
+`kind-smoke` failed before any Sandbawks component was deployed. The Garage
+snapshot-store pod was never scheduled:
+
+```
+0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint
+{node-role.kubernetes.io/control-plane: }
+```
+
+The fixture requested `cpu: "4"`, a value tuned for the GiB pause/resume bench
+on the old 32-core build host. The job now runs on `ubuntu-latest`, which has
+4 vCPUs in total, so a 4-CPU request can never fit next to the kind system
+pods. The request now comes from `SANDBAWKS_GARAGE_CPU_REQUEST` and defaults to
+`500m`. The limit stays at 8. For the bench, set the variable to `4` (or `8` for
+Guaranteed QoS). This is the cause of issue #19.
