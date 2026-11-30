@@ -25,7 +25,7 @@ ran as the default user whatever the SDK asked for.
   signed URL covers). An empty value counts as no user.
 - No user means no metadata, so envd applies its own default.
 - Not forwarded: `GET /health` (its `Process.List` probe runs as nobody) and
-  the API-key `/sandboxes/{id}/files...` routes and token `/files/upload` and
+  the API-key `/files/{sandbox_id}/...` routes and token `/files/upload` and
   `/files/download` routes, which have no SDK user to forward.
 
 ## Testing

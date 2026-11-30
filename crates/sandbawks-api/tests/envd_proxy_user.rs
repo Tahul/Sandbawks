@@ -308,13 +308,17 @@ async fn file_write_forwards_the_username_query_parameter() {
 }
 
 /// On `/files` the query parameter wins; with no parameter the Basic header is
-/// read, as it is on Connect-RPC.
+/// read, as it is on Connect-RPC; with neither, envd gets no user.
 #[tokio::test]
 async fn files_query_username_beats_the_header() {
     let envd = boot_envd().await;
     let state = state_for(&envd);
     let file = envd.root.path().join("r.txt");
-    for (query, header) in [("&username=alice", Some("bob")), ("", Some("bob"))] {
+    for (query, header) in [
+        ("&username=alice", Some("bob")),
+        ("", Some("bob")),
+        ("", None),
+    ] {
         let mut req = Request::builder()
             .method("GET")
             .uri(format!("/files?path={}{query}", file.display()))
@@ -330,7 +334,7 @@ async fn files_query_username_beats_the_header() {
     }
     assert_eq!(
         users_seen(&envd),
-        vec![Some("alice".to_owned()), Some("bob".to_owned())]
+        vec![Some("alice".to_owned()), Some("bob".to_owned()), None]
     );
 }
 
