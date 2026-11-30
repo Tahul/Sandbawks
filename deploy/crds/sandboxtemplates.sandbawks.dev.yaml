@@ -31,6 +31,37 @@ spec:
 
               Templates capture the OCI image + sensible defaults (resources, runtime class, timeout, envd build). Per-Sandbox spec values override the template defaults.
             properties:
+              containerSecurityContext:
+                description: |-
+                  Container-level security context every sandbox minted from this template inherits (issue #61, epic #65): `privileged`, `capabilities`, `allowPrivilegeEscalation`, stamped onto the workload container. Needed to run a Docker daemon in the sandbox. Propagated into each minted Sandbox's [`crate::SandboxSpec::container_security_context`] at [`resolve_pod_inputs`] (explicit Sandbox value wins). `privileged: true` and capability adds beyond Docker's default set are rejected unless the resolved runtime class is Kata. `None` leaves the container without a `securityContext`, unchanged.
+
+                  [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
+                nullable: true
+                properties:
+                  allowPrivilegeEscalation:
+                    description: Whether a process may gain more privileges than its parent. Not gated.
+                    nullable: true
+                    type: boolean
+                  capabilities:
+                    description: Capabilities to add and drop. Adds beyond Docker's default set are Kata-only.
+                    nullable: true
+                    properties:
+                      add:
+                        description: Capabilities to add (e.g. `SYS_ADMIN`, `NET_ADMIN`).
+                        items:
+                          type: string
+                        type: array
+                      drop:
+                        description: Capabilities to drop (e.g. `ALL`). Dropping is always permitted.
+                        items:
+                          type: string
+                        type: array
+                    type: object
+                  privileged:
+                    description: Run the container privileged. Kata-only.
+                    nullable: true
+                    type: boolean
+                type: object
               defaultResources:
                 description: Resource defaults applied when the Sandbox doesn't specify them.
                 properties:

@@ -40,11 +40,12 @@ template defaults.
 | `tolerations` | array[object] | No | Tolerations for the Pods of sandboxes created from this template. Same shape as `Sandbox.spec.tolerations`. |
 | `nodeSelector` | map[string]string | No | Node-selector labels for the Pods of sandboxes created from this template. |
 | `securityContext` | object | No | Pod-level security context for sandboxes created from this template, for example `fsGroup`. Same shape as `Sandbox.spec.securityContext`. |
+| `containerSecurityContext` | object | No | Security context of the workload container in sandboxes created from this template. `privileged` and capability adds beyond Docker's defaults are rejected unless the resolved runtime class is Kata. Same shape as `Sandbox.spec.containerSecurityContext`. |
 | `persistenceMode` | string (enum) | No | `Snapshot` or `Filesystem`. Applies to sandboxes that don't set their own. See [Persistence](#persistence). |
 | `volumeClaimTemplates` | array[object] | No | PersistentVolumeClaims each sandbox created from this template owns. Same shape as `Sandbox.spec.volumeClaimTemplates`. |
 | `volumeClaimTemplatesPolicy` | string (enum) | No | Whether a `Sandbox` can add or override volume claim templates. Defaults to `Disallowed`. See [Volume claim templates policy](#volume-claim-templates-policy). |
 
-The field shapes of `tolerations`, `securityContext`, and `volumeClaimTemplates`
+The field shapes of `tolerations`, `securityContext`, `containerSecurityContext`, and `volumeClaimTemplates`
 are described in the [Sandbox reference](/reference/custom-resources/sandbox/).
 
 ### Default resources
@@ -62,13 +63,13 @@ are described in the [Sandbox reference](/reference/custom-resources/sandbox/).
 | Field | How it applies |
 |-------|----------------|
 | `defaultResources` | The API gateway copies it into the `Sandbox` it creates. |
-| `defaultRuntimeClass`, `tolerations`, `nodeSelector`, `securityContext` | The controller uses the template's value when the `Sandbox` doesn't set the field (`runtimeClassName` for the runtime class). A value on the `Sandbox` replaces the template's value. |
+| `defaultRuntimeClass`, `tolerations`, `nodeSelector`, `securityContext`, `containerSecurityContext` | The controller uses the template's value when the `Sandbox` doesn't set the field (`runtimeClassName` for the runtime class). A value on the `Sandbox` replaces the template's value. |
 | `persistenceMode` | Used when the `Sandbox` doesn't set it. See [Persistence](#persistence). |
 | `volumeClaimTemplates` | Combined with the `Sandbox`'s claims under `volumeClaimTemplatesPolicy`. |
 | `networkPolicy` | Combined with the create request. See [Network policy](#network-policy). |
 
 The controller applies the runtime class, `tolerations`, `nodeSelector`, `securityContext`,
-`persistenceMode`, and `volumeClaimTemplates` when it creates the sandbox Pod, so
+`containerSecurityContext`, `persistenceMode`, and `volumeClaimTemplates` when it creates the sandbox Pod, so
 they apply to cold-started sandboxes, warm-pool members, and `Sandbox` resources
 you apply directly.
 

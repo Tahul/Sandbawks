@@ -38,10 +38,11 @@ pub use runtime::{
     POPULATE_FROM_ANNOTATION,
 };
 pub use sandbox::{
-    clone_needs_guest_identity_reset, is_kata_runtime_class, merge_egress_policies,
-    merge_volume_claim_templates, resolve_effective_persistence_mode, NetworkPolicy,
-    PersistenceMode, PodSecurityContext, PodStatusSummary, RestoreSource, Sandbox,
-    SandboxCondition, SandboxPhase, SandboxSpec, SandboxStatus, Toleration,
+    canonical_capability_name, clone_needs_guest_identity_reset, is_kata_runtime_class,
+    merge_egress_policies, merge_volume_claim_templates, resolve_effective_persistence_mode,
+    ContainerCapabilities, ContainerSecurityContext, NetworkPolicy, PersistenceMode,
+    PodSecurityContext, PodStatusSummary, RestoreSource, Sandbox, SandboxCondition, SandboxPhase,
+    SandboxSpec, SandboxStatus, Toleration, UnsupportedContainerSecurityContext,
     UnsupportedPersistenceMode, VctMergeOutcome, VctSuppression, VctSuppressionReason,
     VolumeClaimSpec, VolumeClaimTemplate, VolumeClaimTemplateMetadata, VolumeClaimTemplatesPolicy,
 };

@@ -147,6 +147,37 @@ kubectl get sandboxes -n team-acme
 
 The `Runtime` column shows the Kata RuntimeClass.
 
+## Run a privileged container (Docker in the sandbox)
+
+Kata is the only runtime class that accepts a privileged workload container,
+because `privileged` applies inside the guest VM rather than on the node. Set
+`containerSecurityContext` on the template to run a Docker daemon:
+
+```yaml
+spec:
+  defaultRuntimeClass: kata-vm-isolation
+  persistenceMode: Filesystem
+  containerSecurityContext:
+    privileged: true
+```
+
+Instead of `privileged`, you can add capabilities, for example
+`capabilities.add: [SYS_ADMIN, NET_ADMIN]`. Adding capabilities outside Docker's
+default set is also Kata-only. On any other runtime class the API gateway rejects
+the create request with `unsupported_container_security_context`. See
+[Container security context](/reference/custom-resources/sandbox/#container-security-context).
+
+Set `privileged_without_host_devices = true` on the containerd `kata` runtime
+handler, so that a privileged container doesn't get the node's host devices passed
+into the guest:
+
+```toml
+[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.kata]
+  privileged_without_host_devices = true
+```
+
+Restart containerd after changing it.
+
 ## See also
 
 - [Keep sandbox files on persistent volumes](/how-to/keep-sandbox-files-on-persistent-volumes/)

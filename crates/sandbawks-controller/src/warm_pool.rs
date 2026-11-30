@@ -749,6 +749,7 @@ pub fn warm_sandbox(
         tolerations: None,
         node_selector: None,
         security_context: None,
+        container_security_context: None,
         persistence_mode: None,
         volume_claim_templates: None,
         // A warm-pool member is always cold-booted fresh; clone-from-snapshot
@@ -1503,6 +1504,7 @@ mod tests {
                 tolerations: None,
                 node_selector: None,
                 security_context: None,
+                container_security_context: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,
@@ -1650,6 +1652,7 @@ mod tests {
                 tolerations: None,
                 node_selector: None,
                 security_context: None,
+                container_security_context: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 volume_claim_templates_policy: None,
