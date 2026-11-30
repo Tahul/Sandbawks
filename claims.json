@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 254,
+  "next_claim_seq": 263,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "03f250b613110cdda02fed637d9d2342167b28521be09f604409626c93f74816"
+    "mac": "c1b7e280e72e03b4ec7ac77c6b07887e6c3c49960c099bdedbdef4560f4d0124"
   },
-  "next_evidence_seq": 332,
+  "next_evidence_seq": 341,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "d1163d5740cbf61c2f306311105958858e6d2e523d9d2f782666a00afe8911ec"
+    "mac": "11b214a880a5f6850f1c395df2e014af2101a251d9f7fd3ae4b8b16d94e3ffab"
   },
   "claims": [
     {
@@ -16486,6 +16486,591 @@
       "seal": {
         "by": "server",
         "mac": "977b69aa4fe0e4098314e2b056360cd793a695963ce4f42fb26b10627aca654d"
+      }
+    },
+    {
+      "id": "CLM-0254",
+      "statement": "Issue #61 is delivered: SandboxTemplate and Sandbox carry a containerSecurityContext, applied to the workload container, with privileged and non-default capability adds allowed only on Kata.",
+      "kind": "functional",
+      "level": "system",
+      "verification_method": "inspection",
+      "source": "hypotheosis/Sandbawks#61",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:61"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0340",
+          "kind": "analysis",
+          "locator": "CLM-0255..CLM-0262",
+          "summary": "Every requirement of issue #61 (field, container passthrough, Kata gate with validation error, gateway admission, docs, CRDs, changelog) is covered by a child claim with supporting evidence.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T22:09:09.612654266Z",
+          "seal": {
+            "by": "server",
+            "mac": "d156a4a67303ba8ca8ae2692597c7cfc7e3e3267eb7ba614b252788cb980d9c3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All child claims supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0340"
+          ],
+          "recorded_at": "2026-11-30T22:09:20.883625523Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed2397965bb76421bc62fade28b0990b8349c327f17debfbe4103b0314cd2a77"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:08:49.546177741Z",
+      "updated_at": "2026-11-30T22:09:20.883625523Z",
+      "seal": {
+        "by": "server",
+        "mac": "ec54ec2d49bdd6505e622ff2d2e0dde071debdf4394119190f7985efc2ba8ed5"
+      }
+    },
+    {
+      "id": "CLM-0255",
+      "statement": "containerSecurityContext (privileged, capabilities.add/drop, allowPrivilegeEscalation, camelCase, empty fields omitted) exists on SandboxTemplateSpec and SandboxSpec.",
+      "kind": "interface",
+      "level": "unit",
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "crates/sandbawks-types/src/sandbox.rs",
+        "lines": {
+          "start": 1597,
+          "end": 1700
+        },
+        "commit": "2bfe6cee96ecb6200a35200a78a049177bbb690e"
+      },
+      "derived_from": [
+        "CLM-0254"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:61"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0332",
+          "kind": "test",
+          "locator": "container_security_context_serializes_camel_case_and_omits_empty (sandbox.rs); passed in target/i61-logs/check4.log",
+          "summary": "Round-trip test asserts camelCase keys, empty fields omitted; fields declared on SandboxSpec and SandboxTemplateSpec (sandbox_template.rs).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox_template.rs",
+              "lines": {
+                "start": 100,
+                "end": 140
+              },
+              "commit": "2bfe6cee96ecb6200a35200a78a049177bbb690e"
+            }
+          },
+          "recorded_at": "2026-11-30T22:09:06.443608381Z",
+          "seal": {
+            "by": "server",
+            "mac": "7afd9b5af61347ff2bc17a7bc08d6a4b28c74c117c9031975e48cd3bc1026597"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test passes and fields are declared.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0332"
+          ],
+          "recorded_at": "2026-11-30T22:09:20.907449193Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d3f2879f968235a0810b1f9d7f95f1463825ced0bb745145754db6dcafa80cd"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:08:49.546177741Z",
+      "updated_at": "2026-11-30T22:09:20.907449193Z",
+      "seal": {
+        "by": "server",
+        "mac": "09fda2afb38f39eb0d26e760a914ef86648d675e69032dd002443f312cda44f7"
+      }
+    },
+    {
+      "id": "CLM-0256",
+      "statement": "pod_spec_for sets the workload container's securityContext from the Sandbox's containerSecurityContext, and leaves it unset when None.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+        "lines": {
+          "start": 3629,
+          "end": 3700
+        },
+        "commit": "2bfe6cee96ecb6200a35200a78a049177bbb690e"
+      },
+      "derived_from": [
+        "CLM-0254"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:61"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0333",
+          "kind": "test",
+          "locator": "container_carries_container_security_context (pod_adapter.rs); passed in check4.log",
+          "summary": "Asserts no securityContext when None, and privileged/allowPrivilegeEscalation/capabilities stamped on containers[0] when set.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 3629,
+                "end": 3700
+              },
+              "commit": "2bfe6cee96ecb6200a35200a78a049177bbb690e"
+            }
+          },
+          "recorded_at": "2026-11-30T22:09:06.483787835Z",
+          "seal": {
+            "by": "server",
+            "mac": "c4a16db6158e84f014d5dd754fec2d47000657b89ace64492236f061d17d7a5a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Pod test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0333"
+          ],
+          "recorded_at": "2026-11-30T22:09:20.932092265Z",
+          "seal": {
+            "by": "server",
+            "mac": "543f0a8e7f0e8dce038c289a67a3205576a7bf6689454e23e5cdfdede23bee9e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:08:49.546177741Z",
+      "updated_at": "2026-11-30T22:09:20.932092265Z",
+      "seal": {
+        "by": "server",
+        "mac": "13e7fb6ba592c985e22cbaf4e37eb66be66150446dd4063e0d6043bbdf500454"
+      }
+    },
+    {
+      "id": "CLM-0257",
+      "statement": "Capability names reach the Pod in canonical form (trimmed, upper-case, no CAP_ prefix, ALL kept) for both add and drop, via canonical_capability_name shared with admission.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "crates/sandbawks-types/src/sandbox.rs",
+        "lines": {
+          "start": 630,
+          "end": 645
+        },
+        "commit": "2bfe6cee96ecb6200a35200a78a049177bbb690e"
+      },
+      "derived_from": [
+        "CLM-0254"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:61"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0334",
+          "kind": "test",
+          "locator": "container_carries_container_security_context mixed-case section; container_security_context_gated_on_kata",
+          "summary": "Test feeds chown, ' CAP_NET_RAW ', all, cap_mknod and asserts CHOWN, NET_RAW, ALL, MKNOD on the Pod; admission uses the same canonical_capability_name. Passed in check4.log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 630,
+                "end": 645
+              },
+              "commit": "2bfe6cee96ecb6200a35200a78a049177bbb690e"
+            }
+          },
+          "recorded_at": "2026-11-30T22:09:06.506979713Z",
+          "seal": {
+            "by": "server",
+            "mac": "f13e6db60165a78465426465ebad0992b061558b7d3e85e90b395675ca39b1fb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Regression test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0334"
+          ],
+          "recorded_at": "2026-11-30T22:09:20.968495717Z",
+          "seal": {
+            "by": "server",
+            "mac": "2187715fa2400060e47aa9170dbbb6b4e376ba22be83fbf80142b82359ea12e7"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:08:49.546177741Z",
+      "updated_at": "2026-11-30T22:09:20.968495717Z",
+      "seal": {
+        "by": "server",
+        "mac": "e5681aa2c48019efb6d5708809c6f973d17f58837af68cf567705aa0465b2363"
+      }
+    },
+    {
+      "id": "CLM-0258",
+      "statement": "resolve_pod_inputs rejects privileged:true and capability adds outside Docker's default set unless the resolved runtime class is Kata, next to the persistence-mode check and through the same error path; an empty Sandbox slot inherits the template's value.",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "crates/sandbawks-controller/src/reconcile.rs",
+        "lines": {
+          "start": 2950,
+          "end": 2962
+        },
+        "commit": "2bfe6cee96ecb6200a35200a78a049177bbb690e"
+      },
+      "derived_from": [
+        "CLM-0254"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:61"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0335",
+          "kind": "test",
+          "locator": "resolve_pod_inputs_gates_container_security_context_on_kata (reconcile.rs); container_security_context_gated_on_kata (sandbox.rs); passed in check4.log",
+          "summary": "Kata template admitted and inherited; gVisor privileged and SYS_ADMIN add both rejected with an error naming Kata; guard sits directly after the persistence validate call (reconcile.rs 2950-2962).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2950,
+                "end": 2962
+              },
+              "commit": "2bfe6cee96ecb6200a35200a78a049177bbb690e"
+            }
+          },
+          "recorded_at": "2026-11-30T22:09:06.529935589Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d1d71d3e68a52476e011df58b869f0d82720568beb103ad7850337628d6c8f4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Controller and type tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0335"
+          ],
+          "recorded_at": "2026-11-30T22:09:20.993740211Z",
+          "seal": {
+            "by": "server",
+            "mac": "b54b992eebcd9bcf9b14bfadc16297c2c4edc72e0bad74d883f92f9dc900a81a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:08:49.546177741Z",
+      "updated_at": "2026-11-30T22:09:20.993740211Z",
+      "seal": {
+        "by": "server",
+        "mac": "204e353eeadccbf8c281fb0a67e7ccc555482ac55a179820f423960bc5e5fa17"
+      }
+    },
+    {
+      "id": "CLM-0259",
+      "statement": "The API gateway create path returns a 400 with code unsupported_container_security_context when the template's containerSecurityContext is not allowed on the resolved runtime class.",
+      "kind": "interface",
+      "level": "component",
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "crates/sandbawks-api/src/routes/sandboxes.rs",
+        "lines": {
+          "start": 995,
+          "end": 1010
+        },
+        "commit": "2bfe6cee96ecb6200a35200a78a049177bbb690e"
+      },
+      "derived_from": [
+        "CLM-0254"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:61"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0336",
+          "kind": "test",
+          "locator": "container_security_context_admission_is_kata_only (sandboxes.rs); passed in check4.log",
+          "summary": "Asserts AppError::BadRequest with code unsupported_container_security_context for privileged on gvisor/default, OK on kata-qemu; create_sandbox calls admit_container_security_context after the template read.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/sandboxes.rs",
+              "lines": {
+                "start": 995,
+                "end": 1010
+              },
+              "commit": "2bfe6cee96ecb6200a35200a78a049177bbb690e"
+            }
+          },
+          "recorded_at": "2026-11-30T22:09:06.553677599Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1879d257adc46b469a57c636db421e6eb1e6e17a50fdc431627b3efef499ca0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Gateway admission test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0336"
+          ],
+          "recorded_at": "2026-11-30T22:09:21.016855748Z",
+          "seal": {
+            "by": "server",
+            "mac": "874ca384715d8656bbd7c2469dc239e72cf78e298e12814a1de1a676d582b39c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:08:49.546177741Z",
+      "updated_at": "2026-11-30T22:09:21.016855748Z",
+      "seal": {
+        "by": "server",
+        "mac": "230b9ac9a6707d1b0234eb000e31f1fde71b98c080f4d04767881857093f54f1"
+      }
+    },
+    {
+      "id": "CLM-0260",
+      "statement": "The Kata how-to says privileged applies inside the VM and tells the reader to set privileged_without_host_devices = true on the containerd kata handler; the Sandbox and SandboxTemplate references document the field.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source_anchor": {
+        "path": "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md",
+        "lines": {
+          "start": 150,
+          "end": 180
+        },
+        "commit": "2bfe6cee96ecb6200a35200a78a049177bbb690e"
+      },
+      "derived_from": [
+        "CLM-0254"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:61"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0337",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md:150-180",
+          "summary": "Section 'Run a privileged container' states privileged applies inside the guest VM and shows privileged_without_host_devices = true; sandbox.md and sandboxtemplate.md document containerSecurityContext.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md",
+              "lines": {
+                "start": 150,
+                "end": 180
+              },
+              "commit": "2bfe6cee96ecb6200a35200a78a049177bbb690e"
+            }
+          },
+          "recorded_at": "2026-11-30T22:09:06.573074973Z",
+          "seal": {
+            "by": "server",
+            "mac": "34063fd6658a9066b92cd32fcdca02c35acd0d5efbd840f5e908b514c32e34ba"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Doc text inspected.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0337"
+          ],
+          "recorded_at": "2026-11-30T22:09:21.039206083Z",
+          "seal": {
+            "by": "server",
+            "mac": "c7f092cfd95509040fe3b842c63da028ca88862ed8cc7127ea8390f618e6e5c4"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:08:49.546177741Z",
+      "updated_at": "2026-11-30T22:09:21.039206083Z",
+      "seal": {
+        "by": "server",
+        "mac": "2115a1fb9335731fa5b64d1988f73afe1f701abfc0dde798d4e11a224783cc97"
+      }
+    },
+    {
+      "id": "CLM-0261",
+      "statement": "deploy/crds matches the output of crdgen, and a dated changelog note for #61 exists.",
+      "kind": "constraint",
+      "level": "artifact",
+      "verification_method": "demonstration",
+      "source_anchor": {
+        "path": "changelog/20261130T214046Z-issue-61-container-security-context.md",
+        "commit": "2bfe6cee96ecb6200a35200a78a049177bbb690e"
+      },
+      "derived_from": [
+        "CLM-0254"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:61"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0338",
+          "kind": "demonstration",
+          "locator": "cargo run -p sandbawks-types --bin crdgen -- deploy/crds, then git status --short",
+          "summary": "After the merge, regenerating CRDs produced no change in git status; changelog note changelog/20261130T214046Z-issue-61-container-security-context.md exists.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T214046Z-issue-61-container-security-context.md",
+              "commit": "2bfe6cee96ecb6200a35200a78a049177bbb690e"
+            }
+          },
+          "recorded_at": "2026-11-30T22:09:06.597136204Z",
+          "seal": {
+            "by": "server",
+            "mac": "d0e896fc89a8b83a230fec1b084cd9123ae54c08e42f57507f77cefb9c39d136"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "crdgen leaves no diff; note exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0338"
+          ],
+          "recorded_at": "2026-11-30T22:09:21.070199516Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd1afff6a60f7a827594d4db01ab97ba4a22505bb37b9bef5743ccd6f0934edb"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:08:49.546177741Z",
+      "updated_at": "2026-11-30T22:09:21.070199516Z",
+      "seal": {
+        "by": "server",
+        "mac": "7e4bfcd679d9a479c5738d1b222ab835c89ab0cc9c7d93249d54791390f8e22c"
+      }
+    },
+    {
+      "id": "CLM-0262",
+      "statement": "just check (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) passes on the merged head.",
+      "kind": "constraint",
+      "level": "software",
+      "verification_method": "test",
+      "derived_from": [
+        "CLM-0254"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:61"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0339",
+          "kind": "log",
+          "locator": "flock -o /tmp/sandbawks-epic65-gate.lock just check > target/i61-logs/check4.log (exit 0)",
+          "summary": "Run on the merge commit 2bfe6ce: exit 0, summed 'test result' lines: 1194 passed, 0 failed.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T22:09:06.612993507Z",
+          "seal": {
+            "by": "server",
+            "mac": "b883998a40e0455bd07f0b1f499a7ec262535c8321e80f79ad5504ae5458eeac"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "just check exit 0, 1194 passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0339"
+          ],
+          "recorded_at": "2026-11-30T22:09:21.104830432Z",
+          "seal": {
+            "by": "server",
+            "mac": "c41f0e56ae63384e971c550863284932024e5c9af32f313867da205555eff0cc"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:08:49.546177741Z",
+      "updated_at": "2026-11-30T22:09:21.104830432Z",
+      "seal": {
+        "by": "server",
+        "mac": "90e5a26f8571e69464065c83c02b4a9a8574f1b900c2c585472875d903d6e98a"
       }
     }
   ]
