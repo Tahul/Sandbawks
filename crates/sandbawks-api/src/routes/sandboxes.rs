@@ -994,6 +994,22 @@ fn admit_persistence_mode(
     .map_err(|e| AppError::bad_request("unsupported_persistence_mode", e.to_string()))
 }
 
+/// Reject a template's container securityContext at admission when it is not
+/// allowed on the resolved runtime class (issue #61): `privileged` and
+/// non-default capability adds are Kata-only.
+///
+/// # Errors
+///
+/// Returns [`AppError::bad_request`] with code
+/// `unsupported_container_security_context`.
+fn admit_container_security_context(
+    csc: Option<&sandbawks_types::ContainerSecurityContext>,
+    runtime_class_name: Option<&str>,
+) -> Result<(), AppError> {
+    csc.map_or(Ok(()), |c| c.validate_for_runtime_class(runtime_class_name))
+        .map_err(|e| AppError::bad_request("unsupported_container_security_context", e.to_string()))
+}
+
 #[tracing::instrument(skip_all, name = "handler:sandboxes::create_sandbox")]
 async fn create_sandbox(
     State(state): State<AppState>,
@@ -1081,15 +1097,10 @@ async fn create_sandbox(
             // Same admission for the template's container securityContext
             // (issue #61): `privileged` / non-default capability adds are
             // Kata-only. The controller re-checks at pod-input resolution.
-            if let Some(csc) = template.spec.container_security_context.as_ref() {
-                csc.validate_for_runtime_class(sandbox.spec.runtime_class_name.as_deref())
-                    .map_err(|e| {
-                        AppError::bad_request(
-                            "unsupported_container_security_context",
-                            e.to_string(),
-                        )
-                    })?;
-            }
+            admit_container_security_context(
+                template.spec.container_security_context.as_ref(),
+                sandbox.spec.runtime_class_name.as_deref(),
+            )?;
         }
         Err(e) => tracing::warn!(
             template = %sandbox.spec.template_ref,
@@ -1612,6 +1623,25 @@ mod tests {
 
     /// An empty key name leaves the CR annotation-free (matching a keyless,
     /// operator-applied Sandbox) rather than stamping a blank value.
+    #[test]
+    fn container_security_context_admission_is_kata_only() {
+        let privileged = sandbawks_types::ContainerSecurityContext {
+            privileged: Some(true),
+            ..Default::default()
+        };
+        match admit_container_security_context(Some(&privileged), Some("gvisor"))
+            .expect_err("privileged on gvisor must be rejected")
+        {
+            AppError::BadRequest { code, .. } => {
+                assert_eq!(code, "unsupported_container_security_context");
+            }
+            other => panic!("expected BadRequest, got {other:?}"),
+        }
+        assert!(admit_container_security_context(Some(&privileged), None).is_err());
+        assert!(admit_container_security_context(Some(&privileged), Some("kata-qemu")).is_ok());
+        assert!(admit_container_security_context(None, Some("gvisor")).is_ok());
+    }
+
     #[test]
     fn stamp_api_key_name_skips_empty() {
         let mut sandbox = body_to_sandbox(body(Vec::new()));
