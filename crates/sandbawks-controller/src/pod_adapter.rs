@@ -19,11 +19,12 @@ use std::path::{Component, Path};
 use async_trait::async_trait;
 use k8s_openapi::api::core::v1::ResourceRequirements;
 use k8s_openapi::api::core::v1::{
-    Affinity, Container, ContainerPort, EnvVar, EnvVarSource, HostPathVolumeSource, NodeAffinity,
-    NodeSelector, NodeSelectorRequirement, NodeSelectorTerm, ObjectFieldSelector,
-    PersistentVolumeClaim, PersistentVolumeClaimSpec, PersistentVolumeClaimVolumeSource, Pod,
-    PodSecurityContext as K8sPodSecurityContext, PodSpec, Probe, Secret, SecretKeySelector,
-    TCPSocketAction, Toleration as K8sToleration, TypedLocalObjectReference, Volume, VolumeMount,
+    Affinity, Capabilities as K8sCapabilities, Container, ContainerPort, EnvVar, EnvVarSource,
+    HostPathVolumeSource, NodeAffinity, NodeSelector, NodeSelectorRequirement, NodeSelectorTerm,
+    ObjectFieldSelector, PersistentVolumeClaim, PersistentVolumeClaimSpec,
+    PersistentVolumeClaimVolumeSource, Pod, PodSecurityContext as K8sPodSecurityContext, PodSpec,
+    Probe, Secret, SecretKeySelector, SecurityContext as K8sSecurityContext, TCPSocketAction,
+    Toleration as K8sToleration, TypedLocalObjectReference, Volume, VolumeMount,
     VolumeResourceRequirements,
 };
 // `networking::v1` carries the egress NetworkPolicy types (issue #443). The
@@ -42,11 +43,11 @@ use kube::api::{
 };
 use kube::{Api, Client, ResourceExt};
 use sandbawks_types::{
-    PodReadiness, PodRef, PodStatusSummary, PodTerminationCause, RestorePlacement, RestoreSource,
-    RuntimeAdapter, RuntimeError, Sandbox, SnapshotManifest, SnapshotSink, SnapshotSource,
-    VolumeClaimTemplate, VolumePopulate, ENVD_POPULATE_ENV, ENVD_RELOCATE_TARGET,
-    ENVD_RELOCATE_TARGET_ENV, ENVD_STAGED_LABEL, POPULATE_FROM_ANNOTATION, RUNSC_VERSION_LABEL,
-    SANDBOX_NAME_LABEL,
+    canonical_capability_name, PodReadiness, PodRef, PodStatusSummary, PodTerminationCause,
+    RestorePlacement, RestoreSource, RuntimeAdapter, RuntimeError, Sandbox, SnapshotManifest,
+    SnapshotSink, SnapshotSource, VolumeClaimTemplate, VolumePopulate, ENVD_POPULATE_ENV,
+    ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV, ENVD_STAGED_LABEL, POPULATE_FROM_ANNOTATION,
+    RUNSC_VERSION_LABEL, SANDBOX_NAME_LABEL,
 };
 
 /// envd's well-known gRPC port. Matches `DEFAULT_LISTEN` in
@@ -2072,6 +2073,33 @@ impl PodAdapter {
             }
         });
 
+        // Workload container securityContext (issue #61). Resolved and
+        // runtime-class-validated by `resolve_pod_inputs`; here we only
+        // translate the mirror into the `k8s_openapi` type. `None` leaves the
+        // container's `securityContext` unset, as before.
+        let container_security_context =
+            sandbox
+                .spec
+                .container_security_context
+                .as_ref()
+                .map(|sc| K8sSecurityContext {
+                    privileged: sc.privileged,
+                    allow_privilege_escalation: sc.allow_privilege_escalation,
+                    capabilities: sc.capabilities.as_ref().map(|c| K8sCapabilities {
+                        // Canonical names only: admission accepts `chown` /
+                        // `CAP_NET_RAW`, but the runtime wants `CHOWN` / `NET_RAW`.
+                        add: (!c.add.is_empty())
+                            .then(|| c.add.iter().map(|n| canonical_capability_name(n)).collect()),
+                        drop: (!c.drop.is_empty()).then(|| {
+                            c.drop
+                                .iter()
+                                .map(|n| canonical_capability_name(n))
+                                .collect()
+                        }),
+                    }),
+                    ..Default::default()
+                });
+
         // Issue #350: gate kubelet `Ready` on the gRPC filesystem port
         // (`:49983`) that the api's `/files/*` routes actually dial, rather
         // than leaving the container probe-less. Without a readinessProbe a
@@ -2192,6 +2220,7 @@ impl PodAdapter {
                     // Issue #350: kubelet `Ready` reflects the `:49983` gRPC
                     // listener accepting, not just "process started".
                     readiness_probe: Some(readiness_probe),
+                    security_context: container_security_context,
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -3446,6 +3475,7 @@ mod tests {
                 tolerations: None,
                 node_selector: None,
                 security_context: None,
+                container_security_context: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,
@@ -3593,6 +3623,68 @@ mod tests {
         assert_eq!(sc.supplemental_groups, None);
     }
 
+    /// Issue #61: the Sandbox's container securityContext is translated onto
+    /// the workload container; absent, the container has none.
+    #[test]
+    fn container_carries_container_security_context() {
+        use sandbawks_types::{ContainerCapabilities, ContainerSecurityContext};
+
+        let container = |sb: &Sandbox| {
+            PodAdapter::pod_spec_for(sb, "img:latest", None)
+                .spec
+                .expect("pod has a spec")
+                .containers
+                .remove(0)
+        };
+        assert!(container(&minimal_sandbox("sbx-csc-none"))
+            .security_context
+            .is_none());
+
+        let mut sandbox = minimal_sandbox("sbx-csc-set");
+        sandbox.spec.container_security_context = Some(ContainerSecurityContext {
+            privileged: Some(true),
+            capabilities: Some(ContainerCapabilities {
+                add: vec!["SYS_ADMIN".into(), "NET_ADMIN".into()],
+                drop: vec![],
+            }),
+            allow_privilege_escalation: Some(true),
+        });
+        let sc = container(&sandbox)
+            .security_context
+            .expect("securityContext stamped");
+        assert_eq!(sc.privileged, Some(true));
+        assert_eq!(sc.allow_privilege_escalation, Some(true));
+        let caps = sc.capabilities.expect("capabilities stamped");
+        assert_eq!(
+            caps.add,
+            Some(vec!["SYS_ADMIN".to_owned(), "NET_ADMIN".to_owned()])
+        );
+        assert_eq!(caps.drop, None);
+
+        // Accepted non-canonical spellings reach the Pod in canonical form.
+        let mut mixed = minimal_sandbox("sbx-csc-mixed");
+        mixed.spec.container_security_context = Some(ContainerSecurityContext {
+            capabilities: Some(ContainerCapabilities {
+                add: vec!["chown".into(), " CAP_NET_RAW ".into(), "KILL".into()],
+                drop: vec!["all".into(), "cap_mknod".into()],
+            }),
+            ..Default::default()
+        });
+        let caps = container(&mixed)
+            .security_context
+            .and_then(|sc| sc.capabilities)
+            .expect("capabilities stamped");
+        assert_eq!(
+            caps.add,
+            Some(vec![
+                "CHOWN".to_owned(),
+                "NET_RAW".to_owned(),
+                "KILL".to_owned()
+            ])
+        );
+        assert_eq!(caps.drop, Some(vec!["ALL".to_owned(), "MKNOD".to_owned()]));
+    }
+
     fn minimal_sandbox(name: &str) -> Sandbox {
         use sandbawks_types::{ResourceRequests, SandboxSpec};
         Sandbox::new(
@@ -3616,6 +3708,7 @@ mod tests {
                 tolerations: None,
                 node_selector: None,
                 security_context: None,
+                container_security_context: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,
@@ -4843,6 +4936,7 @@ mod tests {
                 tolerations: None,
                 node_selector: None,
                 security_context: None,
+                container_security_context: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,

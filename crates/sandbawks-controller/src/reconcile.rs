@@ -2811,6 +2811,9 @@ async fn resolve_pod_inputs<'s>(
     // `None` on the CR inherits the template's; an explicit value wins.
     let fill_security_context =
         sandbox.spec.security_context.is_none() && spec.security_context.is_some();
+    // Container securityContext inherits on the same rule (issue #61).
+    let fill_container_security_context = sandbox.spec.container_security_context.is_none()
+        && spec.container_security_context.is_some();
     // PVC requests resolve in two steps (epic #603 Phase 5 / issue #608):
     //   - An *absent* tenant list (`None`) inherits the template's wholesale,
     //     the same empty-slot rule as the scheduling hints. There is no tenant
@@ -2869,6 +2872,7 @@ async fn resolve_pod_inputs<'s>(
         || fill_tolerations
         || fill_node_selector
         || fill_security_context
+        || fill_container_security_context
         || fill_persistence
         || set_vcts
     {
@@ -2898,6 +2902,9 @@ async fn resolve_pod_inputs<'s>(
         }
         if fill_security_context {
             owned.spec.security_context = spec.security_context;
+        }
+        if fill_container_security_context {
+            owned.spec.container_security_context = spec.container_security_context;
         }
         // `persistence_mode` is `Copy`. Stamp the resolved effective mode
         // (explicit-wins, else template, else VCT inference) so the adapter and
@@ -2943,6 +2950,15 @@ async fn resolve_pod_inputs<'s>(
     // it opts into `filesystem`.
     effective_persistence
         .validate_for_runtime_class(effective.spec.runtime_class_name.as_deref())?;
+
+    // Guardrail (issue #61): `privileged` and non-default capability adds are
+    // Kata-only. Checked here for the same reason as the persistence guard
+    // above: the runtime class and the container context are both resolved, and
+    // every pod-materializing path flows through. The error surfaces the same
+    // way as `SnapshotOnKata`.
+    if let Some(csc) = effective.spec.container_security_context.as_ref() {
+        csc.validate_for_runtime_class(effective.spec.runtime_class_name.as_deref())?;
+    }
 
     Ok((spec.image, effective, vct_suppressions))
 }
@@ -4148,6 +4164,7 @@ mod tests {
                 tolerations: None,
                 node_selector: None,
                 security_context: None,
+                container_security_context: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,
@@ -5578,6 +5595,7 @@ mod tests {
                     tolerations: None,
                     node_selector: None,
                     security_context: None,
+                    container_security_context: None,
                     persistence_mode: mode,
                     volume_claim_templates: None,
                     volume_claim_templates_policy: None,
@@ -5693,6 +5711,7 @@ mod tests {
                     tolerations: None,
                     node_selector: None,
                     security_context: None,
+                    container_security_context: None,
                     persistence_mode: None,
                     volume_claim_templates: vcts,
                     volume_claim_templates_policy: None,
@@ -5801,6 +5820,7 @@ mod tests {
                     tolerations: None,
                     node_selector: None,
                     security_context: None,
+                    container_security_context: None,
                     persistence_mode: None,
                     volume_claim_templates: Some(vec![vct("workspace")]),
                     volume_claim_templates_policy: policy,
@@ -5912,6 +5932,7 @@ mod tests {
                         fs_group: Some(fs_group),
                         ..Default::default()
                     }),
+                    container_security_context: None,
                     persistence_mode: None,
                     volume_claim_templates: None,
                     volume_claim_templates_policy: None,
@@ -5968,5 +5989,96 @@ mod tests {
             Some(2000),
             "an explicit securityContext wins over the template default"
         );
+    }
+
+    /// Issue #61: the container securityContext inherits from the template, and
+    /// `privileged` / non-default capability adds are rejected unless the
+    /// resolved runtime class is Kata.
+    #[tokio::test]
+    async fn resolve_pod_inputs_gates_container_security_context_on_kata() {
+        use std::sync::Arc;
+
+        use sandbawks_types::{
+            ContainerCapabilities, ContainerSecurityContext, PersistenceMode, SandboxTemplate,
+            SandboxTemplateSpec,
+        };
+
+        use super::{resolve_pod_inputs, PvcRetentionConfig, ReconcileContext};
+        use crate::{
+            FakeRuntimeAdapter, FakeSandboxStore, FakeSandboxTemplateStore, FakeSnapshotJobStore,
+        };
+
+        fn template(name: &str, class: &str, csc: ContainerSecurityContext) -> SandboxTemplate {
+            SandboxTemplate::new(
+                name,
+                SandboxTemplateSpec {
+                    image: "ghcr.io/hypotheosis/test-workload:latest".into(),
+                    default_runtime_class: class.into(),
+                    default_resources: ResourceRequests {
+                        cpu: "1".parse().expect("valid cpu"),
+                        memory: "1Gi".parse().expect("valid memory"),
+                        ephemeral_storage: None,
+                    },
+                    envd_image: None,
+                    default_timeout_seconds: 60,
+                    network_policy: None,
+                    tolerations: None,
+                    node_selector: None,
+                    security_context: None,
+                    container_security_context: Some(csc),
+                    // Kata rejects the default `snapshot`; opt into filesystem.
+                    persistence_mode: Some(PersistenceMode::Filesystem),
+                    volume_claim_templates: None,
+                    volume_claim_templates_policy: None,
+                },
+            )
+        }
+
+        let privileged = ContainerSecurityContext {
+            privileged: Some(true),
+            ..Default::default()
+        };
+        let templates = Arc::new(FakeSandboxTemplateStore::strict());
+        templates.insert(template("tpl-kata", "kata-qemu", privileged.clone()));
+        templates.insert(template("tpl-gvisor", "gvisor", privileged.clone()));
+        templates.insert(template(
+            "tpl-gvisor-caps",
+            "gvisor",
+            ContainerSecurityContext {
+                capabilities: Some(ContainerCapabilities {
+                    add: vec!["SYS_ADMIN".into()],
+                    drop: vec![],
+                }),
+                ..Default::default()
+            },
+        ));
+        let ctx = ReconcileContext {
+            store: Arc::new(FakeSandboxStore::new()),
+            adapter: Arc::new(FakeRuntimeAdapter::new("fake")),
+            snapshot_jobs: Arc::new(FakeSnapshotJobStore::new()),
+            templates,
+            client: None,
+            pvc_retention: PvcRetentionConfig::default(),
+            usage_sink: Arc::new(crate::usage::NoopUsageSink),
+            usage_spill: Arc::new(crate::usage_spill::NoopUsageSpillQueue),
+        };
+
+        // Kata: admitted, and the template's context is inherited.
+        let mut sb = sandbox_with(60, false, None);
+        sb.spec.template_ref = "tpl-kata".into();
+        let (_image, resolved, _) = resolve_pod_inputs(&ctx, "ns", &sb)
+            .await
+            .expect("privileged is allowed on Kata");
+        assert_eq!(resolved.spec.container_security_context, Some(privileged));
+
+        // gVisor: rejected, for both privileged and a non-default cap add.
+        for tpl in ["tpl-gvisor", "tpl-gvisor-caps"] {
+            let mut sb = sandbox_with(60, false, None);
+            sb.spec.template_ref = tpl.into();
+            let err = resolve_pod_inputs(&ctx, "ns", &sb)
+                .await
+                .expect_err("must be rejected off Kata");
+            assert!(err.to_string().contains("Kata"), "{tpl}: {err}");
+        }
     }
 }

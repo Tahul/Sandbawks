@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::resources::ResourceRequests;
 use crate::sandbox::{
-    NetworkPolicy, PersistenceMode, PodSecurityContext, Toleration, VolumeClaimTemplate,
-    VolumeClaimTemplatesPolicy,
+    ContainerSecurityContext, NetworkPolicy, PersistenceMode, PodSecurityContext, Toleration,
+    VolumeClaimTemplate, VolumeClaimTemplatesPolicy,
 };
 
 /// A reusable definition for a class of sandboxes.
@@ -113,6 +113,20 @@ pub struct SandboxTemplateSpec {
     /// [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub security_context: Option<PodSecurityContext>,
+
+    /// Container-level security context every sandbox minted from this template
+    /// inherits (issue #61, epic #65): `privileged`, `capabilities`,
+    /// `allowPrivilegeEscalation`, stamped onto the workload container. Needed
+    /// to run a Docker daemon in the sandbox. Propagated into each minted
+    /// Sandbox's [`crate::SandboxSpec::container_security_context`] at
+    /// [`resolve_pod_inputs`] (explicit Sandbox value wins). `privileged: true`
+    /// and capability adds beyond Docker's default set are rejected unless the
+    /// resolved runtime class is Kata. `None` leaves the container without a
+    /// `securityContext`, unchanged.
+    ///
+    /// [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub container_security_context: Option<ContainerSecurityContext>,
 
     /// Persistence strategy every sandbox minted from this template inherits
     /// (epic #603), unless the Sandbox overrides it. Propagated into each

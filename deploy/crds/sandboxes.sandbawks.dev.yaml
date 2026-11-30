@@ -47,6 +47,41 @@ spec:
                 default: false
                 description: If true, the timeout transitions the sandbox to `Paused`. If false, the timeout transitions to `Terminating`.
                 type: boolean
+              containerSecurityContext:
+                description: |-
+                  Security context of the workload container (issue #61, epic #65): `privileged`, `capabilities.add` / `drop` and `allowPrivilegeEscalation`, needed to run a Docker daemon inside the sandbox.
+
+                  Resolved from the template's [`crate::SandboxTemplateSpec::container_security_context`] at [`resolve_pod_inputs`] with the same override precedence as [`Self::security_context`] (explicit CR value wins; the template only fills an empty slot). `None` leaves the container with no `securityContext`, exactly as before.
+
+                  Gated on the resolved runtime class: `privileged: true` and capability adds beyond Docker's default set are rejected unless the class is Kata (see [`ContainerSecurityContext::validate_for_runtime_class`]).
+
+                  [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
+                nullable: true
+                properties:
+                  allowPrivilegeEscalation:
+                    description: Whether a process may gain more privileges than its parent. Not gated.
+                    nullable: true
+                    type: boolean
+                  capabilities:
+                    description: Capabilities to add and drop. Adds beyond Docker's default set are Kata-only.
+                    nullable: true
+                    properties:
+                      add:
+                        description: Capabilities to add (e.g. `SYS_ADMIN`, `NET_ADMIN`).
+                        items:
+                          type: string
+                        type: array
+                      drop:
+                        description: Capabilities to drop (e.g. `ALL`). Dropping is always permitted.
+                        items:
+                          type: string
+                        type: array
+                    type: object
+                  privileged:
+                    description: Run the container privileged. Kata-only.
+                    nullable: true
+                    type: boolean
+                type: object
               desiredPhase:
                 description: |-
                   Phase the API gateway wants the controller to drive toward.
