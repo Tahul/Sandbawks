@@ -71,14 +71,16 @@ SECRET_NAME="${SANDBAWKS_SNAPSHOT_SECRET:-sandbawks-snapshot-store}"
 # credentials below are spliced in at `mc` invocation time, so this URL is
 # the bare endpoint (no creds, no bucket).
 S3_ENDPOINT_URL="${SANDBAWKS_SMOKE_S3_ENDPOINT_URL:-http://${GARAGE_SERVICE}.${GARAGE_NAMESPACE}.svc.cluster.local:3900}"
-# `mc` image (upstream `minio/mc:latest`; set SANDBAWKS_MC_IMAGE to use a
-# mirror). `mc` itself is just an S3 client (works against any S3-compat
-# backend, garage included), so this is the only piece of MinIO tooling
-# still on the smoke path. `:latest` is intentional —
-# upstream MinIO stopped publishing date-stamped `mc` tags around the
-# time of the maintenance pause, so harden to a pinned digest if it
-# ever regresses.
-MC_IMAGE="${SANDBAWKS_MC_IMAGE:-docker.io/minio/mc:latest}"
+# `mc` image (set SANDBAWKS_MC_IMAGE to use a mirror). `mc` itself is just
+# an S3 client (works against any S3-compat backend, garage included), so
+# this is the only piece of MinIO tooling still on the smoke path. Upstream
+# MinIO no longer publishes `mc` images: `docker.io/minio/mc` now answers
+# "repository does not exist" and `quay.io/minio/mc:latest` has no manifest
+# (both checked 2026-11-30), so this uses Chainguard's build. Its entrypoint
+# is `/usr/bin/mc` and it honours `MC_HOST_<alias>`, so the
+# `kubectl run ... -- ls ...` call below is unchanged. `:latest` is the only
+# tag Chainguard's free tier serves; pin a digest if it ever regresses.
+MC_IMAGE="${SANDBAWKS_MC_IMAGE:-cgr.dev/chainguard/minio-client:latest}"
 
 # Known API key for the smoke. NOT A SECRET — published in plain text
 # in this repo; the matching keyHash / keyPrefix are computed below.

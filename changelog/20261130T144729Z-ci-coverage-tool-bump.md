@@ -42,3 +42,15 @@ on the old 32-core build host. The job now runs on `ubuntu-latest`, which has
 pods. The request now comes from `SANDBAWKS_GARAGE_CPU_REQUEST` and defaults to
 `500m`. The limit stays at 8. For the bench, set the variable to `4` (or `8` for
 Guaranteed QoS). This is the cause of issue #19.
+
+## kind-smoke: `mc` image (`deploy/kind/fixtures/pause-resume-smoke.sh`)
+
+With Garage scheduling, kind-smoke reached the pause/resume smoke test. The
+pause itself succeeded (`status.phase=Paused` after 2s, manifest uploaded). The
+test then failed listing the snapshot bundle, because its helper pod could not
+pull `docker.io/minio/mc:latest` (`pull access denied, repository does not
+exist`). Upstream MinIO no longer publishes `mc` images (`quay.io/minio/mc:latest`
+has no manifest either). The default is now `cgr.dev/chainguard/minio-client:latest`,
+whose entrypoint is `/usr/bin/mc` and which honours `MC_HOST_<alias>`, so the
+`kubectl run ... -- ls --recursive ...` call is unchanged. `SANDBAWKS_MC_IMAGE`
+still overrides it.
