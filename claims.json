@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 234,
+  "next_claim_seq": 254,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "df5e9327be9ce815912825b7a03c93237fbac1626674719dde648f6d5a9654a9"
+    "mac": "03f250b613110cdda02fed637d9d2342167b28521be09f604409626c93f74816"
   },
-  "next_evidence_seq": 310,
+  "next_evidence_seq": 332,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "3a002cd3453970627726d882b673f612f65692c509ec45b0f7308a2b2d054ce0"
+    "mac": "d1163d5740cbf61c2f306311105958858e6d2e523d9d2f782666a00afe8911ec"
   },
   "claims": [
     {
@@ -15167,6 +15167,1325 @@
       "seal": {
         "by": "server",
         "mac": "ed976b6d40dfbc5152c70511c10f3a9495663616cf65c3dce9475cc7b8827997"
+      }
+    },
+    {
+      "id": "CLM-0234",
+      "statement": "envd (crates/envd) runs processes and file operations as the requested user when envd is root, and refuses other users with a clear error when it is not root (issue #63).",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/Sandbawks/issues/63 'envd: run processes and file operations as the requested user when envd is root'",
+      "derived_from": [],
+      "artifacts": [
+        "crates/envd/src/user.rs",
+        "crates/envd/src/process.rs",
+        "crates/envd/src/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:63"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0331",
+          "kind": "analysis",
+          "locator": "children of CLM-0234",
+          "summary": "Non-root refusal, decision logic, groups resolution, docs, changelog, scope and the PR statements are supported. The root-only effects (pre_exec switch, file ownership, PTY) and default_user() env reading have no run or test that decides them here, so the parent cannot be confirmed. No child is refuted.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T21:44:19.758675908Z",
+          "seal": {
+            "by": "server",
+            "mac": "d5c1c281b2a7737f5804b67d079754194f09e1acb9e9fe21b9688161bd32a84c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "No child is refuted, but the root-only behaviours (user switch in pre_exec, file ownership, PTY) and default_user() env reading are undecided because their tests skip without root or do not exist. Fix: run `cargo test -p envd` as root (container with a nobody account) after adding PTY, groups/HOME and default_user() tests, then re-audit the undecided children.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T21:44:24.480934400Z",
+          "seal": {
+            "by": "server",
+            "mac": "90b49ebe30d9d14b83e1ba572e7138a7d78590331a83329a941c0d95c3e09dd9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:24.480934400Z",
+      "seal": {
+        "by": "server",
+        "mac": "3f5fb206aee532b4faa0cf9d400481b3fc67139b5203607aa28187184e53cde0"
+      }
+    },
+    {
+      "id": "CLM-0235",
+      "statement": "When envd is root, a spawned pipe process switches to the resolved user with setgroups (supplementary groups), then setgid, then setuid in pre_exec, and gets HOME, USER and LOGNAME set.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #63: 'setgroups (supplementary groups), setgid and setuid in pre_exec; set HOME, USER, LOGNAME'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/envd/src/user.rs",
+        "crates/envd/src/process.rs"
+      ],
+      "tags": [
+        "from-issue:63"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0310",
+          "kind": "inspection",
+          "locator": "crates/envd/src/user.rs:249-273",
+          "summary": "apply_to_command sets HOME/USER/LOGNAME and registers a pre_exec calling setgroups, then setgid, then setuid (error on any failure); spawn_pipe_child calls it at process.rs:766 when a user is resolved.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 249,
+                "end": 273
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.189917353Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b1c181b1294cb210aa69248538c6799221ca66d55e1ae49e5fc8b5b32ac3a28"
+          }
+        },
+        {
+          "id": "EVD-0311",
+          "kind": "test",
+          "locator": "cargo test -p envd --jobs 4 --lib user:: (user::tests::root_only_chown_and_spawn)",
+          "summary": "Ran as uid 1000: 13 passed, but root_only_chown_and_spawn returns early ('skipped: needs root'), so the setuid pre_exec was not exercised. Even when run as root it only asserts `id -u` == 65534; supplementary groups and HOME/USER/LOGNAME are never asserted by any test.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 414,
+                "end": 443
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.222089151Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e3572d4e4cca4c08be0b98f158cbf264e9f46c5457a15f904646604194610b5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The pre_exec code is correct on reading (groups, gid, uid order; env set), but the only test that runs it is root-only, skipped here, and asserts only `id -u`; groups and HOME/USER/LOGNAME are never asserted. Fix: extend root_only_chown_and_spawn to run `sh -c 'id -G; echo $HOME $USER $LOGNAME'` as a user with a supplementary group and assert the output, then run `cargo test -p envd --lib user::` as root (or in a root container).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T21:44:15.371128076Z",
+          "seal": {
+            "by": "server",
+            "mac": "526136e7fae3fc593de11f3a1748eb6dccb02f2310f5b47ea7f7094bed886c9c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.371128076Z",
+      "seal": {
+        "by": "server",
+        "mac": "7c53f90bc42420411438da92c4b2b2ccd3e86287479ede5092b4671c4dee7b28"
+      }
+    },
+    {
+      "id": "CLM-0236",
+      "statement": "When envd is root, the requested user is resolved from the image's /etc/passwd and /etc/group by file parsing, and the resolved supplementary groups are the primary gid plus every group listing the user as a member.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #63: 'resolve it in the image's /etc/passwd and /etc/group'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/envd/src/user.rs"
+      ],
+      "tags": [
+        "from-issue:63"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0312",
+          "kind": "test",
+          "locator": "cargo test -p envd --jobs 4 --lib user:: (parses_passwd_skipping_junk, parses_group_members, resolve_collects_supplementary_groups, root_honours_requested_user)",
+          "summary": "13 passed, 0 failed. resolve_collects_supplementary_groups asserts groups == [1000, 998] (primary gid plus docker group listing the user); parsing tests skip comments and malformed lines.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 306,
+                "end": 340
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.242758263Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b88d2bf0720b759da092ecb2b8bc513a98c67381dd04a282ae31bc58a4cc233"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests pass and assert the parsed entries and the [1000, 998] supplementary group list.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0312"
+          ],
+          "recorded_at": "2026-11-30T21:44:15.135702397Z",
+          "seal": {
+            "by": "server",
+            "mac": "8cd8cc82172da9e048cb07fb5de945f10e1f9959a5250980e18e51ea62a92e73"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.135702397Z",
+      "seal": {
+        "by": "server",
+        "mac": "f71a1316660c866261a8c714cc8c6c947012d7292b8cea5bf5c5fa165383efd0"
+      }
+    },
+    {
+      "id": "CLM-0237",
+      "statement": "When envd is root, WriteAll creates new files and MakeDir creates new directories owned by the requested user.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #63: 'File operations create files owned by that user'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/envd/src/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:63"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0313",
+          "kind": "inspection",
+          "locator": "crates/envd/src/filesystem.rs:379-405,669-688",
+          "summary": "MakeDir collects the non-existing ancestors before create_dir_all and chowns each (AT_SYMLINK_NOFOLLOW); WriteAll chowns the path when it did not exist before the write. Both resolve the user from request metadata first.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 379,
+                "end": 405
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.262872653Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b5fa129367f55ae1f66f7902295412e046f192a09518a38bb8531eb68e2852c"
+          }
+        },
+        {
+          "id": "EVD-0330",
+          "kind": "test",
+          "locator": "cargo test -p envd --jobs 4 --test filesystem (root_envd_creates_files_and_dirs_owned_by_the_requested_user)",
+          "summary": "16 passed, but this test returns early ('skipped: needs root and a nobody account') as uid 1000, so its ownership assertions (uid 65534 on dirs a, a/b and file a/b/f) never ran here. It would decide the claim when run as root.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/tests/filesystem.rs",
+              "lines": {
+                "start": 450,
+                "end": 507
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:39.989494348Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef8537d5b7cdf70b7ccba822c4e0561cc5049a33f2af2137b6d9c2c7b7ff07aa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Code chowns new files and created dirs, and a root integration test asserts it, but that test skipped here (uid 1000), so no run decides it. Fix: run `cargo test -p envd --test filesystem root_envd_creates_files_and_dirs_owned_by_the_requested_user` as root (e.g. in a root container with a nobody account) and record the pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T21:44:15.386859798Z",
+          "seal": {
+            "by": "server",
+            "mac": "89d095d13874d018a4e45939df1507b604da1119d43df471d34b3b8ccb94fced"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.386859798Z",
+      "seal": {
+        "by": "server",
+        "mac": "74907f082763b7dd1b118c9aeb600d31c28415817ecb1de7d0a188698150da53"
+      }
+    },
+    {
+      "id": "CLM-0238",
+      "statement": "For a request naming no user, envd uses the user in env var SANDBAWKS_ENVD_DEFAULT_USER, falling back to `user` when it is unset or empty.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #63: 'A default user for requests naming none, with E2B SDK default (user) as fallback; read from env var SANDBAWKS_ENVD_DEFAULT_USER'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/envd/src/user.rs"
+      ],
+      "tags": [
+        "from-issue:63"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0314",
+          "kind": "inspection",
+          "locator": "crates/envd/src/user.rs:41-45,188-195",
+          "summary": "default_user() reads SANDBAWKS_ENVD_DEFAULT_USER, trims, drops empty, else returns FALLBACK_DEFAULT_USER = \"user\"; decide() uses it when requested is None (root_uses_default_when_none_requested passes with an explicit default string). No test exercises default_user() itself (env set, unset or empty).",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 188,
+                "end": 195
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.296649088Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ecad2c680bf3fcbf03fd444e48275db302035fa12e9c60e8baa78ca140e8d58"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "default_user() reads as correct (env, trimmed, empty ignored, fallback `user`), but no test exercises it; decide() tests pass the default as a literal. Fix: add a unit test for default_user() covering unset, empty/whitespace and set values of SANDBAWKS_ENVD_DEFAULT_USER (serialised or via a helper that takes the env value as a parameter).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T21:44:15.402341920Z",
+          "seal": {
+            "by": "server",
+            "mac": "97548da1241ad7eceb399853449c0d69eb1c44dae64d04df6c5034670ccfd71e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.402341920Z",
+      "seal": {
+        "by": "server",
+        "mac": "2a8d9e3082603485d78b638d540c0b60a8603f6549a6e7f51754ca253cba06a5"
+      }
+    },
+    {
+      "id": "CLM-0239",
+      "statement": "When envd is root and the defaulted user has no account in /etc/passwd, envd keeps running the work as its own uid instead of failing.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #63 / scope comment on #64: 'if the default account does not exist keep running as envd's uid'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/envd/src/user.rs"
+      ],
+      "tags": [
+        "from-issue:63"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0315",
+          "kind": "test",
+          "locator": "cargo test -p envd --jobs 4 --lib user::tests::root_missing_default_user_runs_as_self",
+          "summary": "Passes; decide(0, None, missing-default, ...) returns Ok(None). Code at user.rs:166-172 returns Ok(None) only when requested.is_none().",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 159,
+                "end": 173
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.318974147Z",
+          "seal": {
+            "by": "server",
+            "mac": "85da3a8ac0bc3e88ec5277373774d37953385e958ec6c9a60d55eea89a6d1caa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "decide() returns Ok(None) for a defaulted user missing from passwd, and the test asserts it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0315"
+          ],
+          "recorded_at": "2026-11-30T21:44:15.169975233Z",
+          "seal": {
+            "by": "server",
+            "mac": "787bb2b64af1b931c1739a063662ff202bc17b390ab219026682bb48fc95c554"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.169975233Z",
+      "seal": {
+        "by": "server",
+        "mac": "4ad7570df8c65bd0145d3df1d50435d40d126628ffd126d2f5839926400ba072"
+      }
+    },
+    {
+      "id": "CLM-0240",
+      "statement": "When envd is not root, a request naming a user other than envd's own (or the default user) is refused with a permission_denied error and creates nothing.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #63: 'When envd is not root, keep today's behaviour and return a clear error if a request asks for a different user'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/envd/src/user.rs",
+        "crates/envd/tests/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:63"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0316",
+          "kind": "test",
+          "locator": "cargo test -p envd --jobs 4 --lib user::tests::non_root_other_user_is_refused; cargo test -p envd --jobs 4 --test filesystem non_root_envd_refuses_a_different_user",
+          "summary": "Both pass as uid 1000. Unit test asserts CannotSwitch{requested, euid:1000}; integration test (tests/filesystem.rs:412-428) asserts tonic PermissionDenied from write_all and that the file does not exist. UserError->Status maps CannotSwitch to permission_denied with a message naming the user and uid.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/tests/filesystem.rs",
+              "lines": {
+                "start": 412,
+                "end": 428
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.336618767Z",
+          "seal": {
+            "by": "server",
+            "mac": "f898e93d34533e32a53034da3596472ec2cbdee4a83b94fa4977fd815b924f5a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Unit and integration tests, run as non-root, assert the CannotSwitch / PermissionDenied outcome and that no file is created.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0316"
+          ],
+          "recorded_at": "2026-11-30T21:44:15.185699476Z",
+          "seal": {
+            "by": "server",
+            "mac": "9797853866187a6fe8c21cf8fb1bcbb6522293f20c233ef2964bb8c696cc92fd"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.185699476Z",
+      "seal": {
+        "by": "server",
+        "mac": "4362034794257c28a163c5804508be808c2881f098acf06c1f9d93df8f4be653"
+      }
+    },
+    {
+      "id": "CLM-0241",
+      "statement": "When envd is not root, a request naming no user, envd's own user, or the default user name behaves as before (runs as envd's own uid).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #63: 'keep today's behaviour'; PR body: 'Non-root envd: unchanged for no user, its own user, or the default user'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/envd/src/user.rs",
+        "crates/envd/tests/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:63"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0317",
+          "kind": "test",
+          "locator": "cargo test -p envd --jobs 4 --lib user::tests::non_root_no_user_or_own_user_is_a_noop non_root_accepts_the_default_user_name; --test filesystem non_root_envd_accepts_no_user_and_the_default_user",
+          "summary": "All pass as uid 1000: decide() returns Ok(None) for no user, own user and the default user name; integration test writes files successfully for each form (tests/filesystem.rs:430-448).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/tests/filesystem.rs",
+              "lines": {
+                "start": 430,
+                "end": 448
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.356428707Z",
+          "seal": {
+            "by": "server",
+            "mac": "94c3013f56c30cacaba0335102eecc69f4dc950b59bd7d8cd7896929b12034ec"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Unit and integration tests run as non-root show no user, own user and default user name are accepted as no-ops.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0317"
+          ],
+          "recorded_at": "2026-11-30T21:44:15.201367328Z",
+          "seal": {
+            "by": "server",
+            "mac": "33f19f7a7f2d0947d2e6578510096061ac3dc9fde9b0b14b5faa60f03c04e999"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.201367328Z",
+      "seal": {
+        "by": "server",
+        "mac": "5fab596e0ad41823fea1a01e0cf8e1d6fa9395704cc50932a19023f5a609c0dc"
+      }
+    },
+    {
+      "id": "CLM-0242",
+      "statement": "PTY processes get the same user switch (setgroups, setgid, setuid, HOME/USER/LOGNAME) as pipe processes when envd is root, and the PTY slave is chowned to the user.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #63: 'PTY processes too'; PR body: 'the PTY slave is chowned to the user'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/envd/src/process.rs"
+      ],
+      "tags": [
+        "from-issue:63"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0318",
+          "kind": "inspection",
+          "locator": "crates/envd/src/process.rs:952-1010",
+          "summary": "spawn_pty_child fchowns the slave to the user's uid/gid (968-973), calls apply_to_command (988) before the controlling-tty pre_exec is registered (1005), so the user switch runs first. Code path looks right, but no test of any kind (root or not) spawns a PTY with a user.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/process.rs",
+              "lines": {
+                "start": 962,
+                "end": 1006
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.374754Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b539169fcbab57f654822a28bcf4220c2a47325ce0b5b0afcb01ac337ece39b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The PTY path chowns the slave and applies the same user switch before the controlling-tty hook, but no test of any kind spawns a PTY with a user, even as root. Fix: add a root-only test that starts a PTY process via ProcessService as `nobody` and asserts its uid and that the slave is owned by it, then run it as root.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T21:44:15.417973922Z",
+          "seal": {
+            "by": "server",
+            "mac": "566cb83fc498ca2a4137a905978605659e71af84433e021030eb89cb9f76e0d4"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.417973922Z",
+      "seal": {
+        "by": "server",
+        "mac": "eabaaa1c837114fda8bdfa83232beaca501479d8bf0f25e9a7e9cd0cca4b0b10"
+      }
+    },
+    {
+      "id": "CLM-0243",
+      "statement": "envd has unit tests for passwd and group parsing and for the decision logic (decide), and the tests that need root skip when not root.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #63: 'Unit-test passwd/group parsing and decision logic; root-needing tests skip when not root'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/envd/src/user.rs",
+        "crates/envd/tests/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:63"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0319",
+          "kind": "test",
+          "locator": "cargo test -p envd --jobs 4 --lib user:: (13 passed, 0 failed)",
+          "summary": "Unit tests cover parse_passwd, parse_group, resolve_entry, decide (root named/default/missing default/unknown; non-root none/own/default/other) and Basic-auth decoding. Root-needing tests (user.rs:415 and tests/filesystem.rs:450) guard with is_root() and return early with a 'skipped' message.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 288,
+                "end": 412
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.396327166Z",
+          "seal": {
+            "by": "server",
+            "mac": "f87e68beff896647a050170e25ab9fb9ccc0ab915af7959bf712a0c727ecf7b3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "13 unit tests pass covering parsing and every decide() branch; root-needing tests have is_root() skip guards.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0319"
+          ],
+          "recorded_at": "2026-11-30T21:44:15.216902991Z",
+          "seal": {
+            "by": "server",
+            "mac": "68087dbaa32a84009d55be81843a4f30024e99a58297e84567fe99854997d737"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.216902991Z",
+      "seal": {
+        "by": "server",
+        "mac": "5a6e459f9bce1371d3bd14fc2641fc759599674725ade98dd8e7d181ae6f5434"
+      }
+    },
+    {
+      "id": "CLM-0244",
+      "statement": "The docs under site/src/content/docs describe running as a user (root/non-root behaviour, default user env var, errors).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #63: 'Docs updated under site/src/content/docs'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/e2b-api.md"
+      ],
+      "tags": [
+        "from-issue:63"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0320",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/reference/e2b-api.md:110-127",
+          "summary": "New 'Running as a user' section with a root/non-root table covering named user, default via SANDBAWKS_ENVD_DEFAULT_USER or `user`, missing account fallback, invalid_argument and permission_denied, PTY, HOME/USER/LOGNAME, ownership. Matches code behaviour.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/e2b-api.md",
+              "lines": {
+                "start": 110,
+                "end": 127
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.413768265Z",
+          "seal": {
+            "by": "server",
+            "mac": "b17fde3adcad8e279c4a196939b5b56bad71fd755a1abcc0e2d048a6cbd6d996"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The new section covers the behaviours in the code and the env var name.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0320"
+          ],
+          "recorded_at": "2026-11-30T21:44:15.232565013Z",
+          "seal": {
+            "by": "server",
+            "mac": "d8673d7240a6d1b4cbb60796720b4877f179ac8b8551e82308364c9552c51895"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.232565013Z",
+      "seal": {
+        "by": "server",
+        "mac": "7a378c048298e5c4a2363e20a4e741fafcab98125d1ef4daf3413998c1260288"
+      }
+    },
+    {
+      "id": "CLM-0245",
+      "statement": "A dated note for this change exists under changelog/ using the repository's timestamped filename convention.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #63: 'a dated note under changelog/'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "changelog/20261130T180000Z-envd-run-as-requested-user.md"
+      ],
+      "tags": [
+        "from-issue:63"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0321",
+          "kind": "inspection",
+          "locator": "changelog/20261130T180000Z-envd-run-as-requested-user.md",
+          "summary": "Note exists, named with the same YYYYMMDDTHHMMSSZ-slug.md pattern as neighbours (20261130T171842Z-release-v0.1.30.md) and dated 2026-11-30; describes what changed, decisions, gaps and tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T180000Z-envd-run-as-requested-user.md",
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.434079346Z",
+          "seal": {
+            "by": "server",
+            "mac": "70d9a09c5cfa82c668ce40c886dfc4fddc97cdb972fc963a4f31201eac0614dd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Note exists with the repository's timestamp naming.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0321"
+          ],
+          "recorded_at": "2026-11-30T21:44:15.248475596Z",
+          "seal": {
+            "by": "server",
+            "mac": "61dc841969cd4c312f9e9ba3bb376ddb12d59ba7a01dc52f0668f228a47fd0f4"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.248475596Z",
+      "seal": {
+        "by": "server",
+        "mac": "eea4c7919c5f839f6b86724fb0c23c6b9bd8b1441a90b4567a4d95e42b6e564f"
+      }
+    },
+    {
+      "id": "CLM-0246",
+      "statement": "The change touches nothing in crates/sandbawks-types, crates/sandbawks-controller, deploy/crds or deploy/helm.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #63 scope: 'Do not touch crates/sandbawks-types, sandbawks-controller, deploy/crds, deploy/helm'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/envd"
+      ],
+      "tags": [
+        "from-issue:63"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0322",
+          "kind": "analysis",
+          "locator": "git diff --name-only origin/milestone/65-docker-in-sandbox..HEAD | grep -E 'sandbawks-types|sandbawks-controller|deploy/'",
+          "summary": "Zero matches. Changed files: Cargo.lock, changelog note, crates/envd/{Cargo.toml,src/*,tests/filesystem.rs}, site e2b-api.md only.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T21:43:35.448332103Z",
+          "seal": {
+            "by": "server",
+            "mac": "85145e5bd2c3cc67ad5b5a1fc77419a3ed62d232bf15dc5bbb1f56dd1f910979"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff file list has no path under the four forbidden locations.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0322"
+          ],
+          "recorded_at": "2026-11-30T21:44:15.263849628Z",
+          "seal": {
+            "by": "server",
+            "mac": "93ed36f172572eee05ea904aa48705fd3b432f429eb5e76cd67b48a5e82a4cc3"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.263849628Z",
+      "seal": {
+        "by": "server",
+        "mac": "5f3a1ebab0b9d13a1072f719d48645570a07f62a788bbd7cac4fb5e9e646de6a"
+      }
+    },
+    {
+      "id": "CLM-0247",
+      "statement": "A user the request named that the image lacks is an invalid_argument error when envd is root; only a defaulted user falls back to envd's uid.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'A user the request named that the image lacks is an `invalid_argument` error; only a defaulted user falls back to envd's uid.'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/envd/src/user.rs"
+      ],
+      "tags": [
+        "from-issue:63",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0323",
+          "kind": "test",
+          "locator": "cargo test -p envd --jobs 4 --lib user::tests::root_unknown_requested_user_is_an_error; root_missing_default_user_runs_as_self",
+          "summary": "Pass: decide(0, Some(unknown)) returns UserError::Unknown, which maps to Status::invalid_argument (user.rs:146); decide(0, None, missing default) returns Ok(None).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 143,
+                "end": 173
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.470377431Z",
+          "seal": {
+            "by": "server",
+            "mac": "231e0884889648f18a697706b52fbd5b6b6506f23a03d8fb6a9ca67347c5b195"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Unit tests show a named unknown user yields Unknown (mapped to invalid_argument) while a defaulted missing user yields Ok(None). The integration assertion of InvalidArgument is root-only and was not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0323"
+          ],
+          "recorded_at": "2026-11-30T21:44:15.279321829Z",
+          "seal": {
+            "by": "server",
+            "mac": "e39dc0f88e05acf060a83bb7053ba0bbbc8162d5cac6439f4e04b59df3a701c4"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.279321829Z",
+      "seal": {
+        "by": "server",
+        "mac": "fcb74cb4d85fd294851d03e45acf48b94c2959e0228e16955f6c05f4b88f681f"
+      }
+    },
+    {
+      "id": "CLM-0248",
+      "statement": "The vendored protos are unchanged; envd reads the requested user from the gRPC `authorization` metadata (Basic username).",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: 'envd reads it from gRPC `authorization` metadata because the vendored protos must stay byte-identical to upstream.'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/envd/src/user.rs"
+      ],
+      "tags": [
+        "from-issue:63",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0324",
+          "kind": "analysis",
+          "locator": "git diff --name-only origin/milestone/65-docker-in-sandbox..HEAD -- '*.proto'; crates/envd/src/user.rs:197-216",
+          "summary": "No .proto file in the diff. requested_user reads md.get(\"authorization\") and basic_auth_username base64-decodes a Basic value and takes the part before ':'; test requested_user_reads_authorization_metadata passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 197,
+                "end": 216
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.490271571Z",
+          "seal": {
+            "by": "server",
+            "mac": "f296a92ac551efed2f932e522e620151e406050f76746c205dbc6ef21a3719f1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No proto changed and the user comes from authorization metadata via tested Basic decoding.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0324"
+          ],
+          "recorded_at": "2026-11-30T21:44:15.294680141Z",
+          "seal": {
+            "by": "server",
+            "mac": "42065d0052531de6a22024d4e05ae168e8f9deeb112ec5a55635030965218f2b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.294680141Z",
+      "seal": {
+        "by": "server",
+        "mac": "883e9eb37072f37ac3f214040320080e2ee827c024280d869d776edac3924af9"
+      }
+    },
+    {
+      "id": "CLM-0249",
+      "statement": "`just check` (fmt-check, clippy -D warnings, test --workspace --all-targets) passed with 1183 tests passed and 0 failed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: 'just check ...: passed, 1183 tests passed, 0 failed.'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "target/i63-logs/check.log"
+      ],
+      "tags": [
+        "from-issue:63",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0325",
+          "kind": "log",
+          "locator": "target/i63-logs/check.log (summed 'test result' lines; ends 'exit 0')",
+          "summary": "70 'test result: ok' lines sum to 1183 passed, 0 failed; log ends with exit 0. Gate not rerun (instructed); reading the author's log only shows what it recorded, not independently re-executed.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T21:43:35.505138960Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b7defde52fced8141f0899586473cc9ca990f2b3f5c6f96577050b326636e11"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The gate log sums to 1183 passed, 0 failed, exit 0. Not re-executed per instructions; independently re-ran the envd user and filesystem tests, which pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0325"
+          ],
+          "recorded_at": "2026-11-30T21:44:15.309523370Z",
+          "seal": {
+            "by": "server",
+            "mac": "c123c4c639ff15af9acf0c241cf64e9bdee7fd5abb5244d704cf45d33c8690ec"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.309523370Z",
+      "seal": {
+        "by": "server",
+        "mac": "eb585e12dfa63e210e87d154ba7152505e3225ac5401be8a2f8eca7e4f5f5fb9"
+      }
+    },
+    {
+      "id": "CLM-0250",
+      "statement": "The gateway (sandbawks-api) does not forward the Authorization header or the /files username parameter to envd as authorization metadata.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: 'the gateway (`sandbawks-api`, out of scope) does not yet forward the `Authorization` header or the `/files` `username` parameter to envd'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/envd_proxy.rs"
+      ],
+      "tags": [
+        "from-issue:63",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0326",
+          "kind": "analysis",
+          "locator": "git grep -niE authorization -- crates/sandbawks-api/src/routes/envd_proxy.rs",
+          "summary": "Zero hits in the envd proxy; the proxy uses typed gRPC client calls rather than copying request headers, and the only other 'authorization/username' hits in sandbawks-api are signature verification in envd_auth.rs (username signed, not forwarded).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "authorization",
+              "case_insensitive": true,
+              "scope": [
+                "crates/sandbawks-api/src/routes/envd_proxy.rs"
+              ],
+              "hits": 0,
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.523733894Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0915f2764cabdbdea85a6f9dc9d942c5e1543c1933ed30cc9acceb015e792c3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The proxy has zero mentions of authorization and uses typed gRPC calls, so the header is not forwarded.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0326"
+          ],
+          "recorded_at": "2026-11-30T21:44:15.324984592Z",
+          "seal": {
+            "by": "server",
+            "mac": "971d828a6ff84bad201b9c9aae45f87b8594d0aec11f12f21ab52ed7864a236e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.324984592Z",
+      "seal": {
+        "by": "server",
+        "mac": "10a68a94b16173cabfae1b0d2c36dca19b92331e4c489d93b02906790ef57eb4"
+      }
+    },
+    {
+      "id": "CLM-0251",
+      "statement": "Move creates nothing and does not chown, and WriteAll over an existing file keeps its owner.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: '`Move` is a rename and creates nothing, so ownership is unchanged. An overwrite keeps the existing owner.'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/envd/src/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:63",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0327",
+          "kind": "inspection",
+          "locator": "crates/envd/src/filesystem.rs:418-436,676-688",
+          "summary": "r#move only calls tokio::fs::rename (line 434) and has no chown or user resolution; WriteAll sets existed = path.exists() and skips chown when existed is true. No test asserts either (the root-only test covers only new files).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 676,
+                "end": 688
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.546336374Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1b34fdcabf7741a4b409c0408e2b25d1806cb017fc117b7e15471b5523dacf0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code shows rename-only Move and an existed guard on WriteAll chown. Untested, but the claim is a direct code property.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0327"
+          ],
+          "recorded_at": "2026-11-30T21:44:15.340404933Z",
+          "seal": {
+            "by": "server",
+            "mac": "d86e6f04b8b6283e3a021af19369828451b3584890252c9dc56e0f5662fb3f6a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.340404933Z",
+      "seal": {
+        "by": "server",
+        "mac": "c0ecefc9f5cd9df7849904c7ba09ad3988c359a8a451a446b2d04fb2384926e4"
+      }
+    },
+    {
+      "id": "CLM-0252",
+      "statement": "The E2B envd (e2b-dev/infra packages/envd/internal/permissions/authenticate.go) takes the user from the Basic auth username.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'The E2B envd (e2b-dev/infra `packages/envd/internal/permissions/authenticate.go`) takes the user from the Basic auth username'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:63",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0328",
+          "kind": "other",
+          "locator": "e2b-dev/infra packages/envd/internal/permissions/authenticate.go (not in this repository)",
+          "summary": "The upstream file is outside the checkout; no network review was done and nothing in the repository quotes it. The comment at user.rs:3-6 asserts the same, but that is the author's own account.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T21:43:35.560812132Z",
+          "seal": {
+            "by": "server",
+            "mac": "684ba764ad6bc7ffe1f2f6218e5cd5c37cf481bd26ed957ac37bbd26c5bb2005"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The upstream e2b-dev/infra source is outside this repository and was not consulted; the repository only carries the author's own statement of it. Fix: fetch packages/envd/internal/permissions/authenticate.go from e2b-dev/infra and check it reads the Basic auth username, or cite its permalink in the PR.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T21:44:15.435031700Z",
+          "seal": {
+            "by": "server",
+            "mac": "741b0e8163579277690fd2101b267e0d695e641052d705028aa978cf4bd40771"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.435031700Z",
+      "seal": {
+        "by": "server",
+        "mac": "7c9c4714244ac8ff6f148ce5b5f8663ebb2a45eb55e1e3c5fb8e423270a552ba"
+      }
+    },
+    {
+      "id": "CLM-0253",
+      "statement": "The root-only tests skip when not root, and this machine has no root access so the setuid path was not exercised.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body: 'The root-only tests ... skip when not root; this machine has no root access, so the setuid path was not exercised here.'",
+      "derived_from": [
+        "CLM-0234"
+      ],
+      "artifacts": [
+        "crates/envd/src/user.rs",
+        "crates/envd/tests/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:63",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0329",
+          "kind": "demonstration",
+          "locator": "id -u (1000); cargo test -p envd --jobs 4 --lib user::tests::root_only_chown_and_spawn --nocapture",
+          "summary": "The shell runs as uid 1000; the root-only tests passed by early return behind an is_root() guard (user.rs:415-419, tests/filesystem.rs:450-462), so the setuid path was not exercised.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 414,
+                "end": 420
+              },
+              "commit": "fceb7e69f17896bb0f0ac307f9c99b53fc75a9d4"
+            }
+          },
+          "recorded_at": "2026-11-30T21:43:35.578508022Z",
+          "seal": {
+            "by": "server",
+            "mac": "89e46c6d45dd66adbf0edd1db8588311ce14fcbcbe8f3742905448d94a2180d9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Shell uid is 1000 and both root-only tests return early behind is_root() guards.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0329"
+          ],
+          "recorded_at": "2026-11-30T21:44:15.355653384Z",
+          "seal": {
+            "by": "server",
+            "mac": "561acb91a77adfa31feabf4460d5302bf234cd01e614a8df2439ce27d3c389db"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T21:42:38.962744205Z",
+      "updated_at": "2026-11-30T21:44:15.355653384Z",
+      "seal": {
+        "by": "server",
+        "mac": "977b69aa4fe0e4098314e2b056360cd793a695963ce4f42fb26b10627aca654d"
       }
     }
   ]
