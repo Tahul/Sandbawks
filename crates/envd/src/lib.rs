@@ -44,6 +44,7 @@ pub mod filesystem;
 pub mod fingerprint;
 pub mod gen_ai;
 pub mod grpc_metrics;
+pub mod populate;
 pub mod process;
 pub mod proto;
 pub mod pty;

@@ -1,0 +1,537 @@
+//! Seed a freshly mounted volume from an image directory, the way `useradd -m`
+//! seeds a home from `/etc/skel` (issue #56).
+//!
+//! The controller lists the volumes to seed in [`POPULATE_ENV`] as a JSON array
+//! of [`PopulateEntry`]. At startup [`populate_volumes`] runs, for each entry:
+//! marker check, then a no-clobber recursive copy, then the marker write. The
+//! marker ([`MARKER`]) is written last, so a copy that failed part way is
+//! retried on the next start (safe, because nothing is ever overwritten), and a
+//! volume that was seeded once is never seeded again, so files the user deleted
+//! do not come back.
+//!
+//! Rust note for Python readers: `io::Result<T>` is `Result<T, io::Error>`; the
+//! `?` operator returns early with the error, like an uncaught exception, but
+//! visible in the function signature.
+
+use std::ffi::OsString;
+use std::fs::{self, File, OpenOptions};
+use std::io;
+use std::os::unix::fs::{symlink, MetadataExt, OpenOptionsExt, PermissionsExt};
+use std::path::{Path, PathBuf};
+
+use nix::fcntl::AtFlags;
+use nix::sys::stat::{utimensat, UtimensatFlags};
+use nix::sys::time::TimeSpec;
+use nix::unistd::{fchownat, Gid, Uid};
+use serde::Deserialize;
+
+/// Env var carrying the JSON list of volumes to seed. Mirrors
+/// `sandbawks_types::ENVD_POPULATE_ENV`; envd cannot depend on that kube-heavy
+/// crate, so a dev-dependency test pins the two together.
+pub const POPULATE_ENV: &str = "SANDBAWKS_ENVD_POPULATE";
+
+/// File written at the volume root once seeding succeeded. Mirrors
+/// `sandbawks_types::POPULATED_MARKER` (pinned by the same test).
+pub const MARKER: &str = ".sandbawks-populated";
+
+/// One volume to seed. Mirrors `sandbawks_types::VolumePopulate`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct PopulateEntry {
+    /// Where the volume is mounted in this container.
+    pub mount_path: PathBuf,
+    /// Image directory to copy from.
+    pub source: PathBuf,
+    /// Owner for copied files; applied only when envd runs as root.
+    #[serde(default)]
+    pub uid: Option<u32>,
+    /// Group for copied files; applied only when envd runs as root.
+    #[serde(default)]
+    pub gid: Option<u32>,
+}
+
+/// Why seeding a volume failed. Any of these fails envd startup.
+#[derive(Debug, thiserror::Error)]
+pub enum PopulateError {
+    /// The env var is not a JSON array of entries.
+    #[error("{POPULATE_ENV} is not a valid JSON list of volumes: {0}")]
+    Parse(#[from] serde_json::Error),
+    /// The source is missing or not a directory.
+    #[error("populate source {} for mount {} is not a directory", .from.display(), .mount.display())]
+    SourceNotDirectory {
+        /// Configured source.
+        from: PathBuf,
+        /// Mount it was meant to seed.
+        mount: PathBuf,
+    },
+    /// The mount path is not an existing directory.
+    #[error("populate mount {} is not a directory", .0.display())]
+    MountNotDirectory(PathBuf),
+    /// The source is the mount or lies under it, so the mount hides it.
+    #[error("populate source {} is the mount {} or under it; the volume hides it", .from.display(), .mount.display())]
+    SourceUnderMount {
+        /// Configured source.
+        from: PathBuf,
+        /// The hiding mount.
+        mount: PathBuf,
+    },
+    /// An I/O error while copying; no marker was written.
+    #[error("populating {} from {}: {} failed: {}", .mount.display(), .from.display(), .path.display(), .error)]
+    Io {
+        /// Configured source.
+        from: PathBuf,
+        /// Mount being seeded.
+        mount: PathBuf,
+        /// The path the failing operation touched.
+        path: PathBuf,
+        /// Underlying error.
+        error: io::Error,
+    },
+}
+
+/// What [`populate_volume`] did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    /// The marker was already present; nothing was copied.
+    AlreadyPopulated,
+    /// The copy finished and the marker was written.
+    Populated {
+        /// Entries (files, directories, symlinks) newly created on the volume.
+        created: u64,
+    },
+}
+
+/// Parse the env var value. Unset or empty means nothing to seed.
+///
+/// # Errors
+///
+/// [`PopulateError::Parse`] when the value is not a JSON array of entries.
+pub fn parse_entries(raw: Option<OsString>) -> Result<Vec<PopulateEntry>, PopulateError> {
+    let Some(raw) = raw.filter(|v| !v.is_empty()) else {
+        return Ok(Vec::new());
+    };
+    Ok(serde_json::from_slice(raw.as_encoded_bytes())?)
+}
+
+/// Seed every volume named in [`POPULATE_ENV`]. Blocking: run it off the async
+/// executor threads or before the server starts.
+///
+/// # Errors
+///
+/// The first [`PopulateError`]; later volumes are not attempted.
+pub fn populate_volumes() -> Result<(), PopulateError> {
+    for entry in parse_entries(std::env::var_os(POPULATE_ENV))? {
+        let span = tracing::info_span!(
+            "populate_volume",
+            source = %entry.source.display(),
+            mount = %entry.mount_path.display()
+        );
+        let _guard = span.enter();
+        match populate_volume(&entry)? {
+            Outcome::AlreadyPopulated => tracing::info!("volume already populated; skipping"),
+            Outcome::Populated { created } => {
+                tracing::info!(created, "volume populated from image directory");
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Seed one volume: marker check, no-clobber copy, marker write.
+///
+/// # Errors
+///
+/// A [`PopulateError`] when the paths are unusable or the copy fails; the
+/// marker is then not written.
+pub fn populate_volume(entry: &PopulateEntry) -> Result<Outcome, PopulateError> {
+    let (source, mount) = (&entry.source, &entry.mount_path);
+    let io_err = |path: &Path| {
+        let path = path.to_path_buf();
+        move |error| PopulateError::Io {
+            from: source.clone(),
+            mount: mount.clone(),
+            path,
+            error,
+        }
+    };
+
+    let marker = mount.join(MARKER);
+    if marker.symlink_metadata().is_ok() {
+        return Ok(Outcome::AlreadyPopulated);
+    }
+    if !mount.is_dir() {
+        return Err(PopulateError::MountNotDirectory(mount.clone()));
+    }
+    if !source.is_dir() {
+        return Err(PopulateError::SourceNotDirectory {
+            from: source.clone(),
+            mount: mount.clone(),
+        });
+    }
+    // Compare canonical paths so a symlinked source cannot dodge the check.
+    let canon_source = fs::canonicalize(source).map_err(io_err(source))?;
+    let canon_mount = fs::canonicalize(mount).map_err(io_err(mount))?;
+    if canon_source.starts_with(&canon_mount) {
+        return Err(PopulateError::SourceUnderMount {
+            from: source.clone(),
+            mount: mount.clone(),
+        });
+    }
+
+    let owner = Owner::resolve(entry.uid, entry.gid);
+    let created = copy_tree_no_clobber(source, mount, owner)?;
+    write_marker(&marker, owner).map_err(io_err(&marker))?;
+    Ok(Outcome::Populated { created })
+}
+
+/// Ownership to apply to copied entries; only honoured by root.
+#[derive(Debug, Clone, Copy)]
+struct Owner {
+    uid: Option<Uid>,
+    gid: Option<Gid>,
+}
+
+impl Owner {
+    /// `None` unless envd runs as root and a uid or gid was requested. A
+    /// non-root envd creates files as itself, which is what `runAsUser` plus
+    /// `fsGroup` already gives the sandbox user.
+    fn resolve(uid: Option<u32>, gid: Option<u32>) -> Option<Self> {
+        if !Uid::effective().is_root() || (uid.is_none() && gid.is_none()) {
+            return None;
+        }
+        Some(Self {
+            uid: uid.map(Uid::from_raw),
+            gid: gid.map(Gid::from_raw),
+        })
+    }
+
+    /// chown `path` itself (never a symlink's target).
+    fn apply(owner: Option<Self>, path: &Path) -> io::Result<()> {
+        let Some(owner) = owner else { return Ok(()) };
+        fchownat(
+            None,
+            path,
+            owner.uid,
+            owner.gid,
+            AtFlags::AT_SYMLINK_NOFOLLOW,
+        )
+        .map_err(io::Error::from)
+    }
+}
+
+/// Copy `src` into `dst` recursively without overwriting anything already
+/// there (like `cp -rn`). Keeps modes, symlinks and mtimes. Sockets, FIFOs and
+/// device nodes are skipped with a warning. Returns how many entries were
+/// newly created.
+///
+/// A failure is reported as [`PopulateError::Io`] naming the path involved.
+fn copy_tree_no_clobber(
+    src: &Path,
+    dst: &Path,
+    owner: Option<Owner>,
+) -> Result<u64, PopulateError> {
+    copy_dir(src, dst, owner).map_err(|(path, error)| PopulateError::Io {
+        from: src.to_path_buf(),
+        mount: dst.to_path_buf(),
+        path,
+        error,
+    })
+}
+
+type CopyResult<T> = Result<T, (PathBuf, io::Error)>;
+
+/// Tag an `io::Error` with the path it concerns.
+fn at<T>(path: &Path, result: io::Result<T>) -> CopyResult<T> {
+    result.map_err(|e| (path.to_path_buf(), e))
+}
+
+fn copy_dir(src: &Path, dst: &Path, owner: Option<Owner>) -> CopyResult<u64> {
+    let mut created = 0;
+    for item in at(src, fs::read_dir(src))? {
+        let item = at(src, item)?;
+        let from = item.path();
+        let to = dst.join(item.file_name());
+        let meta = at(&from, fs::symlink_metadata(&from))?;
+        let kind = meta.file_type();
+        let existing = to.symlink_metadata().ok();
+
+        if kind.is_dir() {
+            match existing {
+                Some(e) if e.is_dir() => created += copy_dir(&from, &to, owner)?,
+                // A file or symlink already sits where the directory would go.
+                Some(_) => {}
+                None => {
+                    at(&to, fs::create_dir(&to))?;
+                    created += 1 + copy_dir(&from, &to, owner)?;
+                    // Mode and mtime last: a read-only directory must still be
+                    // fillable, and filling it bumps its mtime.
+                    finish(&to, &meta, owner)?;
+                }
+            }
+        } else if existing.is_some() {
+            // No-clobber: leave whatever is there.
+        } else if kind.is_symlink() {
+            let target = at(&from, fs::read_link(&from))?;
+            at(&to, symlink(&target, &to))?;
+            at(&to, Owner::apply(owner, &to))?;
+            at(&to, set_mtime(&to, &meta))?;
+            created += 1;
+        } else if kind.is_file() {
+            copy_file(&from, &to, &meta, owner)?;
+            created += 1;
+        } else {
+            tracing::warn!(path = %from.display(), "skipping special file while populating");
+        }
+    }
+    Ok(created)
+}
+
+/// Copy one regular file, refusing to overwrite (`create_new`), then apply
+/// mode, owner and mtime.
+fn copy_file(from: &Path, to: &Path, meta: &fs::Metadata, owner: Option<Owner>) -> CopyResult<()> {
+    let mut reader = at(from, File::open(from))?;
+    let mut writer = at(
+        to,
+        OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(to),
+    )?;
+    at(to, io::copy(&mut reader, &mut writer))?;
+    drop(writer);
+    finish(to, meta, owner)
+}
+
+/// Apply the source's permission bits, the requested owner and its mtime.
+/// Mode goes after chown so a setuid bit survives.
+fn finish(to: &Path, meta: &fs::Metadata, owner: Option<Owner>) -> CopyResult<()> {
+    at(to, Owner::apply(owner, to))?;
+    at(
+        to,
+        fs::set_permissions(to, fs::Permissions::from_mode(meta.mode() & 0o7777)),
+    )?;
+    at(to, set_mtime(to, meta))
+}
+
+/// Set `path`'s mtime (and atime) to the source's mtime without following links.
+fn set_mtime(path: &Path, meta: &fs::Metadata) -> io::Result<()> {
+    let mtime = TimeSpec::new(meta.mtime(), meta.mtime_nsec());
+    utimensat(None, path, &mtime, &mtime, UtimensatFlags::NoFollowSymlink).map_err(io::Error::from)
+}
+
+/// Write the marker; `create_new` is not used so a retry after a crash between
+/// the write and its completion cannot fail.
+fn write_marker(marker: &Path, owner: Option<Owner>) -> io::Result<()> {
+    fs::write(marker, b"")?;
+    Owner::apply(owner, marker)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::symlink;
+
+    fn entry(source: &Path, mount: &Path) -> PopulateEntry {
+        PopulateEntry {
+            mount_path: mount.to_path_buf(),
+            source: source.to_path_buf(),
+            uid: None,
+            gid: None,
+        }
+    }
+
+    /// A skel-like source: executable file, nested dir, symlink, old mtime.
+    fn make_skel(root: &Path) -> PathBuf {
+        let skel = root.join("skel");
+        fs::create_dir_all(skel.join("config/app")).expect("mkdir");
+        fs::write(skel.join(".bashrc"), "export A=1\n").expect("write");
+        fs::write(skel.join("config/app/run.sh"), "#!/bin/sh\n").expect("write");
+        fs::set_permissions(
+            skel.join("config/app/run.sh"),
+            fs::Permissions::from_mode(0o750),
+        )
+        .expect("chmod");
+        symlink(".bashrc", skel.join(".profile")).expect("symlink");
+        let old = TimeSpec::new(1_000_000_000, 0);
+        utimensat(
+            None,
+            &skel.join(".bashrc"),
+            &old,
+            &old,
+            UtimensatFlags::NoFollowSymlink,
+        )
+        .expect("utimens");
+        skel
+    }
+
+    #[test]
+    fn copy_reproduces_tree_modes_symlinks_and_mtimes() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let skel = make_skel(tmp.path());
+        let vol = tmp.path().join("vol");
+        fs::create_dir(&vol).expect("mkdir vol");
+
+        let outcome = populate_volume(&entry(&skel, &vol)).expect("populate");
+
+        // .bashrc, .profile, config, config/app, run.sh
+        assert_eq!(outcome, Outcome::Populated { created: 5 });
+        assert_eq!(
+            fs::read_to_string(vol.join(".bashrc")).expect("read"),
+            "export A=1\n"
+        );
+        let run = vol.join("config/app/run.sh");
+        assert_eq!(fs::metadata(&run).expect("meta").mode() & 0o7777, 0o750);
+        assert_eq!(
+            fs::read_link(vol.join(".profile")).expect("readlink"),
+            PathBuf::from(".bashrc")
+        );
+        assert_eq!(
+            fs::metadata(vol.join(".bashrc")).expect("meta").mtime(),
+            1_000_000_000
+        );
+        assert!(vol.join(MARKER).exists(), "marker written");
+    }
+
+    #[test]
+    fn copy_does_not_clobber_existing_files() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let skel = make_skel(tmp.path());
+        let vol = tmp.path().join("vol");
+        fs::create_dir(&vol).expect("mkdir vol");
+        fs::write(vol.join(".bashrc"), "mine").expect("write");
+
+        populate_volume(&entry(&skel, &vol)).expect("populate");
+
+        assert_eq!(
+            fs::read_to_string(vol.join(".bashrc")).expect("read"),
+            "mine"
+        );
+        assert!(
+            vol.join(".profile").exists(),
+            "missing entries still copied"
+        );
+    }
+
+    #[test]
+    fn second_run_is_a_noop_and_does_not_resurrect_deleted_files() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let skel = make_skel(tmp.path());
+        let vol = tmp.path().join("vol");
+        fs::create_dir(&vol).expect("mkdir vol");
+        populate_volume(&entry(&skel, &vol)).expect("first run");
+        fs::remove_file(vol.join(".bashrc")).expect("user deletes file");
+
+        let outcome = populate_volume(&entry(&skel, &vol)).expect("second run");
+
+        assert_eq!(outcome, Outcome::AlreadyPopulated);
+        assert!(!vol.join(".bashrc").exists(), "deleted file stays deleted");
+    }
+
+    #[test]
+    fn failed_copy_writes_no_marker_and_retry_completes() {
+        if Uid::effective().is_root() {
+            return; // root ignores directory permissions, so the failure cannot be provoked
+        }
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let skel = make_skel(tmp.path());
+        let vol = tmp.path().join("vol");
+        fs::create_dir(&vol).expect("mkdir vol");
+        // A read-only pre-existing directory makes creating run.sh inside fail.
+        fs::create_dir_all(vol.join("config/app")).expect("mkdir");
+        fs::set_permissions(vol.join("config/app"), fs::Permissions::from_mode(0o500))
+            .expect("chmod");
+
+        let err = populate_volume(&entry(&skel, &vol)).expect_err("copy must fail");
+
+        assert!(matches!(err, PopulateError::Io { .. }), "{err}");
+        assert!(!vol.join(MARKER).exists(), "no marker after a failure");
+
+        fs::set_permissions(vol.join("config/app"), fs::Permissions::from_mode(0o755))
+            .expect("chmod back");
+        let outcome = populate_volume(&entry(&skel, &vol)).expect("retry");
+        assert!(matches!(outcome, Outcome::Populated { .. }));
+        assert!(vol.join(MARKER).exists());
+    }
+
+    #[test]
+    fn missing_or_non_directory_source_is_an_error() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let vol = tmp.path().join("vol");
+        fs::create_dir(&vol).expect("mkdir vol");
+        let file = tmp.path().join("file");
+        fs::write(&file, "x").expect("write");
+
+        for source in [tmp.path().join("absent"), file] {
+            let err = populate_volume(&entry(&source, &vol)).expect_err("must fail");
+            assert!(
+                matches!(err, PopulateError::SourceNotDirectory { .. }),
+                "{err}"
+            );
+            assert!(err.to_string().contains(&vol.display().to_string()));
+        }
+        assert!(!vol.join(MARKER).exists());
+    }
+
+    #[test]
+    fn source_under_mount_is_rejected_even_via_symlink() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let vol = tmp.path().join("vol");
+        fs::create_dir_all(vol.join("skel")).expect("mkdir");
+        let link = tmp.path().join("link");
+        symlink(vol.join("skel"), &link).expect("symlink");
+
+        for source in [vol.join("skel"), vol.clone(), link] {
+            let err = populate_volume(&entry(&source, &vol)).expect_err("must fail");
+            assert!(
+                matches!(err, PopulateError::SourceUnderMount { .. }),
+                "{err}"
+            );
+        }
+    }
+
+    #[test]
+    fn missing_mount_is_an_error() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let skel = make_skel(tmp.path());
+        let err = populate_volume(&entry(&skel, &tmp.path().join("nope"))).expect_err("fail");
+        assert!(matches!(err, PopulateError::MountNotDirectory(_)));
+    }
+
+    #[test]
+    fn parse_entries_handles_unset_empty_valid_and_malformed() {
+        assert!(parse_entries(None).expect("unset").is_empty());
+        assert!(parse_entries(Some(OsString::new()))
+            .expect("empty")
+            .is_empty());
+
+        let parsed = parse_entries(Some(OsString::from(
+            r#"[{"mount_path":"/home/user","source":"/etc/skel","uid":1000}]"#,
+        )))
+        .expect("valid");
+        assert_eq!(parsed.len(), 1);
+        assert_eq!(parsed[0].uid, Some(1000));
+        assert_eq!(parsed[0].gid, None);
+
+        for bad in ["not json", "{}", r#"[{"source":"/x"}]"#] {
+            let err = parse_entries(Some(OsString::from(bad))).expect_err("malformed");
+            assert!(matches!(err, PopulateError::Parse(_)), "{bad}: {err}");
+        }
+    }
+
+    /// envd mirrors the controller's constants and wire shape; keep them equal.
+    #[test]
+    fn mirrors_sandbawks_types_definitions() {
+        assert_eq!(POPULATE_ENV, sandbawks_types::ENVD_POPULATE_ENV);
+        assert_eq!(MARKER, sandbawks_types::POPULATED_MARKER);
+        let wire = serde_json::to_string(&vec![sandbawks_types::VolumePopulate {
+            mount_path: "/home/user".into(),
+            source: "/etc/skel".into(),
+            uid: Some(1000),
+            gid: None,
+        }])
+        .expect("serialize");
+        let parsed = parse_entries(Some(OsString::from(wire))).expect("parse");
+        assert_eq!(parsed[0].mount_path, PathBuf::from("/home/user"));
+        assert_eq!(parsed[0].uid, Some(1000));
+    }
+}

@@ -209,7 +209,7 @@ garbage-collected with the `Sandbox`, and it outlives the Pod across a
 |-------|------|----------|-------------|
 | `metadata.name` | string | Yes | Claim name, unique within the sandbox. Must be a DNS-1123 label: lowercase alphanumerics and `-`, starting and ending with an alphanumeric, at most 63 characters. Also used as the Pod volume name. |
 | `metadata.labels` | map[string]string | No | Labels added to the PVC. |
-| `metadata.annotations` | map[string]string | No | Annotations added to the PVC. The `sandbawks.dev/mount-path` annotation sets where the volume is mounted in the sandbox. |
+| `metadata.annotations` | map[string]string | No | Annotations added to the PVC. The `sandbawks.dev/mount-path` annotation sets where the volume is mounted in the sandbox. The `sandbawks.dev/populate-from` annotation names an image directory that envd copies into the volume once. |
 | `spec.storage` | string | Yes | Requested size, as a Kubernetes quantity, for example `10Gi`. Becomes the PVC's `resources.requests.storage`. |
 | `spec.accessModes` | array[string] | No | Access modes, for example `ReadWriteOnce`. Empty uses the provisioner's default. |
 | `spec.storageClassName` | string | No | StorageClass to provision from. Unset uses the cluster's default StorageClass. |
@@ -218,6 +218,15 @@ garbage-collected with the `Sandbox`, and it outlives the Pod across a
 The volume is mounted at the path in the `sandbawks.dev/mount-path` annotation.
 Without the annotation, it is mounted at `/<claim-name>`; for example, a claim
 named `workspace` is mounted at `/workspace`.
+
+The `sandbawks.dev/populate-from` annotation is an absolute path to a directory
+in the workload image, for example `/etc/skel`. When it is set, envd copies that
+directory into the volume when it first starts, without overwriting existing
+files, and then writes a `.sandbawks-populated` marker at the volume root so the
+copy never runs again for that volume. The path can't contain `..` and can't be
+the mount path or under it. A missing source or a failed copy fails the sandbox.
+Without the annotation, nothing is copied. See
+[Keep sandbox files on persistent volumes](/how-to/keep-sandbox-files-on-persistent-volumes/).
 
 The effective set of claims combines the template's claims with the
 `Sandbox`'s claims under the template's `volumeClaimTemplatesPolicy`:

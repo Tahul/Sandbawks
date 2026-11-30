@@ -19,7 +19,8 @@ use kube::{client::Body, Client};
 use sandbawks_controller::PodAdapter;
 use sandbawks_types::{
     NetworkPolicy, ResourceRequests, RestorePlacement, RuntimeAdapter, Sandbox, SandboxSpec,
-    VolumeClaimSpec, VolumeClaimTemplate, VolumeClaimTemplateMetadata,
+    VolumeClaimSpec, VolumeClaimTemplate, VolumeClaimTemplateMetadata, VolumePopulate,
+    ENVD_POPULATE_ENV, POPULATE_FROM_ANNOTATION,
 };
 
 /// The workload container image (the customer's rootfs, from
@@ -2349,4 +2350,48 @@ async fn reconcile_egress_policy_creates_cilium_companion_on_404() {
     task.await
         .expect("join reconcile_egress_policy task")
         .expect("reconcile_egress_policy creates the companion on a 404 PATCH");
+}
+
+/// #56: a template annotated `sandbawks.dev/populate-from` makes the rendered
+/// Pod's envd container carry [`ENVD_POPULATE_ENV`] with the `(mount, source)`
+/// pair; an un-annotated template leaves the env var off.
+#[test]
+fn pod_spec_for_carries_populate_env_for_annotated_template() {
+    let mut vct = workspace_vct();
+    vct.metadata.name = "home".into();
+    vct.metadata
+        .annotations
+        .insert("sandbawks.dev/mount-path".into(), "/home/user".into());
+    vct.metadata
+        .annotations
+        .insert(POPULATE_FROM_ANNOTATION.into(), "/etc/skel".into());
+
+    let mut annotated = fixture_sandbox();
+    annotated.spec.volume_claim_templates = Some(vec![vct]);
+    let pod = PodAdapter::pod_spec_for(&annotated, WORKLOAD_IMAGE, None);
+    let env = pod.spec.expect("pod spec").containers[0]
+        .env
+        .clone()
+        .unwrap_or_default();
+    let raw = env
+        .iter()
+        .find(|e| e.name == ENVD_POPULATE_ENV)
+        .and_then(|e| e.value.clone())
+        .expect("annotated template sets the populate env var");
+    let parsed: Vec<VolumePopulate> = serde_json::from_str(&raw).expect("valid JSON");
+    assert_eq!(parsed.len(), 1);
+    assert_eq!(parsed[0].mount_path, "/home/user");
+    assert_eq!(parsed[0].source, "/etc/skel");
+
+    let mut plain = fixture_sandbox();
+    plain.spec.volume_claim_templates = Some(vec![workspace_vct()]);
+    let pod = PodAdapter::pod_spec_for(&plain, WORKLOAD_IMAGE, None);
+    assert!(
+        pod.spec.expect("pod spec").containers[0]
+            .env
+            .iter()
+            .flatten()
+            .all(|e| e.name != ENVD_POPULATE_ENV),
+        "un-annotated template must not set the env var"
+    );
 }

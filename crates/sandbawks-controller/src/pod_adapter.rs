@@ -14,6 +14,7 @@
 //! this plan; that gets fixed by `GvisorAdapter`.
 
 use std::collections::{BTreeMap, HashSet};
+use std::path::{Component, Path};
 
 use async_trait::async_trait;
 use k8s_openapi::api::core::v1::ResourceRequirements;
@@ -43,8 +44,9 @@ use kube::{Api, Client, ResourceExt};
 use sandbawks_types::{
     PodReadiness, PodRef, PodStatusSummary, PodTerminationCause, RestorePlacement, RestoreSource,
     RuntimeAdapter, RuntimeError, Sandbox, SnapshotManifest, SnapshotSink, SnapshotSource,
-    VolumeClaimTemplate, ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV, ENVD_STAGED_LABEL,
-    RUNSC_VERSION_LABEL, SANDBOX_NAME_LABEL,
+    VolumeClaimTemplate, VolumePopulate, ENVD_POPULATE_ENV, ENVD_RELOCATE_TARGET,
+    ENVD_RELOCATE_TARGET_ENV, ENVD_STAGED_LABEL, POPULATE_FROM_ANNOTATION, RUNSC_VERSION_LABEL,
+    SANDBOX_NAME_LABEL,
 };
 
 /// envd's well-known gRPC port. Matches `DEFAULT_LISTEN` in
@@ -741,6 +743,7 @@ impl PodAdapter {
         // carrying this message into the `Failed` condition.
         if let Some(templates) = sandbox.spec.volume_claim_templates.as_deref() {
             validate_volume_claim_template_names(templates).map_err(RuntimeError::Transient)?;
+            validate_populate_sources(templates).map_err(RuntimeError::Transient)?;
         }
 
         let api = self.pvcs(namespace);
@@ -1815,6 +1818,24 @@ impl PodAdapter {
             });
         }
 
+        // #56: tell envd which volumes to seed from an image directory. Omitted
+        // when no template opts in, so existing PodSpecs are byte-identical. Not
+        // customer-overridable (a `spec.env` pin of the same key is dropped).
+        // Set on restore Pods too, where it is inert: a restored envd never
+        // re-runs startup.
+        let populate = populate_entries(sandbox);
+        if !populate.is_empty() {
+            env.retain(|e| e.name != ENVD_POPULATE_ENV);
+            env.push(EnvVar {
+                name: ENVD_POPULATE_ENV.into(),
+                value: Some(
+                    serde_json::to_string(&populate)
+                        .expect("a list of plain strings and integers serializes to JSON"),
+                ),
+                value_from: None,
+            });
+        }
+
         // A restore Pod must run under a runtime class whose containerd
         // handler routes to a restore-capable shim. Unlike the old design
         // it is *not* pinned to a node — the scheduler places it (epic
@@ -2295,6 +2316,79 @@ fn vct_mount_path(template: &VolumeClaimTemplate) -> String {
         .filter(|p| !p.is_empty())
         .map(str::to_owned)
         .unwrap_or_else(|| format!("/{}", template.metadata.name))
+}
+
+/// The `sandbawks.dev/populate-from` source for one `volumeClaimTemplate`, if it
+/// opts in (#56). A blank or whitespace-only value counts as unset, mirroring
+/// [`vct_mount_path`]; whether the path is usable is checked by
+/// [`validate_populate_sources`].
+fn vct_populate_from(template: &VolumeClaimTemplate) -> Option<String> {
+    template
+        .metadata
+        .annotations
+        .get(POPULATE_FROM_ANNOTATION)
+        .map(|p| p.trim())
+        .filter(|p| !p.is_empty())
+        .map(str::to_owned)
+}
+
+/// The volumes envd must seed for `sandbox` (#56): one entry per template that
+/// sets the populate annotation. The pod's `runAsUser` and `runAsGroup` (else
+/// `fsGroup`) ride along so a root envd can hand the copy to the sandbox user.
+fn populate_entries(sandbox: &Sandbox) -> Vec<VolumePopulate> {
+    let ids = sandbox.spec.security_context.as_ref();
+    let uid = ids
+        .and_then(|sc| sc.run_as_user)
+        .and_then(|id| u32::try_from(id).ok());
+    let gid = ids
+        .and_then(|sc| sc.run_as_group.or(sc.fs_group))
+        .and_then(|id| u32::try_from(id).ok());
+    sandbox
+        .spec
+        .volume_claim_templates
+        .as_deref()
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|template| {
+            Some(VolumePopulate {
+                mount_path: vct_mount_path(template),
+                source: vct_populate_from(template)?,
+                uid,
+                gid,
+            })
+        })
+        .collect()
+}
+
+/// Reject a `populate-from` source the mount would hide or that is not a usable
+/// image path (#56): it must be absolute, free of `..`, and neither equal to nor
+/// under its own template's mount path (the volume shadows that path, so there
+/// would be nothing to copy). Defense in depth, like
+/// [`validate_volume_claim_template_names`]: fails the sandbox with a message
+/// naming the template, source and mount instead of an empty home at runtime.
+fn validate_populate_sources(templates: &[VolumeClaimTemplate]) -> Result<(), String> {
+    for template in templates {
+        let Some(source) = vct_populate_from(template) else {
+            continue;
+        };
+        let name = &template.metadata.name;
+        let mount = vct_mount_path(template);
+        let src_path = Path::new(&source);
+        if !src_path.is_absolute() || src_path.components().any(|c| c == Component::ParentDir) {
+            return Err(format!(
+                "volumeClaimTemplate {name:?}: {POPULATE_FROM_ANNOTATION} {source:?} must be an \
+                 absolute path without '..' (mount {mount:?})"
+            ));
+        }
+        if src_path.starts_with(&mount) {
+            return Err(format!(
+                "volumeClaimTemplate {name:?}: {POPULATE_FROM_ANNOTATION} {source:?} is the mount \
+                 path {mount:?} or under it, which the volume hides; choose an image \
+                 directory outside the mount"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Whether `pvc` is controller-owned by `sandbox` — i.e. carries a controlling
@@ -3698,6 +3792,123 @@ mod tests {
             .annotations
             .insert(VCT_MOUNT_PATH_ANNOTATION.into(), "   ".into());
         assert_eq!(vct_mount_path(&t), "/data", "blank override falls back");
+    }
+
+    /// A template carrying the populate annotation (#56).
+    fn vct_populating(
+        name: &str,
+        mount: &str,
+        source: &str,
+    ) -> sandbawks_types::VolumeClaimTemplate {
+        let mut t = vct(name, "1Gi");
+        t.metadata
+            .annotations
+            .insert(VCT_MOUNT_PATH_ANNOTATION.into(), mount.into());
+        t.metadata
+            .annotations
+            .insert(POPULATE_FROM_ANNOTATION.into(), source.into());
+        t
+    }
+
+    /// The envd container's value for [`ENVD_POPULATE_ENV`], if set.
+    fn populate_env(pod: &Pod) -> Option<String> {
+        pod.spec.as_ref()?.containers[0]
+            .env
+            .iter()
+            .flatten()
+            .find(|e| e.name == ENVD_POPULATE_ENV)
+            .and_then(|e| e.value.clone())
+    }
+
+    /// #56: present, blank and absent annotations.
+    #[test]
+    fn vct_populate_from_handles_present_blank_absent() {
+        let mut t = vct("home", "1Gi");
+        assert_eq!(vct_populate_from(&t), None, "absent");
+
+        t.metadata
+            .annotations
+            .insert(POPULATE_FROM_ANNOTATION.into(), "  /etc/skel \n".into());
+        assert_eq!(vct_populate_from(&t).as_deref(), Some("/etc/skel"));
+
+        t.metadata
+            .annotations
+            .insert(POPULATE_FROM_ANNOTATION.into(), "   ".into());
+        assert_eq!(vct_populate_from(&t), None, "blank is unset");
+    }
+
+    /// #56: the env var appears only when a template opts in and carries the
+    /// right pairs (plus the pod's ids for a root envd).
+    #[test]
+    fn pod_spec_emits_populate_env_only_when_opted_in() {
+        let mut s = sandbox_with_vcts(
+            "sbx-pop",
+            vec![
+                vct_populating("home", "/home/user", "/etc/skel"),
+                vct("scratch", "1Gi"),
+            ],
+        );
+        s.spec.security_context = Some(sandbawks_types::PodSecurityContext {
+            run_as_user: Some(1000),
+            fs_group: Some(2000),
+            ..Default::default()
+        });
+        let raw = populate_env(&PodAdapter::pod_spec_for(&s, "img:latest", None))
+            .expect("opted-in template sets the env var");
+        let parsed: Vec<VolumePopulate> = serde_json::from_str(&raw).expect("valid JSON");
+        assert_eq!(
+            parsed,
+            vec![VolumePopulate {
+                mount_path: "/home/user".into(),
+                source: "/etc/skel".into(),
+                uid: Some(1000),
+                gid: Some(2000),
+            }]
+        );
+
+        let plain = sandbox_with_vcts("sbx-plain", vec![vct("scratch", "1Gi")]);
+        assert_eq!(
+            populate_env(&PodAdapter::pod_spec_for(&plain, "img:latest", None)),
+            None,
+            "no opt-in, no env var"
+        );
+    }
+
+    /// #56: paths with quotes and spaces survive the JSON round trip.
+    #[test]
+    fn populate_env_round_trips_special_characters() {
+        let s = sandbox_with_vcts(
+            "sbx-odd",
+            vec![vct_populating("home", "/home/my user", "/opt/\"skel\" dir")],
+        );
+        let raw = populate_env(&PodAdapter::pod_spec_for(&s, "img:latest", None)).expect("env");
+        let parsed: Vec<VolumePopulate> = serde_json::from_str(&raw).expect("valid JSON");
+        assert_eq!(parsed[0].source, "/opt/\"skel\" dir");
+        assert_eq!(parsed[0].mount_path, "/home/my user");
+    }
+
+    /// #56: a source equal to or under the mount, relative, or with `..` is
+    /// rejected naming the template; an unrelated or sibling path passes.
+    #[test]
+    fn validate_populate_sources_rejects_hidden_and_malformed() {
+        for source in [
+            "/home/user",
+            "/home/user/",
+            "/home/user/skel",
+            "skel",
+            "/etc/../x",
+        ] {
+            let err = validate_populate_sources(&[vct_populating("home", "/home/user", source)])
+                .expect_err("must be rejected");
+            assert!(err.contains("\"home\""), "names the template: {err}");
+        }
+        for source in ["/etc/skel", "/home/user2", "/home"] {
+            assert!(
+                validate_populate_sources(&[vct_populating("home", "/home/user", source)]).is_ok(),
+                "{source} is fine"
+            );
+        }
+        assert!(validate_populate_sources(&[vct("plain", "1Gi")]).is_ok());
     }
 
     /// #605 adoption guard: a PVC is "ours" only when it carries a controlling

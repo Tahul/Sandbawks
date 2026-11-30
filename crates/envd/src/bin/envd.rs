@@ -781,6 +781,15 @@ async fn run(cli: Cli, rearm: RearmHandle) -> Result<()> {
         "starting envd"
     );
 
+    // #56: seed any `volumeClaimTemplates` volume that opted in via
+    // `sandbawks.dev/populate-from`, before serving. A failure aborts startup
+    // so a misconfigured template fails loudly rather than starting with an
+    // empty home. The copy is blocking file I/O, so keep it off the reactor.
+    tokio::task::spawn_blocking(envd::populate::populate_volumes)
+        .await
+        .context("joining the volume populate task")?
+        .context("populating volumes from image directories")?;
+
     let (seed_processes, seed_ptys, seed_watches) = load_boot_seed(&state_file, &root).await?;
 
     let filesystem = FilesystemService::with_seed(root.clone(), seed_watches)
