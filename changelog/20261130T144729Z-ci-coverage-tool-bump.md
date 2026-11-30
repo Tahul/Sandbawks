@@ -1,0 +1,34 @@
+# CI: bump cargo-llvm-cov and pin the coverage job's toolchain
+
+_2026-11-30 14:47 UTC. Part of PR #57 (issue #56)._
+
+## Problem
+
+The `rust` job's coverage gate (`--fail-under-lines 76`) failed on PR #57 at
+44.11% lines, even though every test passed. The report was wrong, not the
+tests. `envd/src/populate.rs` showed 3.8% while its 13 tests ran, unrelated
+files such as `sandbawks-api/src/routes/exec.rs` dropped to 0%, and the report
+counted about 15.6k lines instead of about 26k.
+
+Between main's last Rust run (2026-11-10, rustc 1.99.1, 80.49% lines) and this
+PR, `dtolnay/rust-toolchain@stable` moved to rustc 1.100.1. The job still ran
+the pinned `cargo-llvm-cov` 0.6.16, which mis-reads the newer coverage data.
+The same command run locally with cargo-llvm-cov 0.8.7 on the PR head
+(`d3172ce`) reports 79.85% lines, and `populate.rs` reports 92.92%.
+
+## Change (`.github/workflows/ci.yml`, `rust` job only)
+
+- `LLVM_COV_VERSION`: `0.6.16` to `0.8.7`.
+- Toolchain pinned to `1.100.1` (`dtolnay/rust-toolchain@master` with
+  `toolchain:`) instead of `@stable`, so a stable release can no longer
+  silently break the gate. Bump the two together.
+
+The `crd-yaml-up-to-date` job and `docs.yml` still use `@stable`. They don't
+collect coverage.
+
+## Not addressed
+
+`kind-smoke` fails before any Sandbawks component is deployed. The Garage
+snapshot-store pod can't be scheduled (`0/2 nodes are available: 1
+Insufficient cpu`) on the CI kind cluster. It also failed on PR #18. This is a
+CI capacity problem, not this change.
