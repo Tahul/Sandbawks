@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 288,
+  "next_claim_seq": 290,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "37b045e79c05a170cab8f61b257ca8ba794ffd87f1e5c30be428b65878bc193b"
+    "mac": "1a54f7a47b967f8accb5e79634b497e2e6bc8326d42c1f6a7a5ab38980caf634"
   },
-  "next_evidence_seq": 380,
+  "next_evidence_seq": 384,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "cdd806a2a0c38ca831e8a9fa553a529d147b20e8d3e5c5344cdf0797a40a4471"
+    "mac": "ae890478f8bf9d3f27cd3429f67e968363c798884147bdcb78cd6c8bddc29280"
   },
   "claims": [
     {
@@ -17223,6 +17223,18 @@
             "by": "server",
             "mac": "501087247c7aeea9eb2233fc3e00dd43461086160bb7f5ac85c5ac378974658d"
           }
+        },
+        {
+          "id": "EVD-0383",
+          "kind": "analysis",
+          "locator": "children of CLM-0263 at head 939c704",
+          "summary": "Active children, all supported at 939c704: CLM-0264, 0266, 0267, 0268, 0269, 0270, 0271, 0272, 0273, 0275, 0276, 0279, 0280, 0281, 0282, 0285, 0286, 0287, 0288, 0289. None refuted, none not_enough_info. Retired and replaced: 0265 (0280, 0282), 0274 (0281), 0277 (0283 then 0288), 0278 (0284 then 0289).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T22:36:24.573125442Z",
+          "seal": {
+            "by": "server",
+            "mac": "df078307b86bcdeaa60856a80c5d15153fc022c6824dafa6403835e7de9d9e20"
+          }
         }
       ],
       "verdicts": [
@@ -17251,13 +17263,26 @@
             "by": "server",
             "mac": "bd06113aa639581006fdae1a767e7bf4e1f9d4124509b9edb81882c68b06a084"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All 20 active children supported at 939c704.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0383"
+          ],
+          "recorded_at": "2026-11-30T22:36:27.795975484Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d254d8129231aaf7ab98aeadc66f0f50fa537e7ac969bea3bec442ccd03d7df"
+          }
         }
       ],
       "created_at": "2026-11-30T22:27:33.985680962Z",
-      "updated_at": "2026-11-30T22:33:56.649739326Z",
+      "updated_at": "2026-11-30T22:36:27.795975484Z",
       "seal": {
         "by": "server",
-        "mac": "4190893644e5199a31881c5e60888653f2352f267790ba957cb1b16bc68291d1"
+        "mac": "02d36076a72fae653437c8817563c002d22c0e99a4557cf0a247da8ff61c02c0"
       }
     },
     {
@@ -18800,7 +18825,9 @@
         "from-issue:67"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Names head 2403eb0 and count 1207; now 1208 at 939c704. Replaced by CLM-0288.",
+        "retired_at": "2026-11-30T22:36:12.891763830Z"
       },
       "evidence": [
         {
@@ -18832,10 +18859,10 @@
         }
       ],
       "created_at": "2026-11-30T22:32:49.927700003Z",
-      "updated_at": "2026-11-30T22:33:30.777066143Z",
+      "updated_at": "2026-11-30T22:36:12.891763830Z",
       "seal": {
         "by": "server",
-        "mac": "00140267b0ca366fbd14a488039c9ec21d62f5d4ddf15d2a5a80817512db7dfa"
+        "mac": "22ed77f29359d13acdd22fde9d9a22a39c93beff5534225b8f2bbfd92c676d8c"
       }
     },
     {
@@ -18856,7 +18883,9 @@
         "from-issue:67"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Says 9 tests; the file now holds 10. Replaced by CLM-0289.",
+        "retired_at": "2026-11-30T22:36:12.911411564Z"
       },
       "evidence": [
         {
@@ -18898,10 +18927,10 @@
         }
       ],
       "created_at": "2026-11-30T22:32:49.927700003Z",
-      "updated_at": "2026-11-30T22:33:30.807063122Z",
+      "updated_at": "2026-11-30T22:36:12.911411564Z",
       "seal": {
         "by": "server",
-        "mac": "4c50a432104b2df14c8e92e83cbc5b921bc8155e965826dbbb59cad1d43a05aa"
+        "mac": "f765da823e5de58797903c1583047d5d89344b0147c865a0c04019c3810beff0"
       }
     },
     {
@@ -19082,6 +19111,28 @@
             "by": "server",
             "mac": "79bb655e07d0ba0f5974cac91f8538f91ea425fb7e31b6e09ba06deb9238fb4a"
           }
+        },
+        {
+          "id": "EVD-0380",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user signed_username_beats_a_conflicting_unsigned_basic_header (ok at 939c704)",
+          "summary": "Signs username=alice for POST write and GET read, sends Authorization Basic root and no access token; asserts envd's recorded users are [alice, alice]. Directly exercises the claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/tests/envd_proxy_user.rs",
+              "lines": {
+                "start": 417,
+                "end": 448
+              },
+              "commit": "939c70411114e43aa07c37bb9deda7b318601c18"
+            }
+          },
+          "recorded_at": "2026-11-30T22:36:12.934395151Z",
+          "seal": {
+            "by": "server",
+            "mac": "05a74689c24ad83fa50cac8852cd269d3ac5dd44b1a72eca7b30e47406bb9313"
+          }
         }
       ],
       "verdicts": [
@@ -19097,13 +19148,148 @@
             "by": "server",
             "mac": "577b3e14d062b2d410de35479d416112481181f8a3a43812d5fb70a51b8cb7f7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "New test signs alice with a conflicting Basic root header and envd receives alice for upload and download.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0380"
+          ],
+          "recorded_at": "2026-11-30T22:36:19.020611044Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0e7868c6984b5c5c9b0360dc07e27d6ca9518ff9a27f70f45855a9db8f41911"
+          }
         }
       ],
       "created_at": "2026-11-30T22:34:32.534240693Z",
-      "updated_at": "2026-11-30T22:34:42.383558064Z",
+      "updated_at": "2026-11-30T22:36:19.020611044Z",
       "seal": {
         "by": "server",
-        "mac": "88a6c408ed0383adbfd33eae0139285807d690b80637fea121384bfba139c0cb"
+        "mac": "3e3b550d23a0edab3c707dca8dfdaf0eaadfeb8341b7dcf6e0d41ed71b486947"
+      }
+    },
+    {
+      "id": "CLM-0288",
+      "statement": "`cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace --all-targets` pass at head 939c704 with 1208 tests passed, 0 failed.",
+      "kind": "non_functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Lead's report: just check 1208 passed, 0 failed (check7.log)",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0381",
+          "kind": "log",
+          "locator": "cargo fmt --all -- --check; cargo clippy --workspace --all-targets -- -D warnings; cargo test --workspace --all-targets (head 939c704)",
+          "summary": "Reran at 939c704: fmt clean, clippy finished, workspace test results sum to 1208 passed, 0 failed. Ran the cargo commands, not `just`.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T22:36:18.975112930Z",
+          "seal": {
+            "by": "server",
+            "mac": "5cc380a7b61b16906fc05e064df4aee6b147b40486e6363e7c2fa995b8507444"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran gates at head: 1208 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0381"
+          ],
+          "recorded_at": "2026-11-30T22:36:24.534594248Z",
+          "seal": {
+            "by": "server",
+            "mac": "b91f73259f80d006f490795144bde8f5af05ee2522a657edb1c933f10add98c1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:36:12.870015557Z",
+      "updated_at": "2026-11-30T22:36:24.534594248Z",
+      "seal": {
+        "by": "server",
+        "mac": "792c12822920a0167e3521126ead1cd454f56e057f4bacc3e487fb1f472d10a9"
+      }
+    },
+    {
+      "id": "CLM-0289",
+      "statement": "tests/envd_proxy_user.rs holds 10 tests that run a real envd in process with a recording interceptor, covering process start, unary filesystem call, file write, file read (query vs header, and no user), signed /files URL with and without a signed username, a signed URL with a conflicting unsigned Basic header (empty and non-empty signed username, upload and download), the password not being forwarded, and Basic/Bearer Authorization not being a credential.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Lead's report: 10 integration tests",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/tests/envd_proxy_user.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0382",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user (10 passed, 0 failed)",
+          "summary": "10 #[tokio::test] fns pass against the recording envd; the new test covers a non-empty signed username with a conflicting header for POST and GET, alongside the earlier nine cases.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "#\\[tokio::test\\]",
+              "scope": [
+                "crates/sandbawks-api/tests/envd_proxy_user.rs"
+              ],
+              "hits": 10,
+              "commit": "939c70411114e43aa07c37bb9deda7b318601c18"
+            }
+          },
+          "recorded_at": "2026-11-30T22:36:19.001258211Z",
+          "seal": {
+            "by": "server",
+            "mac": "7bf3541facee6cdd39addb56b4f453376bc1c840dff7893abff0545f5e8fe82b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ten tests pass and cover the listed cases.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0382"
+          ],
+          "recorded_at": "2026-11-30T22:36:24.554315582Z",
+          "seal": {
+            "by": "server",
+            "mac": "cefd087c0f74b79dc683c54c709f04f46346f7291598b3a5b7f829d3b0cd244d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:36:12.870015557Z",
+      "updated_at": "2026-11-30T22:36:24.554315582Z",
+      "seal": {
+        "by": "server",
+        "mac": "a2c44b94c7028a291e5314b1cf18e912a97a6bd1bc1667a2a1a28ebe3e18c715"
       }
     }
   ]
