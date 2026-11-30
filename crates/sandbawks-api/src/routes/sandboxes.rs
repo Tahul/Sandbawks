@@ -813,6 +813,7 @@ fn body_to_sandbox(body: CreateSandboxBody) -> Sandbox {
             node_selector: None,
             security_context: None,
             container_security_context: None,
+            volumes: None,
             persistence_mode: None,
             volume_claim_templates: None,
             // Clone-from-snapshot source, threaded verbatim onto the CR; the
@@ -1010,6 +1011,36 @@ fn admit_container_security_context(
         .map_err(|e| AppError::bad_request("unsupported_container_security_context", e.to_string()))
 }
 
+/// Reject a template's extra `emptyDir` volumes at admission when they cannot be
+/// mounted (issue #62): bad or duplicate names, or a mount path that collides
+/// with a `volumeClaimTemplate` or envd's own, or when the effective persistence
+/// mode is `snapshot` (a writable mount fails the pause-time mount-set check).
+///
+/// # Errors
+///
+/// Returns [`AppError::bad_request`] with code `invalid_volumes`.
+fn admit_volumes(
+    volumes: Option<&[sandbawks_types::EmptyDirVolume]>,
+    claims: Option<&[sandbawks_types::VolumeClaimTemplate]>,
+    per_create_mode: Option<PersistenceMode>,
+    template_mode: Option<PersistenceMode>,
+) -> Result<(), AppError> {
+    let Some(volumes) = volumes else {
+        return Ok(());
+    };
+    let claims = claims.unwrap_or_default();
+    sandbawks_types::validate_volumes(volumes, claims)
+        .and_then(|()| {
+            sandbawks_types::resolve_effective_persistence_mode(
+                per_create_mode,
+                template_mode,
+                !claims.is_empty(),
+            )
+            .validate_volumes(!volumes.is_empty())
+        })
+        .map_err(|e| AppError::bad_request("invalid_volumes", e.to_string()))
+}
+
 #[tracing::instrument(skip_all, name = "handler:sandboxes::create_sandbox")]
 async fn create_sandbox(
     State(state): State<AppState>,
@@ -1100,6 +1131,16 @@ async fn create_sandbox(
             admit_container_security_context(
                 template.spec.container_security_context.as_ref(),
                 sandbox.spec.runtime_class_name.as_deref(),
+            )?;
+            // And the template's extra emptyDir volumes (issue #62): reject a
+            // colliding mount path now rather than as a failed sandbox. The
+            // E2B create body has no per-create volumes or claims, so the
+            // template's lists are the effective sets.
+            admit_volumes(
+                template.spec.volumes.as_deref(),
+                template.spec.volume_claim_templates.as_deref(),
+                sandbox.spec.persistence_mode,
+                template.spec.persistence_mode,
             )?;
         }
         Err(e) => tracing::warn!(
@@ -1640,6 +1681,30 @@ mod tests {
         assert!(admit_container_security_context(Some(&privileged), None).is_err());
         assert!(admit_container_security_context(Some(&privileged), Some("kata-qemu")).is_ok());
         assert!(admit_container_security_context(None, Some("gvisor")).is_ok());
+    }
+
+    #[test]
+    fn volumes_admission_rejects_envd_path_and_snapshot_mode() {
+        let vol = |path: &str| sandbawks_types::EmptyDirVolume {
+            name: "docker".into(),
+            mount_path: path.into(),
+            empty_dir: sandbawks_types::EmptyDirSource::default(),
+        };
+        let fs = Some(PersistenceMode::Filesystem);
+        match admit_volumes(Some(&[vol("/sandbawks/bin")]), None, fs, None)
+            .expect_err("envd path must be rejected")
+        {
+            AppError::BadRequest { code, .. } => assert_eq!(code, "invalid_volumes"),
+            other => panic!("expected BadRequest, got {other:?}"),
+        }
+        assert!(admit_volumes(Some(&[vol("/var/lib/docker")]), None, fs, None).is_ok());
+        assert!(admit_volumes(None, None, None, None).is_ok());
+        // Unset mode resolves to snapshot with no claims: rejected, including
+        // when the snapshot default comes from the template.
+        let v = [vol("/var/lib/docker")];
+        assert!(admit_volumes(Some(&v), None, None, None).is_err());
+        assert!(admit_volumes(Some(&v), None, None, Some(PersistenceMode::Snapshot)).is_err());
+        assert!(admit_volumes(Some(&v), None, None, fs).is_ok());
     }
 
     #[test]

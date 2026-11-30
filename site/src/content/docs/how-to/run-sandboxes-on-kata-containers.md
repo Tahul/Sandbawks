@@ -178,6 +178,35 @@ into the guest:
 
 Restart containerd after changing it.
 
+### Put Docker's storage on a memory-backed volume
+
+Kata shares the container's root filesystem and disk-backed `emptyDir` volumes
+into the guest over virtio-fs, and overlayfs rejects a virtio-fs upper layer.
+Without a fix, every `docker run` and `docker build` fails with
+`failed to mount ... fstype: overlay ... err: invalid argument`. Mount
+`/var/lib/docker` on a memory-backed `emptyDir`, which is a tmpfs inside the
+guest:
+
+```yaml
+spec:
+  defaultResources:
+    cpu: "2"
+    memory: 8Gi
+  volumes:
+    - name: docker
+      mountPath: /var/lib/docker
+      emptyDir:
+        medium: Memory
+        sizeLimit: 4Gi
+```
+
+Kata templates already use `persistenceMode: Filesystem`, which `volumes` requires (it is rejected with `Snapshot`).
+
+The volume counts against the pod's memory limit, so `memory` here has to cover
+Docker's images and layers as well as the workload. After a `Filesystem` pause
+and resume the volume is empty, so Docker pulls its images again. See
+[Volumes](/reference/custom-resources/sandbox/#volumes).
+
 ## See also
 
 - [Keep sandbox files on persistent volumes](/how-to/keep-sandbox-files-on-persistent-volumes/)

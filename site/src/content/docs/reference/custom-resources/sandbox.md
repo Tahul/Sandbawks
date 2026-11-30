@@ -45,6 +45,7 @@ while running. The controller drives the Pod and snapshot lifecycle from the
 | `nodeSelector` | map[string]string | No | null | Node-selector labels added to the sandbox Pod. When null, the template's `nodeSelector` applies. See [Scheduling](#scheduling). |
 | `securityContext` | object | No | null | Pod-level security context for the sandbox Pod. When null, the template's `securityContext` applies. See [Security context](#security-context). |
 | `containerSecurityContext` | object | No | null | Security context of the workload container: `privileged`, `capabilities`, `allowPrivilegeEscalation`. When null, the template's value applies. `privileged` and extra capabilities are Kata-only. See [Container security context](#container-security-context). |
+| `volumes` | array[object] | No | null | Extra `emptyDir` volumes mounted in the workload container, including memory-backed ones. When null, the template's `volumes` apply. See [Volumes](#volumes). |
 | `persistenceMode` | string (enum) | No | null | How the sandbox's writable state survives a pause. When null, the template's value applies, then the inferred default. See [Persistence](#persistence). |
 | `volumeClaimTemplates` | array[object] | No | null | PersistentVolumeClaims the sandbox owns. Merged with the template's claims under the template's `volumeClaimTemplatesPolicy`. See [Volume claim templates](#volume-claim-templates). |
 | `restoreFrom` | string | No | null | Creates this sandbox from the saved state of another sandbox instead of cold-booting. See [Restore from](#restore-from). |
@@ -202,6 +203,39 @@ the template's `defaultRuntimeClass`). On any other class, including the cluster
 default, the API gateway rejects the create request with the error code
 `unsupported_container_security_context`, and the controller refuses to create
 the Pod for a `Sandbox` applied directly.
+
+### Volumes
+
+`spec.volumes` adds `emptyDir` volumes to the sandbox Pod and mounts each in the
+workload container. When it is null, the template's `volumes` apply; a list on
+the `Sandbox`, even an empty one, replaces the template's list.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `name` | string | Yes | Volume name: a lowercase DNS-1123 label, unique among `volumes` and `volumeClaimTemplates` names. |
+| `mountPath` | string | Yes | Absolute path to mount at. |
+| `emptyDir.medium` | string | No | `Memory` for a tmpfs. Omit it for the node's disk. |
+| `emptyDir.sizeLimit` | string | No | Size limit, for example `4Gi`. |
+
+A volume is rejected when its name is invalid or reused, when its `mountPath` is
+relative, contains `..`, equals another volume's or a `volumeClaimTemplate`'s
+mount path, or overlaps envd's paths (`/sandbawks/bin` and `/var/tmp/envd/run`,
+including `/`). The API gateway returns the error code `invalid_volumes`, and the
+controller refuses to create the Pod for a `Sandbox` applied directly.
+
+`volumes` can't be combined with `Snapshot` persistence (the effective mode,
+including the default): the node's pause-time mount-set check rejects writable
+mounts, so every pause would fail. The API gateway returns `invalid_volumes` and
+the controller refuses to create the Pod. Use `Filesystem` persistence, which
+declaring `volumeClaimTemplates` also selects.
+
+Two things to plan for:
+
+- A `medium: Memory` volume counts against the pod's memory limit. Size the
+  template's `defaultResources.memory` for what the volume will hold as well as
+  the workload.
+- An `emptyDir` lives as long as the Pod. In `Filesystem` persistence a pause
+  deletes the Pod, so the volume's contents are gone after a resume.
 
 ### Persistence
 

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 294,
+  "next_claim_seq": 316,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "f08bf3dcacc84e2e483e501617966e20f99f41343a278bdf4a46a805ae358608"
+    "mac": "42e77c3f7f3bc2495eb21cb4b5d8b7c7954c54777fba9291f4f7556ef2e1cbf3"
   },
-  "next_evidence_seq": 394,
+  "next_evidence_seq": 430,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "d09bc376f54cb5a73cc5f56adc16b37ff0566d4f5edbde5dfad7297a633637a8"
+    "mac": "06ba60b4dda4044028cfd1993c61b52d78d3c812a9fa672857b77cc3d0f113f0"
   },
   "claims": [
     {
@@ -13026,6 +13026,28 @@
             "by": "server",
             "mac": "165bd92cc2d4af9ee78883110d8b916f7e392379059bf0f06113ca6ff507e1d0"
           }
+        },
+        {
+          "id": "EVD-0419",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-controller validate_populate_sources (1 passed) at 332a31a",
+          "summary": "validate_populate_sources_rejects_hidden_and_malformed still passes on head; the #62 diff to pod_adapter.rs does not touch validate_populate_sources or its test (the earlier anchors only shifted because of added lines).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 2362,
+                "end": 2393
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:13:39.001577929Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f773d5a15f51e4edc2f31ac8e225634e100146a5be3c0dfef1b6e53e732fdae"
+          }
         }
       ],
       "verdicts": [
@@ -13054,13 +13076,26 @@
             "by": "server",
             "mac": "042dbea10e59b7d076ce3f4676cd250e92de7cbea0e69e9103536597e0db52da"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head; test passes and the function is unchanged by this PR.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0419"
+          ],
+          "recorded_at": "2026-11-30T23:13:45.612801735Z",
+          "seal": {
+            "by": "server",
+            "mac": "92c55a721f0a05e5219bd37a6574d153bb816a6e61dc811ba61f9710a5dfc529"
+          }
         }
       ],
       "created_at": "2026-11-30T12:55:58.164342931Z",
-      "updated_at": "2026-11-30T13:31:33.886331617Z",
+      "updated_at": "2026-11-30T23:13:45.612801735Z",
       "seal": {
         "by": "server",
-        "mac": "d8a04670509d5648a735a40c34547e9062edb5de22bc6cb55a7f279e2c9c3923"
+        "mac": "f401e82a5131d052612a5ac44613169a2483e5474c8b634527c7f285d3dfe82f"
       }
     },
     {
@@ -14957,6 +14992,28 @@
             "by": "server",
             "mac": "28385e409ead5e9a7fac0f7075896543766ff532ae30f849e12ee867fda7140b"
           }
+        },
+        {
+          "id": "EVD-0420",
+          "kind": "analysis",
+          "locator": "git diff origin/milestone/65-docker-in-sandbox..HEAD -- crates/sandbawks-controller/src/pod_adapter.rs; cargo test -p sandbawks-controller validate_populate_sources",
+          "summary": "The #62 diff does not touch validate_populate_sources (ancestor check at pod_adapter.rs:2379-2390 unchanged, moved only); the neutral test evidence's anchor changed only by line shift. Test still passes; the pre-existing gap (no ancestor test case) is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 2379,
+                "end": 2390
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:13:39.027140576Z",
+          "seal": {
+            "by": "server",
+            "mac": "f22c849effd71c45f1b843c39effb737d6d883301685d714c6eb7726fd93de31"
+          }
         }
       ],
       "verdicts": [
@@ -14972,13 +15029,26 @@
             "by": "server",
             "mac": "0dae0d2ed17793dbf655693885001a5b274094ec6bc74528e23a7a429eed5d63"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head; ancestor check unchanged by this PR (original caveat about missing ancestor test case stands).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0420"
+          ],
+          "recorded_at": "2026-11-30T23:13:45.635764690Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f6d19fadfd9e69fe7447b7708f9e326e9adb2433c1b8af1d28374cb79765d45"
+          }
         }
       ],
       "created_at": "2026-11-30T13:30:47.247593399Z",
-      "updated_at": "2026-11-30T13:31:08.053730946Z",
+      "updated_at": "2026-11-30T23:13:45.635764690Z",
       "seal": {
         "by": "server",
-        "mac": "9b4d20e4f777f9c12a887df0f9a4924a1e0adf0f11b81909920fc82cdc74b52b"
+        "mac": "78e41a2230f7c3bbfc171544a1206b7ec5748fa2ed69d637063bc30839712609"
       }
     },
     {
@@ -16764,6 +16834,28 @@
             "by": "server",
             "mac": "7afd9b5af61347ff2bc17a7bc08d6a4b28c74c117c9031975e48cd3bc1026597"
           }
+        },
+        {
+          "id": "EVD-0418",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-types container_security_context (2 passed)",
+          "summary": "Re-run on head 332a31a after the #62 diff touched these files: container_security_context_serializes_camel_case_and_omits_empty passes; the field is still declared at sandbox_template.rs:129. The #62 hunks only add volumes and move imports.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox_template.rs",
+              "lines": {
+                "start": 126,
+                "end": 129
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:13:38.978137682Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed6b04e467667eacb8a23cc224b27c640d4cef25a58b03dffdf12fa3f7b722d3"
+          }
         }
       ],
       "verdicts": [
@@ -16779,13 +16871,26 @@
             "by": "server",
             "mac": "5d3f2879f968235a0810b1f9d7f95f1463825ced0bb745145754db6dcafa80cd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head after #62 touched the files; test passes and field declared.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0418"
+          ],
+          "recorded_at": "2026-11-30T23:13:45.592327142Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5f1e1f539cee5b512b6495de24d1d80e02e613802861a7ba46a5ee2a6c374ae"
+          }
         }
       ],
       "created_at": "2026-11-30T22:08:49.546177741Z",
-      "updated_at": "2026-11-30T22:09:20.907449193Z",
+      "updated_at": "2026-11-30T23:13:45.592327142Z",
       "seal": {
         "by": "server",
-        "mac": "09fda2afb38f39eb0d26e760a914ef86648d675e69032dd002443f312cda44f7"
+        "mac": "2b364335daa6c371929b314684c348cc599d347229b058c7aeb7c786c0268f08"
       }
     },
     {
@@ -19739,6 +19844,1719 @@
       "seal": {
         "by": "server",
         "mac": "896b5df880a60bb65e4fbfbd5e8008707c6a61af39a12e323811d3d365d8e79e"
+      }
+    },
+    {
+      "id": "CLM-0294",
+      "statement": "Issue #62 is delivered: SandboxTemplate (and Sandbox) support extra emptyDir volumes, including memory-backed ones, with collision rejection, documentation, and a snapshot-mode restriction.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/Sandbox/issues/62 (SandboxTemplate: extra emptyDir volumes, including memory-backed ones)",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs",
+        "crates/sandbawks-controller/src/pod_adapter.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0417",
+          "kind": "analysis",
+          "locator": "children of CLM-0294",
+          "summary": "All issue and coordinator requirements (field, rendering, claim and envd collision rejection, both docs, snapshot restriction at gateway and controller, Sandbox override, CRDs) are supported by tests or inspection. One child, a PR-description statement about the #237 gate's exemptions, is refuted on wording (CLM-0311), and the full-gate count is not_enough_info (CLM-0313). No requirement from the issue is unmet.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T23:13:16.113765412Z",
+          "seal": {
+            "by": "server",
+            "mac": "3fa0e78190d2b2417ae65cfd9c07f346351e921ff32933c98f6b757b1378d78b"
+          }
+        },
+        {
+          "id": "EVD-0424",
+          "kind": "analysis",
+          "locator": "children of CLM-0294",
+          "summary": "All active children are now supported: the type, rendering, collision, gateway and controller validation, docs, snapshot restriction, Sandbox override, CRD, refactor and PR-body statements, the reworded #237 gate statement (replacing the retired one), and the full-gate result from the log. Together they cover each requirement in the issue plus the coordinator and design additions.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:15:24.668599606Z",
+          "seal": {
+            "by": "server",
+            "mac": "b0f744b83c62b3f5d1d2a580e958b7afe5b05ba0b073e5c0148caf6d2ffbde2b"
+          }
+        },
+        {
+          "id": "EVD-0429",
+          "kind": "analysis",
+          "locator": "children of CLM-0294",
+          "summary": "All active children are supported on 21bcbf0, including the new sizeLimit validation claim (CLM-0315) and the gate totals (CLM-0313), so together they still cover the issue and coordinator requirements.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:34:01.464212489Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e80b400b898484b86ac1eaf358c5fe8582187d80068863719ee8878f6f9859b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Rolled up: every functional requirement of the issue is met, but the child CLM-0311 (PR description wording on the #237 gate) is refuted, which per the roll-up rule refutes the parent; the only defect is that wording. Fix: reword the PR body's snapshot-mode paragraph so it says the #237 gate fails any writable mount that is not overlay or tmpfs backed, then re-audit that statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0417"
+          ],
+          "recorded_at": "2026-11-30T23:13:21.135521079Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb6187aad35975c2c6c79c64d37988b3321b183db6bb907038b51647f70e27c8"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every active child is supported; the earlier refuted child was retired and replaced by a supported reworded claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0424"
+          ],
+          "recorded_at": "2026-11-30T23:15:27.844531208Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9373021f72afaf7ffb748951fac592e2b1cab4338e277ae21567c251685e39b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every active child is supported at 21bcbf0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0429"
+          ],
+          "recorded_at": "2026-11-30T23:34:05.010621989Z",
+          "seal": {
+            "by": "server",
+            "mac": "f70666915a7e461f9194d180a4dcc39fbe7c8290624eeb3364e4166d64420a11"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:34:05.010621989Z",
+      "seal": {
+        "by": "server",
+        "mac": "5c104382fd168c3add337268c5117443e5253c3c096b6feb4725cf516cf28e6d"
+      }
+    },
+    {
+      "id": "CLM-0295",
+      "statement": "SandboxTemplateSpec has an optional `volumes` field, a list of EmptyDirVolume {name, mountPath, emptyDir{medium, sizeLimit}}.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #62: Add `volumes` to `SandboxTemplateSpec`: a list of `{name, mountPath, emptyDir: {medium, sizeLimit}}`",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox_template.rs",
+        "crates/sandbawks-types/src/sandbox.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0394",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-types/src/sandbox_template.rs:145; sandbox.rs:1033",
+          "summary": "SandboxTemplateSpec.volumes is Option<Vec<EmptyDirVolume>> (serde default, skip if none); EmptyDirVolume has name, mount_path (camelCase mountPath), empty_dir{medium: Option<Memory>, size_limit}.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox_template.rs",
+              "lines": {
+                "start": 143,
+                "end": 145
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:11:58.353832242Z",
+          "seal": {
+            "by": "server",
+            "mac": "29c6662321bc51f59b1d46a192de8d44d4ef95c1ce95b957545ba53eb6f0b2dc"
+          }
+        },
+        {
+          "id": "EVD-0395",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-types volumes (3 passed, 0 failed)",
+          "summary": "volumes_accept_docker_memory_volume_and_roundtrip parses {\"name\",\"mountPath\",\"emptyDir\":{\"medium\":\"Memory\",\"sizeLimit\":\"4Gi\"}}, asserts medium and sizeLimit, round-trips, and parses a bare volume with emptyDir omitted. I re-ran it on head 332a31a.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 1906,
+                "end": 1925
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:11:58.384617417Z",
+          "seal": {
+            "by": "server",
+            "mac": "55e8660975e90b6e1161cc2ba3cf8a52f69085b5945c31b67669e018eb209b9d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Field and type exist with the required shape and the test parses and round-trips the issue's JSON shape.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0394",
+            "EVD-0395"
+          ],
+          "recorded_at": "2026-11-30T23:13:10.552576779Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9df16a3b69cf3d415d4ddfa0784c076d19525ade4a04f2c98dce77a89da11c9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:10.552576779Z",
+      "seal": {
+        "by": "server",
+        "mac": "386a61f7f5eb07fd63e44fc243724d226fbea25d96c37cf5c3e5e5706d97071b"
+      }
+    },
+    {
+      "id": "CLM-0296",
+      "statement": "pod_spec_for renders each volume as a Pod emptyDir volume (with medium Memory and sizeLimit when set) and mounts it at mountPath in the workload container.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #62: rendered into the pod and mounted in the workload container; PR body: `pod_spec_for` renders the Pod volumes and mounts",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/pod_adapter.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0396",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/pod_adapter.rs:1935-1953,2225-2230",
+          "summary": "pod_spec_for maps each spec.volumes entry to a Volume with EmptyDirVolumeSource{medium, size_limit} and a VolumeMount{name, mount_path}, chained onto the workload container's volume_mounts.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 1935,
+                "end": 1954
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:11:58.410122438Z",
+          "seal": {
+            "by": "server",
+            "mac": "c9193df2e4b635cf34f23bfccb570479ea693117f4a7ca426519c2712767cfda"
+          }
+        },
+        {
+          "id": "EVD-0397",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-controller empty_dir (pod_carries_empty_dir_volumes: 1 passed)",
+          "summary": "The test builds a Memory/4Gi volume and a bare one, then asserts the Pod volume medium \"Memory\", size_limit \"4Gi\", None medium for the bare one, and the (name, mountPath) pairs in the container's mounts, plus envd's own mount. I re-ran it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 3598,
+                "end": 3659
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:11:58.432656516Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8ca14f099c7c75e526a38d4536217461f56555ea659e33b994642d3c2869f31"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code maps volumes to Pod emptyDir plus workload mounts, and the test asserts medium, sizeLimit and mount pairs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0396",
+            "EVD-0397"
+          ],
+          "recorded_at": "2026-11-30T23:13:10.602325058Z",
+          "seal": {
+            "by": "server",
+            "mac": "374ec893ea4348fe5f351ad09d11263ff961b140baf606132b0ac94549c9caa3"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:10.602325058Z",
+      "seal": {
+        "by": "server",
+        "mac": "3d173bf56e239fa24441d626eca60b9872306976be978f9c045160d79f113537"
+      }
+    },
+    {
+      "id": "CLM-0297",
+      "statement": "validate_volumes rejects a mountPath equal to a volumeClaimTemplate's mount path (default /<name> or the sandbawks.dev/mount-path annotation).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #62: Reject a `mountPath` that collides with a `volumeClaimTemplates` mount",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0398",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-types/src/sandbox.rs:1198-1208",
+          "summary": "validate_volumes compares each volume's path components with every claim's vct_mount_path (annotation, else /<name>) and returns an error \"collides with a volumeClaimTemplate\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 1198,
+                "end": 1208
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:11:58.458306729Z",
+          "seal": {
+            "by": "server",
+            "mac": "f65ada0dfa6c8900ac8ac717b6f14c980b14a908d9c50bdb856fc463d92b997a"
+          }
+        },
+        {
+          "id": "EVD-0399",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-types volumes (volumes_reject_bad_names_and_paths, passed)",
+          "summary": "Asserts volume at /workspace with claim \"workspace\" (default path) is rejected with a message containing \"volumeClaimTemplate\". The annotation-override branch is not tested here; it relies on vct_mount_path, which has its own test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 1949,
+                "end": 1953
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:11:58.481686071Z",
+          "seal": {
+            "by": "server",
+            "mac": "30ac8db96033e92134989ff210556fc1b9661301d5847e8bc67d84c9cc0a863a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code compares against vct_mount_path and the test asserts rejection of a default-path collision. The annotation case is covered only via the separate vct_mount_path test, which is a minor gap, not a refutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0398",
+            "EVD-0399"
+          ],
+          "recorded_at": "2026-11-30T23:13:10.635442417Z",
+          "seal": {
+            "by": "server",
+            "mac": "eaa752736338a52ebed85447b41019c52b6b9ef61e2b4f2efca9fb5938d4b08d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:10.635442417Z",
+      "seal": {
+        "by": "server",
+        "mac": "9563d7a4f814aefa82f424f87c06dd0e64fda537726e98d2e0a018bdf7143434"
+      }
+    },
+    {
+      "id": "CLM-0298",
+      "statement": "validate_volumes rejects a mountPath that equals, lies under, or is an ancestor of envd's /sandbawks/bin or /var/tmp/envd/run (including /), and rejects a name equal to envd's volume name.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #62: Reject a `mountPath` that collides with ... envd's own mounts; PR body: a mount path equal to, under or above envd's `/sandbawks/bin` or `/var/tmp/envd/run` (so `/` too)",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0400",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-types volumes (volumes_reject_bad_names_and_paths, passed)",
+          "summary": "Loops over /sandbawks/bin, /sandbawks/bin/x, /sandbawks, /, /var/tmp/envd/run, /var/tmp and asserts each is rejected with \"envd\" in the message; also asserts name \"sandbawks-envd-bin\" is rejected as \"already used\". Code at sandbox.rs:1180-1195 and 1150.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 1954,
+                "end": 1969
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:11:58.503288255Z",
+          "seal": {
+            "by": "server",
+            "mac": "3032a44b620e1370038fd16a78b684694bc4d7da7ba74e19c95c912dbf2658c9"
+          }
+        },
+        {
+          "id": "EVD-0427",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-types volumes (volumes_reject_bad_names_and_paths, passed) on 21bcbf0",
+          "summary": "Re-audit after the test body grew (sizeLimit cases): the envd path loop (six paths, \"envd\" in message) and the \"sandbawks-envd-bin already used\" assertion at sandbox.rs:1999-2004 are unchanged and pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 1993,
+                "end": 2004
+              },
+              "commit": "21bcbf06e5171bebfae0fb8684b2f0acdc08c861"
+            }
+          },
+          "recorded_at": "2026-11-30T23:33:53.725683822Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef08e4f369036956c562e1568f551176a78916a6c5f0c254b7b192df34680fef"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts equal, under, ancestor and root paths and the envd volume name are all rejected.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0400"
+          ],
+          "recorded_at": "2026-11-30T23:13:10.666550608Z",
+          "seal": {
+            "by": "server",
+            "mac": "b286cae3d6e991359aaa874cf48fe94de94ca7e7b266e338a5d52c9922e291ff"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 21bcbf0: the envd assertions are unchanged and the test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0427"
+          ],
+          "recorded_at": "2026-11-30T23:34:01.378342560Z",
+          "seal": {
+            "by": "server",
+            "mac": "06e058ede350fd3514c56490b3fa0415ba5c472d73947e9bcc50ea504f83e3aa"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:34:01.378342560Z",
+      "seal": {
+        "by": "server",
+        "mac": "4faa2f25d8a91442a50099d4d059987b6bd481b15704d9432fcf9a9e47653260"
+      }
+    },
+    {
+      "id": "CLM-0299",
+      "statement": "The controller's resolve_pod_inputs and the gateway's create both run validate_volumes, so collisions are rejected on both paths (gateway as 400 invalid_volumes).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: Gateway: create returns 400 `invalid_volumes` for a bad template; Controller `resolve_pod_inputs` ... validates the result",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/sandboxes.rs",
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0401",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:2980-2992; crates/sandbawks-api/src/routes/sandboxes.rs:1022-1042,1139-1144",
+          "summary": "resolve_pod_inputs calls sandbawks_types::validate_volumes on the effective volumes and merged claims; create_sandbox calls admit_volumes, which calls validate_volumes and maps errors to AppError::bad_request(\"invalid_volumes\"). Gateway test only covers the envd-path case end to end through admit_volumes; the controller test covers envd path but not a claim collision (claim collision is covered at the types level).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2980,
+                "end": 2992
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:19.942667334Z",
+          "seal": {
+            "by": "server",
+            "mac": "90095a237805e3da151e8ae25cd2af4024327af565166bbd52f6af236b3cbb97"
+          }
+        },
+        {
+          "id": "EVD-0402",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-api --lib volumes_admission (1 passed); -p sandbawks-controller resolve_pod_inputs_inherits (2 passed)",
+          "summary": "volumes_admission_rejects_envd_path_and_snapshot_mode asserts BadRequest code \"invalid_volumes\" for /sandbawks/bin; controller test asserts resolve_pod_inputs errors containing \"envd\" for a template volume at /sandbawks/bin. Both re-run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/sandboxes.rs",
+              "lines": {
+                "start": 1686,
+                "end": 1709
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:19.967787204Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ed0e1353c3a798e5cbaba7f3a8799e4d42f7d7b9b48ee64c896274d729c0781"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both call sites exist and tests exercise each path with an envd collision.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0401",
+            "EVD-0402"
+          ],
+          "recorded_at": "2026-11-30T23:13:10.778589890Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b0f90dd2e79b129c1973e23a07e2f45e45c38b90077e177fe5d3d144c7a164f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:10.778589890Z",
+      "seal": {
+        "by": "server",
+        "mac": "0392bdd83b570a5f6035ebb4f5fca876d6873c53da832a42a78c019f082b975d"
+      }
+    },
+    {
+      "id": "CLM-0300",
+      "statement": "The reference docs state that a memory-backed emptyDir counts against the pod's memory limit.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #62: Document that a memory-backed emptyDir counts against the pod's memory limit",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/custom-resources/sandbox.md",
+        "site/src/content/docs/reference/custom-resources/sandboxtemplate.md"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0403",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/reference/custom-resources/sandbox.md:232-234; sandboxtemplate.md:44; run-sandboxes-on-kata-containers.md",
+          "summary": "Sandbox reference: \"A `medium: Memory` volume counts against the pod's memory limit. Size the template's defaultResources.memory ...\"; template reference row says the same.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+              "lines": {
+                "start": 232,
+                "end": 234
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:19.992995744Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4cfda1d3ba619a2262795fbf844d2d5fd5b4a79adbbf7d8861bea6b6bbba90a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Text present in both references.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0403"
+          ],
+          "recorded_at": "2026-11-30T23:13:10.821279824Z",
+          "seal": {
+            "by": "server",
+            "mac": "64c8c87ea5f9a8cce012be70855aed79674a68ef11013934051ac48abe4f6521"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:10.821279824Z",
+      "seal": {
+        "by": "server",
+        "mac": "91b6260af99f5ff41024d493e1566ee9ac5e150673fafb697253d8240f3e0643"
+      }
+    },
+    {
+      "id": "CLM-0301",
+      "statement": "The reference docs state that in filesystem persistence the emptyDir is lost on pause because the pod is deleted.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #62: Document that in `filesystem` persistence the emptyDir is lost on pause (pod deleted)",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/custom-resources/sandbox.md"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0404",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/reference/custom-resources/sandbox.md:235-237",
+          "summary": "\"In `Filesystem` persistence a pause deletes the Pod, so the volume's contents are gone after a resume.\" Also in the Kata how-to.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+              "lines": {
+                "start": 235,
+                "end": 237
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:20.014895510Z",
+          "seal": {
+            "by": "server",
+            "mac": "827bce68aaf8ffb8dc54b8db5588afa4a4466e5ac4477de23593bba4326570ac"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Text present in the Sandbox reference.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0404"
+          ],
+          "recorded_at": "2026-11-30T23:13:10.862858323Z",
+          "seal": {
+            "by": "server",
+            "mac": "da66116e552fd54b300d3c3c84f95e1e1b761411d3e1ef5a7d22160adee0e4f6"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:10.862858323Z",
+      "seal": {
+        "by": "server",
+        "mac": "7c1c45f6a45370295344197f92ae735483ff22325c82dee916e9ccc1a2969ba0"
+      }
+    },
+    {
+      "id": "CLM-0302",
+      "statement": "PersistenceMode::validate_volumes returns an error for Snapshot mode with a non-empty volumes list, and Ok for Snapshot with none and for Filesystem with volumes.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Coordinator requirement: volumes is rejected when the effective persistence mode is snapshot",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0405",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-types volumes (volumes_rejected_in_snapshot_mode_only, passed)",
+          "summary": "Asserts Snapshot.validate_volumes(true) is Err, Snapshot(false) Ok, Filesystem(true) Ok. Implementation sandbox.rs:1108-1118.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 1927,
+                "end": 1933
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:20.035006528Z",
+          "seal": {
+            "by": "server",
+            "mac": "34e31fa7c02bd7d9ae5bf1a970b5c7400e5b6aaabc151627d729cee59f2b5573"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts all three cases.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0405"
+          ],
+          "recorded_at": "2026-11-30T23:13:10.900875479Z",
+          "seal": {
+            "by": "server",
+            "mac": "2797e0ffe536db3d6a18d1acdb05c1f36fff0a3e2f63f14385d05f1b5ee93c5a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:10.900875479Z",
+      "seal": {
+        "by": "server",
+        "mac": "bfabe94fb6c35524e19c27c775c4e78f4c1ff12b99e3a474f2f11e481be2c04a"
+      }
+    },
+    {
+      "id": "CLM-0303",
+      "statement": "The gateway admit_volumes returns 400 invalid_volumes when the effective persistence mode (per-create, else template, else inferred from claims) is snapshot and the template has volumes.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Coordinator requirement: gateway 400 when effective persistence mode is snapshot; PR body: gateway 400 `invalid_volumes`",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/sandboxes.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0406",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-api --lib volumes_admission (1 passed)",
+          "summary": "admit_volumes(Some(&v), None, None, None) is Err (inferred snapshot); with template mode Snapshot is Err; with Filesystem Ok; call site passes sandbox.spec.persistence_mode and template mode at sandboxes.rs:1139-1144 and the error maps to code invalid_volumes. Note the test asserts only is_err for the snapshot cases, and checks the code string only for the envd-path case.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/sandboxes.rs",
+              "lines": {
+                "start": 1703,
+                "end": 1708
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:20.054909645Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a1a4dcea5aea44936c9b212665c22a05ce7bfba12e54df2996091d5cf1f0ccb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test covers inferred, template-default and per-create resolution; the code maps to code invalid_volumes. The snapshot cases assert is_err only, not the code, but one error path shares the map_err.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0406"
+          ],
+          "recorded_at": "2026-11-30T23:13:10.938422844Z",
+          "seal": {
+            "by": "server",
+            "mac": "170d2068b350aba657ca898a3668f5d0b2031d7908c5ad68d1c4989d5c80c770"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:10.938422844Z",
+      "seal": {
+        "by": "server",
+        "mac": "7d27beba6ee29b35d7469b8f3a3a2e98d2e7d8c1f04b5b7559de10286ccda807"
+      }
+    },
+    {
+      "id": "CLM-0304",
+      "statement": "resolve_pod_inputs rejects volumes (including template-inherited ones) when the resolved persistence mode is snapshot, and an explicit empty Sandbox list opts out.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Coordinator requirement: controller resolve_pod_inputs, including inherited template volumes; PR body: which also catches an inherited template volume",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0407",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-controller resolve_pod_inputs_inherits (resolve_pod_inputs_inherits_and_validates_volumes, passed)",
+          "summary": "gVisor template (default snapshot) with volumes: resolve_pod_inputs errors \"volumes are not allowed\"; explicit empty Sandbox list succeeds; explicit Filesystem mode succeeds. Guardrail at reconcile.rs:2969-2979 uses resolved effective_persistence and effective.spec.volumes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 6209,
+                "end": 6226
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:20.075687675Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f25ca4395fee3e2deb7b036ad0529ba24c74572eb32dd805c59b5b4e9646178"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test covers inherited rejection, opt-out and filesystem allowance.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0407"
+          ],
+          "recorded_at": "2026-11-30T23:13:10.977847276Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ceb0bf0db5547f2f3e0d51c95a99a63301dd9ac606c04944981191b1fff1122"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:10.977847276Z",
+      "seal": {
+        "by": "server",
+        "mac": "589740f7abe900251e4f3d5229ea742e3c39244491b3ca2f154e9fffb50d1891"
+      }
+    },
+    {
+      "id": "CLM-0305",
+      "statement": "The snapshot-mode restriction on volumes is documented in the Sandbox and SandboxTemplate references.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Coordinator requirement: ... documented",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/custom-resources/sandbox.md",
+        "site/src/content/docs/reference/custom-resources/sandboxtemplate.md"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0408",
+          "kind": "inspection",
+          "locator": "sandbox.md:226-231; sandboxtemplate.md:44; run-sandboxes-on-kata-containers.md",
+          "summary": "Sandbox reference states volumes cannot combine with Snapshot persistence (effective mode, including default), gateway returns invalid_volumes, controller refuses the Pod; template reference row says \"Not allowed with Snapshot persistence\"; Kata how-to says it is rejected with Snapshot.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+              "lines": {
+                "start": 226,
+                "end": 231
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:20.095546842Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb3f41a4fa370b6d3821ce8d3cf71ad0545d579cd4e33ef58a9c83e793a227d5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Documented in both references and the Kata how-to.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0408"
+          ],
+          "recorded_at": "2026-11-30T23:13:11.061576676Z",
+          "seal": {
+            "by": "server",
+            "mac": "a00d3062389db269bdcede516a0f67bcb99cf381ceeef33e1c1c355a9a8f9a5d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:11.061576676Z",
+      "seal": {
+        "by": "server",
+        "mac": "3316436ba6f5a5135cadf032c094d1b8eca41d855fe3bfdadf031b16b1aa53b4"
+      }
+    },
+    {
+      "id": "CLM-0306",
+      "statement": "SandboxSpec has an optional `volumes` field, and resolve_pod_inputs fills it from the template only when the Sandbox's is absent (an explicit list, even empty, wins).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Design: SandboxSpec.volumes too; Sandbox value wins over template; PR body: an explicit Sandbox list, even empty, replaces it",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs",
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0409",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-controller resolve_pod_inputs_inherits (passed)",
+          "summary": "Sandbox with no volumes inherits the template's single /var/lib/docker volume; Sandbox with explicit [other] resolves to exactly [\"other\"]; explicit empty list opts out of an inherited volume. fill_volumes = sandbox.spec.volumes.is_none() && spec.volumes.is_some() (reconcile.rs:2818); field at sandbox.rs:239.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2816,
+                "end": 2819
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:20.115996631Z",
+          "seal": {
+            "by": "server",
+            "mac": "deca41cbdf6639cf47d7ef940fd01fadf9c4379f319f08854e2f096c2536332f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Field exists and the test shows inherit, replace and empty-list opt-out.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0409"
+          ],
+          "recorded_at": "2026-11-30T23:13:11.112211178Z",
+          "seal": {
+            "by": "server",
+            "mac": "c15de9164264d309bc1619a84b885bc4271221dc03cf3908bb199c5daf8cc40b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:11.112211178Z",
+      "seal": {
+        "by": "server",
+        "mac": "6bf68da1c666a2cef906d6d079aaa3b17319c73c7daf8e90636953745fd8e3f2"
+      }
+    },
+    {
+      "id": "CLM-0307",
+      "statement": "The committed CRDs in deploy/crds match crdgen output and include `volumes` on both the Sandbox and SandboxTemplate specs.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "Design: CRDs regenerated; PR body: crdgen re-run: no diff beyond the committed CRDs",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "deploy/crds/sandboxes.sandbawks.dev.yaml",
+        "deploy/crds/sandboxtemplates.sandbawks.dev.yaml"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0410",
+          "kind": "demonstration",
+          "locator": "cargo run -p sandbawks-types --bin crdgen -- <scratch dir>; diff -q <scratch>/*.yaml deploy/crds/*.yaml",
+          "summary": "Regenerated all five CRDs on head 332a31a and diffed each against deploy/crds: no differences (diff printed nothing). Both sandboxes and sandboxtemplates CRDs contain a `volumes` property.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "deploy/crds/sandboxtemplates.sandbawks.dev.yaml",
+              "lines": {
+                "start": 279,
+                "end": 316
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:37.758178726Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd3f33d60d9217b435871f9fc48a3a2ee7de4868e1d0427f09c07e59b35c3463"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Regeneration produced no diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0410"
+          ],
+          "recorded_at": "2026-11-30T23:13:11.150091874Z",
+          "seal": {
+            "by": "server",
+            "mac": "ccd366daf434a44b180d38cdd861cb57694813d23116dfc428d3a3070fd50933"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:11.150091874Z",
+      "seal": {
+        "by": "server",
+        "mac": "8de8329b46bcfb2919c9cd8ff85b3249b31d97d5a5ac046adb2e0fa47a0714f8"
+      }
+    },
+    {
+      "id": "CLM-0308",
+      "statement": "ENVD_BIN_DIR, ENVD_BIN_VOLUME, VCT_MOUNT_PATH_ANNOTATION, vct_mount_path and is_dns1123_label are defined in sandbawks-types and no longer defined in the controller.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: `ENVD_BIN_DIR`, ... moved here from the controller so the gateway and controller share them",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/runtime.rs",
+        "crates/sandbawks-controller/src/pod_adapter.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0411",
+          "kind": "analysis",
+          "locator": "git grep -nE \"(const|fn) (ENVD_BIN_DIR|ENVD_BIN_VOLUME|VCT_MOUNT_PATH_ANNOTATION|vct_mount_path|is_dns1123_label)\" crates",
+          "summary": "Definitions exist only in sandbawks-types (runtime.rs:55,58,62; sandbox.rs:1057,1071); the controller imports them (pod_adapter.rs import list). The only remaining controller hit is the test fn vct_mount_path_uses_annotation_then_falls_back.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/runtime.rs",
+              "lines": {
+                "start": 54,
+                "end": 62
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:37.783211435Z",
+          "seal": {
+            "by": "server",
+            "mac": "b61b3217af7a2c1096e803f59b7f490562fd612183cf0729fb05e0f5d2674624"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Whole-repo grep shows definitions only in types.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0411"
+          ],
+          "recorded_at": "2026-11-30T23:13:11.188301431Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5c80082c38f1cd690e152d19fe284850137a2cb579cdba24ef164e6e498c555"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:11.188301431Z",
+      "seal": {
+        "by": "server",
+        "mac": "2eb9256d5c1cfc4bac85516e040f8f6cabc463fef8771815c15773a7e42a256a"
+      }
+    },
+    {
+      "id": "CLM-0309",
+      "statement": "The pod memory limit is not padded for a memory-backed volume (limits.memory is the bare request, plus only the gVisor relocate budget).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: The pod memory limit is not padded for a memory-backed volume",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/pod_adapter.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0412",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-controller/src/pod_adapter.rs:1635-1662 and 1932-1934",
+          "summary": "limits/requests memory is the bare sandbox.spec.resources.memory (or plus the gVisor relocate budget only); nothing reads spec.volumes when computing resources, and a code comment at 1932 states the limit is not padded.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 1643,
+                "end": 1658
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:37.807694043Z",
+          "seal": {
+            "by": "server",
+            "mac": "56965aa9c9a5b527451f59cbb9b3629d3fa7af72eed02e79c02debb24ef572d8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Resource computation ignores volumes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0412"
+          ],
+          "recorded_at": "2026-11-30T23:13:11.234396837Z",
+          "seal": {
+            "by": "server",
+            "mac": "0251a4750a3cae209f6cee2883737abe441f9eec1e99b14be4123a5b7f369f06"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:11.234396837Z",
+      "seal": {
+        "by": "server",
+        "mac": "f4f53ece7fe548dee16c9d3d98d06e21dd333b7ccc6fbc25c77ea1ba94e214db"
+      }
+    },
+    {
+      "id": "CLM-0310",
+      "statement": "A volume does not change the inferred persistence mode: resolve_effective_persistence_mode infers filesystem only from volumeClaimTemplates.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: A volume does not change the inferred persistence mode (only claims do)",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs",
+        "crates/sandbawks-api/src/routes/sandboxes.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0413",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-types/src/sandbox.rs:844-856; crates/sandbawks-api/src/routes/sandboxes.rs:1022-1042",
+          "summary": "resolve_effective_persistence_mode takes only has_volume_claims for inference; admit_volumes passes !claims.is_empty(), not volumes. Unset mode with volumes and no claims resolves to Snapshot (and is then rejected), covered by the admit_volumes test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 844,
+                "end": 856
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:37.829914680Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d7ce307be5ac71d56dfe336011441c4b33d0b3150c8ec67ba30ae9d83e188a6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Inference uses only claims.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0413"
+          ],
+          "recorded_at": "2026-11-30T23:13:11.278687456Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3249d7b517b95132a66c6e285e9a47c60300bcf4f4465b783a6e2b0ece32c92"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:11.278687456Z",
+      "seal": {
+        "by": "server",
+        "mac": "5b1370f7fff1b6a98304ba7cb03892e44174c1103eefb6e9ed292025c7c63d9f"
+      }
+    },
+    {
+      "id": "CLM-0311",
+      "statement": "The node's pause-time mount-set gate (#237) exempts only read-only mounts, so a writable emptyDir would fail every pause.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: The node's pause-time mount-set gate (#237) exempts only read-only mounts",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "changelog/2026-05-31T224058Z-issue-237-mount-set-overlay-assertion.md"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded: the PR body and code comment no longer say the gate \"exempts only read-only mounts\" (reworded in e5994e5 after this claim was refuted); replaced by a claim stating the reworded rule.",
+        "retired_at": "2026-11-30T23:15:03.720060738Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0414",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-node/src/gvisor.rs:1040-1055 (mounts_lost_on_restore), 951 (pseudo-fs exempt); changelog/2026-05-31T224058Z-issue-237-mount-set-overlay-assertion.md:67-68",
+          "summary": "The gate rejects writable mounts that are neither captured (overlay, tmpfs, pseudo-fs) nor runtime-managed furniture. It exempts more than read-only mounts: writable tmpfs, pseudo-filesystems and runtime furniture pass too. The gate does fail a gofer-backed writable bind such as a kubelet emptyDir, so the conclusion holds, but \"exempts only read-only mounts\" is inexact.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-node/src/gvisor.rs",
+              "lines": {
+                "start": 1040,
+                "end": 1050
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:37.854441387Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2288b8eb51e360793a1c886632e25be9c34f9125c33eeec8672c3dd66737d7f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The gate also passes writable tmpfs, pseudo-filesystems and runtime furniture, so \"exempts only read-only mounts\" is literally false, although a writable gofer-backed emptyDir bind does fail it and the PR's restriction is sound. Fix: reword the PR body to \"the node's pause-time mount-set gate (#237) fails any writable mount that is not overlay/tmpfs-backed (a kubelet emptyDir is a gofer-backed bind)\", in the PR description's Snapshot-mode restriction section.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0414"
+          ],
+          "recorded_at": "2026-11-30T23:13:11.367154153Z",
+          "seal": {
+            "by": "server",
+            "mac": "4aa81540eb73eb0b8278f732f49d41377e545d961635f6363945af26aca58f0e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:15:03.720060738Z",
+      "seal": {
+        "by": "server",
+        "mac": "4eca92d83624d5d60d67df5404a175da126cdff19185c92c899cfd2e5a735fd1"
+      }
+    },
+    {
+      "id": "CLM-0312",
+      "statement": "A medium: Memory emptyDir for envd's run dir was rejected (epic #466) because it tripped the same pause mount-set gate.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: a `medium: Memory` emptyDir was rejected for envd's run dir for the same reason (epic #466)",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "changelog/20260618T010231Z-issue-469-envd-captured-manifest-flag.md"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0415",
+          "kind": "inspection",
+          "locator": "changelog/20260618T010231Z-issue-469-envd-captured-manifest-flag.md:21-29,51-52",
+          "summary": "Changelog (epic #466) says a kubelet medium: Memory emptyDir (sandbawks-envd-run) is a gofer-backed bind that trips the #237 gate and fails every pause, and records dropping that volume.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20260618T010231Z-issue-469-envd-captured-manifest-flag.md",
+              "lines": {
+                "start": 21,
+                "end": 29
+              },
+              "commit": "332a31a1433c0d3cd798d0492710f4a0532646bf"
+            }
+          },
+          "recorded_at": "2026-11-30T23:12:37.878036990Z",
+          "seal": {
+            "by": "server",
+            "mac": "03703e5f3f5c5f067ac1d58fb1143697261e6781ff7d772f254bc47be5bec834"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog states exactly this and that the volume was dropped.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0415"
+          ],
+          "recorded_at": "2026-11-30T23:13:11.401499707Z",
+          "seal": {
+            "by": "server",
+            "mac": "d468b9fe01e5bc301567a11182cb7ccb1b80bbfab430f5e43b4afd5410e9f5ab"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:13:11.401499707Z",
+      "seal": {
+        "by": "server",
+        "mac": "c06a98bafe2145cd132ece1b097cc4ad5f34fedd678e510453d68a843a82e202"
+      }
+    },
+    {
+      "id": "CLM-0313",
+      "statement": "`just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) passes on the head commit with 1216 passed and 0 failed.",
+      "kind": "non_functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: `flock -o /tmp/sandbawks-epic65-gate.lock just check` ... passed after merging the milestone: 1216 passed, 0 failed",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0416",
+          "kind": "analysis",
+          "locator": "not rerun: full workspace gate excluded by instruction",
+          "summary": "I did not run `just check`; I re-ran only the targeted volumes tests (all passed). The 1216 count cannot be confirmed by me.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T23:12:37.897299274Z",
+          "seal": {
+            "by": "server",
+            "mac": "a80c80ab8a5f583e88f8b1778ec8ec3349b9adf6d33ff7d00a7648c0d0932561"
+          }
+        },
+        {
+          "id": "EVD-0423",
+          "kind": "log",
+          "locator": "target/i62-logs/check4.log (author's run of `just check` on e5994e5); awk over `^test result` lines",
+          "summary": "I summed the test result lines myself: 1216 passed, 0 failed; 1216 \"test ... ok\" lines and 0 FAILED; no \"error\" lines (only cargo unused-dependency warnings); log starts with fmt --check then clippy -D warnings, and recompiles sandbawks-types, with mtime 18:14 matching the e5994e5 commit. I did not run the gate myself, and the exit code is not in the log, so it rests on the log contents.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:15:12.438155581Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3b9a543abaad28856a13269e28e529d3a727661b94c32743d45155fe036cfcd"
+          }
+        },
+        {
+          "id": "EVD-0428",
+          "kind": "log",
+          "locator": "target/i62-logs/check5.log (author's `just check` on 21bcbf0); awk over `^test result` lines",
+          "summary": "I summed the test result lines: 1216 passed, 0 failed; 1216 \"test ... ok\" lines, 0 FAILED, no error lines. The log starts with fmt --check and clippy -D warnings, and recompiles sandbawks-types, mtime 18:33 matching the 21bcbf0 commit (18:33:19). I did not run the full gate; exit code is not in the log.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:33:53.747938220Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff22317649c51db013f350d432938d6ba312c9f42b718c634db00fa36a47913b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The full workspace gate was out of scope for this audit, so the count is unconfirmed; targeted tests pass. Fix: the author reruns `flock -o /tmp/sandbawks-epic65-gate.lock just check` on head 332a31a and records the passed/failed totals it prints.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0416"
+          ],
+          "recorded_at": "2026-11-30T23:13:11.432744189Z",
+          "seal": {
+            "by": "server",
+            "mac": "b48d06aa0b18df5bef145974c59a39a77f7fb5574ff9dbac50b57ae06aa203ee"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The log I summed shows 1216 passed, 0 failed with fmt and clippy preceding; it was produced on the head commit per timing and recompiled types. Not a run of mine.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0423"
+          ],
+          "recorded_at": "2026-11-30T23:15:19.929996297Z",
+          "seal": {
+            "by": "server",
+            "mac": "2237ad060cdbf375965b3b286f82386d450db3d1e3d5467979c2e5186fe1ad64"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The check5 log I summed shows 1216 passed, 0 failed on the current head; fmt and clippy precede it. Not a run of mine.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0428"
+          ],
+          "recorded_at": "2026-11-30T23:34:01.428804722Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c95c06cf019f356371eacf8b6687ca24a33efc95f9551be9da9acc8084d6ae0"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:11:22.912088571Z",
+      "updated_at": "2026-11-30T23:34:01.428804722Z",
+      "seal": {
+        "by": "server",
+        "mac": "13ad2f175499701e0f40c1fda737959d8ebe12eae1c6aa051bac99a291e82b15"
+      }
+    },
+    {
+      "id": "CLM-0314",
+      "statement": "The node's pause-time mount-set gate (#237) fails any writable mount that is not overlay or tmpfs backed, and a kubelet emptyDir is a gofer-backed bind, so a writable emptyDir would fail every pause.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body Snapshot-mode restriction (reworded): \"The node's pause-time mount-set gate (#237) fails any writable mount that is not overlay or tmpfs backed, and a kubelet `emptyDir` is a gofer-backed bind, so it would fail every pause\"",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs",
+        "crates/sandbawks-node/src/gvisor.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0421",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-node/src/gvisor.rs:1040-1050 (mounts_lost_on_restore); changelog/20260618T010231Z-issue-469-envd-captured-manifest-flag.md:21-29",
+          "summary": "mounts_lost_on_restore selects writable mounts whose state does not survive restore (not overlay/tmpfs/pseudo-fs/runtime furniture), and assert_writable_mounts_overlay_backed fails the pause on any. The #466 changelog records a kubelet medium: Memory emptyDir presenting as a gofer-backed bind that tripped it. Caveat: pseudo-filesystems and runtime furniture also pass, so \"overlay or tmpfs backed\" is a simplification, but it is correct for emptyDir.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-node/src/gvisor.rs",
+              "lines": {
+                "start": 1040,
+                "end": 1050
+              },
+              "commit": "e5994e534cafee25db40f7ccfb6ae33d7a8f8f99"
+            }
+          },
+          "recorded_at": "2026-11-30T23:15:12.384153699Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe694aad47f22ccc4cb39188a8da6bb3e9f54e75d80abb2149cdbb3ad2f730b8"
+          }
+        },
+        {
+          "id": "EVD-0422",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-types/src/sandbox.rs:1099-1115; pr-62-body.md line 19; changelog/20261130T223500Z-issue-62-emptydir-volumes.md",
+          "summary": "The doc comment now reads \"fails any writable mount that is not overlay or tmpfs backed, and a kubelet emptyDir is a gofer-backed bind\"; the error string says \"mount-set check fails on a writable emptyDir\"; the PR body paragraph uses the same wording. The old \"exempts only read-only\" text is gone (git grep finds none).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 1099,
+                "end": 1115
+              },
+              "commit": "e5994e534cafee25db40f7ccfb6ae33d7a8f8f99"
+            }
+          },
+          "recorded_at": "2026-11-30T23:15:12.419535165Z",
+          "seal": {
+            "by": "server",
+            "mac": "f38f409d90e97adfd289f3cbfe452bd20c78d16868bf49bc926d5852ec058197"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The gate code fails writable non-captured mounts and the changelog shows an emptyDir is a gofer-backed bind that trips it; the wording is a mild simplification (pseudo-fs and furniture also pass) but is correct for emptyDir.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0421",
+            "EVD-0422"
+          ],
+          "recorded_at": "2026-11-30T23:15:19.909454904Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2210efb8d23f2767cd006404fe0d39caa3ed67dbaa42d2fb11381da3ee1448c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:15:03.745026087Z",
+      "updated_at": "2026-11-30T23:15:19.909454904Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa1e662c863d8e3db04422ae8c1505c9a245d3514bdeaddc2b3d776f5ac433c1"
+      }
+    },
+    {
+      "id": "CLM-0315",
+      "statement": "validate_volumes rejects an emptyDir sizeLimit that is not Kubernetes quantity syntax (e.g. 4Bananas, empty, Gi, -4Gi, 1e, 4gi) and accepts valid ones (e.g. 4Gi, 1e9, 12E-3, .5, 3E, 250m).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: Rejected: ... a malformed `sizeLimit`; review finding: `4Bananas` passed and `1e9` was rejected",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0425",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-types/src/sandbox.rs:1127-1160 (is_k8s_quantity), 1254-1261 (use in validate_volumes)",
+          "summary": "is_k8s_quantity accepts digits with optional fraction followed by no suffix, Ki..Ei, n/u/m/k/M..E, or an e/E decimal exponent with optional sign; it requires at least one digit and rejects negatives and unknown suffixes. validate_volumes returns \"sizeLimit ... is not a Kubernetes quantity\" when it is false, replacing the shape-only ResourceQuantity parse.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 1127,
+                "end": 1160
+              },
+              "commit": "21bcbf06e5171bebfae0fb8684b2f0acdc08c861"
+            }
+          },
+          "recorded_at": "2026-11-30T23:33:53.653843948Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b2157993eceb3d919770341980437a1fd91d2b361ad0b9a7c08d3d8091dba3f"
+          }
+        },
+        {
+          "id": "EVD-0426",
+          "kind": "test",
+          "locator": "flock -o /tmp/sandbawks-epic65-gate.lock cargo test --jobs 4 -p sandbawks-types volumes (3 passed, 0 failed) on 21bcbf0",
+          "summary": "volumes_reject_bad_names_and_paths asserts 11 valid sizeLimits accepted (4Gi, 512Mi, 1e9, 12E-3, 1.5G, 100, .5, 1., +4Gi, 3E, 250m) and 11 invalid ones rejected (4Bananas, empty, Gi, -4Gi, 1e, 1e+, 4gi, 1.2.3, \"4 Gi\", 1ee9, 0x10). I re-ran it and it passed. It builds the quantities through serde so 4Bananas is representable.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 2005,
+                "end": 2020
+              },
+              "commit": "21bcbf06e5171bebfae0fb8684b2f0acdc08c861"
+            }
+          },
+          "recorded_at": "2026-11-30T23:33:53.692270870Z",
+          "seal": {
+            "by": "server",
+            "mac": "771d8a277a251ab895f77f96433e05c8b9455b017621faba2a1a6815f8d5597b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code implements Kubernetes quantity syntax and a test I re-ran asserts 11 valid and 11 invalid values including the reviewer's 4Bananas and 1e9.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0425",
+            "EVD-0426"
+          ],
+          "recorded_at": "2026-11-30T23:34:01.327094226Z",
+          "seal": {
+            "by": "server",
+            "mac": "6fe8d262836a7e7dd5816ba206e716e657c33292ee804d5fd48336e13f17fc7e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:33:43.340580009Z",
+      "updated_at": "2026-11-30T23:34:01.327094226Z",
+      "seal": {
+        "by": "server",
+        "mac": "06ce5f4a4a89050f6e77cb1e35d3d1590e3ddacd1753452903badc24dbbb8a59"
       }
     }
   ]

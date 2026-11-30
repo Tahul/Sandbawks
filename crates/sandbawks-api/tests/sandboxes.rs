@@ -551,6 +551,7 @@ fn paused_sandbox(name: &str, created_ago: chrono::Duration, timeout_seconds: u3
             node_selector: None,
             security_context: None,
             container_security_context: None,
+            volumes: None,
             persistence_mode: None,
             volume_claim_templates: None,
             restore_from: None,
