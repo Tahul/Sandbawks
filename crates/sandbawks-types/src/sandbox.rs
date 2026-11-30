@@ -1098,8 +1098,9 @@ fn mount_components(path: &str) -> Option<Vec<&str>> {
 
 impl PersistenceMode {
     /// Reject extra `emptyDir` volumes in `snapshot` mode (issue #62). The
-    /// node's pause-time mount-set gate (#237) exempts only read-only mounts, so
-    /// a writable `emptyDir` fails every `runsc checkpoint`. `filesystem` mode
+    /// node's pause-time mount-set gate (#237) fails any writable mount that is not
+    /// overlay or tmpfs backed, and a kubelet `emptyDir` is a gofer-backed bind, so
+    /// it fails every `runsc checkpoint`. `filesystem` mode
     /// deletes the Pod on pause and is fine.
     ///
     /// # Errors
@@ -1109,7 +1110,7 @@ impl PersistenceMode {
         if has_volumes && self == PersistenceMode::Snapshot {
             return Err(InvalidVolumes(
                 "volumes are not allowed with persistenceMode 'snapshot': the node's pause-time \
-                 mount-set check rejects writable mounts, so every pause would fail. Set \
+                 mount-set check fails on a writable emptyDir, so every pause would fail. Set \
                  persistenceMode 'filesystem' (or declare volumeClaimTemplates, which implies it)."
                     .into(),
             ));
