@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 263,
+  "next_claim_seq": 280,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "c1b7e280e72e03b4ec7ac77c6b07887e6c3c49960c099bdedbdef4560f4d0124"
+    "mac": "964939734c6fd02cffe422d71e4f947688ab54961410666116f36dd918351be1"
   },
-  "next_evidence_seq": 341,
+  "next_evidence_seq": 366,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "11b214a880a5f6850f1c395df2e014af2101a251d9f7fd3ae4b8b16d94e3ffab"
+    "mac": "9ed116b41263fbcd38d15f3b738d2a827a70c1bf1e635eeb78850c5f7982ce38"
   },
   "claims": [
     {
@@ -15899,6 +15899,28 @@
             "by": "server",
             "mac": "b17fde3adcad8e279c4a196939b5b56bad71fd755a1abcc0e2d048a6cbd6d996"
           }
+        },
+        {
+          "id": "EVD-0364",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/reference/e2b-api.md:108-138 at head db460ba",
+          "summary": "This PR only replaced the caution block with forwarding paragraphs; the 'Running as a user' table and prose are unchanged and still cover root/non-root, the default-user env var and the errors.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/e2b-api.md",
+              "lines": {
+                "start": 108,
+                "end": 138
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:32.190903380Z",
+          "seal": {
+            "by": "server",
+            "mac": "37f30579653cfe4e86ed6bd5d7210c52bcc36a3a0cc62ffc555bf8a2ccaf5ae3"
+          }
         }
       ],
       "verdicts": [
@@ -15914,13 +15936,26 @@
             "by": "server",
             "mac": "d8673d7240a6d1b4cbb60796720b4877f179ac8b8551e82308364c9552c51895"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: only the caution block changed; section content holds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0364"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.299970274Z",
+          "seal": {
+            "by": "server",
+            "mac": "577a61e725d8856b8fe9be0f7e819332b9ad3b40cb896fce9433511d5651f4cb"
+          }
         }
       ],
       "created_at": "2026-11-30T21:42:38.962744205Z",
-      "updated_at": "2026-11-30T21:44:15.232565013Z",
+      "updated_at": "2026-11-30T22:29:02.299970274Z",
       "seal": {
         "by": "server",
-        "mac": "7a378c048298e5c4a2363e20a4e741fafcab98125d1ef4daf3413998c1260288"
+        "mac": "0a6d3887aee852ca6c6333b23ae9c363ce861ff9c2068a99590068e2fcb66042"
       }
     },
     {
@@ -16251,7 +16286,9 @@
         "pr-body"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by #67: the gateway now forwards the Authorization username and the /files username to envd (see CLM-0264 and CLM-0265).",
+        "retired_at": "2026-11-30T22:29:09.201252671Z"
       },
       "evidence": [
         {
@@ -16276,6 +16313,28 @@
             "by": "server",
             "mac": "a0915f2764cabdbdea85a6f9dc9d942c5e1543c1933ed30cc9acceb015e792c3"
           }
+        },
+        {
+          "id": "EVD-0363",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-api/src/routes/envd_proxy.rs:169-193 and envd_client.rs:65-92 at head db460ba",
+          "summary": "The gateway now reads the Authorization header and the /files username and forwards them as authorization metadata. The old zero-hit search (EVD-0326) no longer holds. The claim described the pre-#67 state.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/envd_proxy.rs",
+              "lines": {
+                "start": 169,
+                "end": 193
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:32.173042704Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b2720d4045d8d1d9815e46573dcdf39884b210f947f24298ceafffbaeb2946a"
+          }
         }
       ],
       "verdicts": [
@@ -16291,13 +16350,26 @@
             "by": "server",
             "mac": "971d828a6ff84bad201b9c9aae45f87b8594d0aec11f12f21ab52ed7864a236e"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Described the gateway before #67; at head it forwards both. Intended effect of this change. Fix: retire CLM-0250 as superseded by #67 and rely on the new forwarding claims.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0363"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.283018156Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3cfa92b7728ca43af1632b407fcf1e1b60e24a6992ede025b317196b914943d"
+          }
         }
       ],
       "created_at": "2026-11-30T21:42:38.962744205Z",
-      "updated_at": "2026-11-30T21:44:15.324984592Z",
+      "updated_at": "2026-11-30T22:29:09.201252671Z",
       "seal": {
         "by": "server",
-        "mac": "10a68a94b16173cabfae1b0d2c36dca19b92331e4c489d93b02906790ef57eb4"
+        "mac": "4bfd1941ab821d440f0b5f42daad4079cf0eb6c87a35f02a6cd7a10ea28d815d"
       }
     },
     {
@@ -17071,6 +17143,1260 @@
       "seal": {
         "by": "server",
         "mac": "90e5a26f8571e69464065c83c02b4a9a8574f1b900c2c585472875d903d6e98a"
+      }
+    },
+    {
+      "id": "CLM-0263",
+      "statement": "Issue #67 is delivered: the gateway forwards the E2B SDK's requested user to envd, keeps authentication on X-Access-Token, and has tests, docs and a changelog note.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/Sandbawks/issues/67 'Gateway: forward the E2B SDK's requested user to envd'",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/envd_proxy.rs",
+        "crates/sandbawks-api/src/envd_client.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0365",
+          "kind": "analysis",
+          "locator": "children of CLM-0263",
+          "summary": "All 16 active children are supported: forwarding on all 12 Connect-RPC handlers and /files, the Basic form, auth staying on X-Access-Token, no password forwarded, the three with/without tests, docs, changelog and the PR-body statements. Together they cover issue requirements 1 to 3 and the brief's docs and changelog items.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T22:29:02.317154984Z",
+          "seal": {
+            "by": "server",
+            "mac": "b265fd4c23091eab89b5c516442e84c3c8fa105e31ca29112033d51c8a409c64"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every child, including the security and test claims, is supported on the head commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0365"
+          ],
+          "recorded_at": "2026-11-30T22:29:09.178798646Z",
+          "seal": {
+            "by": "server",
+            "mac": "40805201e6f54fb1ecb8fe90dc880cbb0561f6f8e506e21ab8f90418feb45fa8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:09.178798646Z",
+      "seal": {
+        "by": "server",
+        "mac": "42309aa45389eadbe76bc4539a508966fe6f9eaf51285326367eed4242ae7f62"
+      }
+    },
+    {
+      "id": "CLM-0264",
+      "statement": "Every proxied Connect-RPC handler in envd_proxy.rs (5 filesystem unary, 5 process unary, process Start and Connect) takes the user from the incoming Basic Authorization header and passes it to the envd client.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #67 req (1); PR body: 'every proxied Connect-RPC handler reads the user from the incoming Basic `Authorization` header'",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/envd_proxy.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0341",
+          "kind": "inspection",
+          "locator": "git grep -n 'requested_user(&headers, None)' crates/sandbawks-api/src/routes/envd_proxy.rs (12 handler sites: 1173,1197,1221,1248,1265,1507,1549,1573,1592,1611,1874,1918)",
+          "summary": "12 handler call sites: fs MakeDir/Stat/Move/Remove/ListDir, proc List/SendSignal/SendInput/Update/CloseStdin, Start, Connect. Each passes user.as_deref() to filesystem_as / process_as / process_streaming_as. The route table (2745-2786) holds exactly these 12 Connect-RPC routes plus /health.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "requested_user\\(&headers, None\\)",
+              "scope": [
+                "crates/sandbawks-api/src/routes/envd_proxy.rs"
+              ],
+              "hits": 12,
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.518336675Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab8f083457dcc424ee91e1dacb93b6e63f602864f8493e7cf3bd36be5e55743c"
+          }
+        },
+        {
+          "id": "EVD-0342",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user process_start_forwards_the_basic_user unary_filesystem_rpc_forwards_the_basic_user (ok)",
+          "summary": "Process/Start and Filesystem/MakeDir go through the router and envd's recorder sees 'Basic cm9vdDo=' for a Basic root request. The other 10 handlers have no own test (same helper).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/tests/envd_proxy_user.rs",
+              "lines": {
+                "start": 173,
+                "end": 194
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.538050346Z",
+          "seal": {
+            "by": "server",
+            "mac": "282d62ac109661192e409c1a7e412a82d56f9a302d15fcb6e2d63eedb8d7fd00"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All 12 handlers call requested_user and the *_as constructors; Start and MakeDir are tested end to end. The other ten rely on the shared helper only (stated in the PR body).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0341",
+            "EVD-0342"
+          ],
+          "recorded_at": "2026-11-30T22:29:01.886270774Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c1d65206f02f9e0dab6dce6fecc4b4545e714b349a7abeb63c887eca6a31a0a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:01.886270774Z",
+      "seal": {
+        "by": "server",
+        "mac": "b46c7060191eb5b5886d25b672e023a1b3af3f91d70433fdb74ec76b42449a9c"
+      }
+    },
+    {
+      "id": "CLM-0265",
+      "statement": "GET and POST /files forward the `username` query parameter to envd, falling back to the Basic Authorization header when the parameter is absent.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #67 req (1); PR body: '`GET`/`POST /files` read the `username` query parameter first, then fall back to the header.'",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/envd_proxy.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0343",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-api/src/routes/envd_proxy.rs:181-193, 2558, 2634",
+          "summary": "files_get and files_post call requested_user(&headers, q.username.as_deref()) then filesystem_as; the helper takes a non-empty query value, else the Basic header username.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/envd_proxy.rs",
+              "lines": {
+                "start": 181,
+                "end": 193
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.560860467Z",
+          "seal": {
+            "by": "server",
+            "mac": "d251f8738a4c48808b518577bb180e688d3ccc098f480134d3b3ae3be95b73c3"
+          }
+        },
+        {
+          "id": "EVD-0344",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user file_write_forwards_the_username_query_parameter files_query_username_beats_the_header (ok)",
+          "summary": "POST /files with &username=root gives envd 'Basic cm9vdDo=', without gives None; GET with query alice (header bob) gives alice, no query with header bob gives bob, neither gives None.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/tests/envd_proxy_user.rs",
+              "lines": {
+                "start": 287,
+                "end": 341
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.579886816Z",
+          "seal": {
+            "by": "server",
+            "mac": "33840236d378e03d1bb5fee2898227721eb5069b2aaf3938b7e3f64ac05433c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both /files handlers use query-then-header; tests assert envd receives root/None for POST and alice/bob/None for GET.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0343",
+            "EVD-0344"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.033459657Z",
+          "seal": {
+            "by": "server",
+            "mac": "1df489d43784b57af1ce59442a8faec9462323f41e5b4c3ff658a33437ba4178"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:02.033459657Z",
+      "seal": {
+        "by": "server",
+        "mac": "427559645c8aaaef8dcd9025441261785304112edefcbda7a98cd7b2e75d7f5c"
+      }
+    },
+    {
+      "id": "CLM-0266",
+      "statement": "The forwarded user reaches envd as `authorization` gRPC metadata of the form `Basic base64(\"<user>:\")`, which envd's `basic_auth_username` parses back to the name.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #67 req (1); PR body: '`authorization: Basic base64(\"<user>:\")` gRPC metadata'",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/envd_client.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0345",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --lib envd_client::tests::basic_authorization_round_trips_through_envds_parser (ok)",
+          "summary": "basic_authorization(\"root\") equals 'Basic cm9vdDo=' and envd::user::basic_auth_username parses it back to Some(\"root\"); empty name gives None. The integration tests assert the same literal at envd's interceptor.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/envd_client.rs",
+              "lines": {
+                "start": 489,
+                "end": 501
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.597922642Z",
+          "seal": {
+            "by": "server",
+            "mac": "01aecc4e451cabfb31998628bbe94da163f56907f2525fae3cbc23efc39cd5c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Round trip through envd's own parser, plus the same literal asserted at envd's interceptor.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0345"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.051315949Z",
+          "seal": {
+            "by": "server",
+            "mac": "98013d4d544ebdebdf4080297c15c10deb2a92d0588a60d5d2fd2fd8058ef8b5"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:02.051315949Z",
+      "seal": {
+        "by": "server",
+        "mac": "5cfb856650c8c8755e23c51b9d2266cf38b518d4dcc16abb17dc6f5bc0aeba35"
+      }
+    },
+    {
+      "id": "CLM-0267",
+      "statement": "Authentication stays on X-Access-Token (or a /files signature): a request with a Basic or Bearer Authorization header but no X-Access-Token is rejected with 401 and never reaches envd, and no gateway auth code reads Authorization.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #67 req (2); PR body: 'Nothing in the gateway's auth path reads `Authorization`'",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/envd_proxy.rs",
+        "crates/sandbawks-api/src/envd_auth.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0346",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user the_basic_header_is_not_a_credential (ok)",
+          "summary": "Start with Basic root and no X-Access-Token returns 401; MakeDir with Basic root:token or Bearer token and no X-Access-Token returns 401; envd's recorder stays empty.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/tests/envd_proxy_user.rs",
+              "lines": {
+                "start": 225,
+                "end": 260
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.615660767Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c2bef61c563be15ddfbe461f9da5363b60e256c318cddd3bd1992a0d16d9df8"
+          }
+        },
+        {
+          "id": "EVD-0347",
+          "kind": "analysis",
+          "locator": "git grep -niE authorization -- auth.rs envd_auth.rs middleware.rs in crates/sandbawks-api/src",
+          "summary": "Zero hits in the gateway's auth modules; the only Authorization reader is requested_user (envd_proxy.rs:181-193), whose result feeds only the *_as client constructors, not authorize/resolve_sandbox.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "authorization",
+              "case_insensitive": true,
+              "scope": [
+                "crates/sandbawks-api/src/auth.rs",
+                "crates/sandbawks-api/src/envd_auth.rs",
+                "crates/sandbawks-api/src/middleware.rs"
+              ],
+              "hits": 0,
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.636296542Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d0bbd8cd31d9f681ac1eb88f3dfba1034981aeb7ba53b1caeccd371c374fd69"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "401 with nothing reaching envd for Basic and Bearer without the token; no auth module touches Authorization.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0346",
+            "EVD-0347"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.068395888Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c43760b69ea9abbbdf360d679143382b156a630dd3d4680a4e54157383ac954"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:02.068395888Z",
+      "seal": {
+        "by": "server",
+        "mac": "afbca5def81590c28d4829c8ebf63f8e50003414abf765472e039c46a03cb51c"
+      }
+    },
+    {
+      "id": "CLM-0268",
+      "statement": "The password half of the incoming Basic header is never forwarded to envd; only the name is sent, with an empty password.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #67 req (2); PR body: 'the password is never forwarded'",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/envd_proxy.rs",
+        "crates/sandbawks-api/src/envd_client.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0348",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user the_basic_password_is_not_forwarded (ok)",
+          "summary": "An incoming 'Basic base64(root:hunter2)' reaches envd as exactly 'Basic cm9vdDo=' (empty password).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/tests/envd_proxy_user.rs",
+              "lines": {
+                "start": 195,
+                "end": 224
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.658778002Z",
+          "seal": {
+            "by": "server",
+            "mac": "660844c8f2b721b8f2ddb4ea214c467fc8b903db93e86c88b5e664b32ba13222"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "A header with password hunter2 reaches envd as the empty-password form.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0348"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.085577647Z",
+          "seal": {
+            "by": "server",
+            "mac": "34f635b76ed812cbf336bf60550bcfdbaa0b1724edb6b5d251824ea04f0f9dab"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:02.085577647Z",
+      "seal": {
+        "by": "server",
+        "mac": "a4d9432ad7c364d2909f3776552252dc9086fd004a11af4c6d8a97b5f7959f42"
+      }
+    },
+    {
+      "id": "CLM-0269",
+      "statement": "A test starts a process through the proxy with and without a Basic user and asserts the authorization metadata envd received in each case.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #67 req (3): a proxied process start ... each with and without a user, asserting what envd receives",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/tests/envd_proxy_user.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0349",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user process_start_ (2 passed)",
+          "summary": "process_start_forwards_the_basic_user: envd saw [Some(\"Basic cm9vdDo=\")]; process_start_without_a_user_forwards_none: envd saw [None].",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/tests/envd_proxy_user.rs",
+              "lines": {
+                "start": 173,
+                "end": 194
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.677948071Z",
+          "seal": {
+            "by": "server",
+            "mac": "74e2fe73dd9ca11c56a6b94a1367fd1eb3ce36be31c259a10203096821a83af7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Two tests with exact-vector assertions at envd for both cases.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0349"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.102641767Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c8cc2a5dd24c0175d51bb32a3badbf638923ac76a844ce8d5ddc27131653c04"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:02.102641767Z",
+      "seal": {
+        "by": "server",
+        "mac": "a0bb583ed2c59684cf4e1350137552303ca9084c76e03a20af18557142f0200f"
+      }
+    },
+    {
+      "id": "CLM-0270",
+      "statement": "A test writes a file through POST /files with and without a username and asserts the authorization metadata envd received in each case.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #67 req (3): a proxied file write ... each with and without a user",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/tests/envd_proxy_user.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0350",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user file_write_forwards_the_username_query_parameter (ok)",
+          "summary": "POST /files with '&username=root' then without; envd's recorder equals [Some(\"Basic cm9vdDo=\"), None].",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/tests/envd_proxy_user.rs",
+              "lines": {
+                "start": 287,
+                "end": 312
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.695597576Z",
+          "seal": {
+            "by": "server",
+            "mac": "87288e2df972e938dbed101786c28e4d0f11577a8916dcbb50d4ea840b594484"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Asserts [root form, None] for POST /files with and without username.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0350"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.119839936Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a0154f23ec120487eb4423473497ad12a36ccced45da56b1dc3fb70a23f7610"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:02.119839936Z",
+      "seal": {
+        "by": "server",
+        "mac": "17b3006c5c00ba455e5c84f211ebe3ba07f735800c3651800803c73189584af7"
+      }
+    },
+    {
+      "id": "CLM-0271",
+      "statement": "A test requests a signed /files URL with and without a signed username and asserts the authorization metadata envd received in each case.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #67 req (3): and a signed /files URL, each with and without a user",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/tests/envd_proxy_user.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0351",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user signed_file_url_forwards_the_signed_username (ok)",
+          "summary": "GET /files with a v1 signature over username root, then one over an empty username, no X-Access-Token; envd's recorder equals [Some(\"Basic cm9vdDo=\"), None]. The signature is computed in the test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/tests/envd_proxy_user.rs",
+              "lines": {
+                "start": 343,
+                "end": 384
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.714452315Z",
+          "seal": {
+            "by": "server",
+            "mac": "d0964e93c63ba2e572e9ab0a1927eb4b966f622c45531c34f205fd705ca3f350"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Signed URL with and without a signed username, asserted at envd.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0351"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.136965825Z",
+          "seal": {
+            "by": "server",
+            "mac": "93257e56ce7e3fcda21dc45d4fd9c88f016e70f0c176ebf594bbdaa87a9319a9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:02.136965825Z",
+      "seal": {
+        "by": "server",
+        "mac": "9e0618f96cf48927bff3a024289c65a2700f45960b9a557ad66011bed240032a"
+      }
+    },
+    {
+      "id": "CLM-0272",
+      "statement": "The caution block in site/src/content/docs/reference/e2b-api.md saying the gateway doesn't forward the user is removed and replaced by text describing the forwarding.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Brief: remove/update the caution block in the e2b-api reference",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/e2b-api.md"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0352",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/reference/e2b-api.md:127-138",
+          "summary": "The ':::caution' block citing #67 is gone; lines 130-138 say the gateway forwards the user (Authorization username on Connect-RPC, username query on /files, name only as Basic base64) and that the header is not a credential.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/e2b-api.md",
+              "lines": {
+                "start": 127,
+                "end": 138
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.735710891Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6d30176af419c05c0cfcda36621882d7adee10872b4568bdfc219a0e9db1f8d"
+          }
+        },
+        {
+          "id": "EVD-0353",
+          "kind": "analysis",
+          "locator": "git grep -niE \"doesn.t yet forward|not yet forward|issues/67\" -- site",
+          "summary": "No text under site/ still says the gateway does not forward the user or links issue 67.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "doesn.t yet forward|not yet forward|issues/67",
+              "case_insensitive": true,
+              "scope": [
+                "site"
+              ],
+              "hits": 0,
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.780976532Z",
+          "seal": {
+            "by": "server",
+            "mac": "a055c69d54aa862b05b3dced3acee277723092badac2b4e98a9e0d721eac483d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Caution gone, replacement text present, nothing stale under site/.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0352",
+            "EVD-0353"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.153616493Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d500f67a01195f60fec200d9cf0aca3df8062730b1ff3e96bd5e86ae819bbed"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:02.153616493Z",
+      "seal": {
+        "by": "server",
+        "mac": "32009814b7ba25c2b8dff7a83704abebe23811017ef7aa8840d64251c6cad09a"
+      }
+    },
+    {
+      "id": "CLM-0273",
+      "statement": "A dated changelog note for this change exists under changelog/ (timestamped filename).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Brief: a dated changelog note under changelog/",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "changelog/20261130T190000Z-gateway-forwards-requested-user.md"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0354",
+          "kind": "inspection",
+          "locator": "changelog/20261130T190000Z-gateway-forwards-requested-user.md",
+          "summary": "38-line note with a timestamped filename (the directory's convention) covering what changed, decisions and testing for #67.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T190000Z-gateway-forwards-requested-user.md",
+              "lines": {
+                "start": 1,
+                "end": 38
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.799604210Z",
+          "seal": {
+            "by": "server",
+            "mac": "42e6a9e973a03a3a7b4241518afaa701c5de58e9db19364960b06fa346e55279"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Dated note exists with relevant content.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0354"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.170664212Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b441fb8610d3fe70a1de9ddef14e47603923462097da1718c861451bde480f7"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:02.170664212Z",
+      "seal": {
+        "by": "server",
+        "mac": "8bfdbac24374efbbc9b07b32b3103500b5d2b287034312249f91bb2935c5bcab"
+      }
+    },
+    {
+      "id": "CLM-0274",
+      "statement": "On /files a non-empty query `username` wins over the Basic header, and an empty query value counts as no user (header used).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'On `/files` the query parameter wins over the header (a signed URL covers it); an empty value counts as no user.'",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/envd_proxy.rs"
+      ],
+      "tags": [
+        "from-issue:67",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0355",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --lib routes::envd_proxy::tests::requested_user_prefers_a_non_empty_query_username; --test envd_proxy_user files_query_username_beats_the_header (ok)",
+          "summary": "Unit test: query alice beats header root; query \"\" falls back to root; query alone gives alice. Integration test: envd sees alice for query alice with header bob. The empty-query case is unit-level only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/envd_proxy.rs",
+              "lines": {
+                "start": 2817,
+                "end": 2827
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.817403316Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf183dcaf44511ecda9930fbaa4ff0a0a61839475610b48771dff218339ee197"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Unit test covers non-empty, empty and header-only; integration test shows query beats header at envd.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0355"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.187422760Z",
+          "seal": {
+            "by": "server",
+            "mac": "987aabf14ff6d98d7e879c67f7235721a521afb48869e2b1fef2feffdea3c817"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:02.187422760Z",
+      "seal": {
+        "by": "server",
+        "mac": "c63ad8ff8850a454f2f668fc3706b39ffe8fe8d75b2ffda581caa36e4911a176"
+      }
+    },
+    {
+      "id": "CLM-0275",
+      "statement": "A request naming no user reaches envd with no authorization metadata, and the pool's old constructors (filesystem, process, process_streaming) send no user.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'No user means no metadata, so envd applies its own default.' and 'The old constructors send no user.'",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/envd_client.rs"
+      ],
+      "tags": [
+        "from-issue:67",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0356",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-api/src/envd_client.rs:81-101 and the filesystem/process/process_streaming wrappers",
+          "summary": "filesystem(), process() and process_streaming() delegate to the *_as variants with None; injector_for(None) leaves authorization unset and the interceptor inserts nothing.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/envd_client.rs",
+              "lines": {
+                "start": 81,
+                "end": 101
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.834812549Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc375b241158b5cc69a357e0c7a5abb9515361e1cba058e3b5ca0c667b59ef15"
+          }
+        },
+        {
+          "id": "EVD-0357",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user process_start_without_a_user_forwards_none (ok)",
+          "summary": "With no Authorization header envd's recorder holds exactly [None].",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/tests/envd_proxy_user.rs",
+              "lines": {
+                "start": 186,
+                "end": 194
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.852200264Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f87979786ca08a26bffaf50cfecf24e24d7e4ae7971c3a0b4b739d4fead9b3f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Old constructors pass None and the no-user test shows envd gets no metadata.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0356",
+            "EVD-0357"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.204235729Z",
+          "seal": {
+            "by": "server",
+            "mac": "8393971661c4afe433ee1df92e7725aa53ee4c288ca0fb2268f85c99559f0bca"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:02.204235729Z",
+      "seal": {
+        "by": "server",
+        "mac": "6f13fff4b8d1f05d8995343977ae519a159be44f1e54b994f16ef250d5552675"
+      }
+    },
+    {
+      "id": "CLM-0276",
+      "statement": "GET /health (its Process.List probe), the token /files/upload and /files/download routes and the API-key `/files/{sandbox_id}/...` routes do not forward a user, and those API-key routes exist under /files/{sandbox_id}/.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'Not forwarded: `GET /health` (its `Process.List` probe), the API-key `/files/{sandbox_id}/...` routes and the token `/files/upload`/`/files/download` routes; none has an SDK user.'",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/envd_proxy.rs",
+        "crates/sandbawks-api/src/routes/files.rs",
+        "changelog/20261130T190000Z-gateway-forwards-requested-user.md"
+      ],
+      "tags": [
+        "from-issue:67",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0358",
+          "kind": "inspection",
+          "locator": "envd_proxy.rs:2733 (health: envd_pool.process(&addr)); files.rs:630-645 routes; files.rs envd_pool.filesystem(&addr) sites",
+          "summary": "health() still uses the user-less process client; files.rs upload/download and the API-key routes still use filesystem(&addr). The API-key routes are registered as /files/mint and /files/:sandbox_id/{list,stat,remove,move,makedir,watch}, matching `/files/{sandbox_id}/...`. The changelog line 28 now uses the same path.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/files.rs",
+              "lines": {
+                "start": 628,
+                "end": 645
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.872247716Z",
+          "seal": {
+            "by": "server",
+            "mac": "d5c779ff8c0dc7f37fb525076682be29f6cb69a98b19b86dc8a617e855022a63"
+          }
+        },
+        {
+          "id": "EVD-0359",
+          "kind": "analysis",
+          "locator": "git grep -nE '/sandboxes/\\{id\\}/files' -- changelog/20261130T190000Z-gateway-forwards-requested-user.md",
+          "summary": "The wrong `/sandboxes/{id}/files...` path no longer appears in the changelog note.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "/sandboxes/\\{id\\}/files",
+              "scope": [
+                "changelog/20261130T190000Z-gateway-forwards-requested-user.md"
+              ],
+              "hits": 0,
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.895825340Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b6ad4f0c5602fab9522e04358cf6d4a852c964e13e0280225008498e0ff463b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Health, upload/download and API-key file routes still use user-less clients, and the path /files/{sandbox_id}/... matches the registered routes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0358",
+            "EVD-0359"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.220913377Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a90d09acb3fcdbf8f1391571d8ffa6a8dedc298d8eadc03e610ea2d633114d1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:02.220913377Z",
+      "seal": {
+        "by": "server",
+        "mac": "53d7c88e9db1b5025d211c2ea797b5f4778b764e58c455a1dc959b96d2de84c3"
+      }
+    },
+    {
+      "id": "CLM-0277",
+      "statement": "`just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) passes at the merged head with 1206 tests passed, 0 failed.",
+      "kind": "non_functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: '`just check` ... passed at the merged head: 1206 tests passed, 0 failed.'",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api"
+      ],
+      "tags": [
+        "from-issue:67",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0360",
+          "kind": "log",
+          "locator": "cargo fmt --all -- --check; cargo clippy --workspace --all-targets -- -D warnings; cargo test --workspace --all-targets (head db460ba)",
+          "summary": "Reran at head db460ba: fmt clean, clippy finished with only manifest warnings, workspace tests sum to 1206 passed, 0 failed (same sum from target/i67-logs/check3.log). Ran the cargo commands, not `just`. The PR's earlier 1201 is stale.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T22:28:23.911465998Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ae1da7b4b6c8c06412e2902990b2acf29f9a91b7f8e73f8509cb73f71c71f9b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran fmt, clippy and the workspace tests at head: clean, 1206 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0360"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.237586455Z",
+          "seal": {
+            "by": "server",
+            "mac": "0c5c6490895208c45126e52967e986d31141c230f64ae35945ef8b22a0316484"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:02.237586455Z",
+      "seal": {
+        "by": "server",
+        "mac": "84db082ba528df15430e4c72ea507bf98e7f39392daae07eee930dae899aeaed"
+      }
+    },
+    {
+      "id": "CLM-0278",
+      "statement": "tests/envd_proxy_user.rs holds 8 tests that run a real envd in process with a recording interceptor and cover: process start, unary filesystem call, file write, file read (query vs header), signed /files URL, each with and without a user, and that Basic/Bearer Authorization is not a credential.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'New `tests/envd_proxy_user.rs` (8 tests) runs a real envd in process with a recording interceptor ... each with and without a user; plus that Basic/Bearer `Authorization` is not a credential.'",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/tests/envd_proxy_user.rs"
+      ],
+      "tags": [
+        "from-issue:67",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0361",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user (8 passed, 0 failed)",
+          "summary": "8 #[tokio::test] fns pass. boot_envd runs real FilesystemService/ProcessService with a recording interceptor. With/without: process start (root, None), unary MakeDir (root, None), POST write (root, None), signed URL (root, none), GET read now has query alice, header bob, and neither (None). Plus password and not-a-credential tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/tests/envd_proxy_user.rs",
+              "lines": {
+                "start": 312,
+                "end": 341
+              },
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:23.928817942Z",
+          "seal": {
+            "by": "server",
+            "mac": "c4072c47857a1b497773ca7d0f33f4532540c6413ff89f050c40a8f4624947c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "8 tests, all passing, real envd with recorder; every listed case has a with and without user, now including GET /files with neither.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0361"
+          ],
+          "recorded_at": "2026-11-30T22:29:02.254894425Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5738f6726610eb9031b876f78485e1c9619d6c25f1c448ca7370fe76f5d85c1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:02.254894425Z",
+      "seal": {
+        "by": "server",
+        "mac": "dda73530d5413a6cf6ef507b85561a33c355e50942cf731bfa96e5d0c7e2166f"
+      }
+    },
+    {
+      "id": "CLM-0279",
+      "statement": "Of the 12 proxied Connect-RPC handlers that forward the user, only process.Start and filesystem MakeDir are covered end to end by a test; the other 10 are covered by code inspection only, each reading the user with the same requested_user call.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: 'only `process.Start` and `filesystem MakeDir` are covered end to end; the other 10 are covered by code inspection only (each reads the user with the same `requested_user` call).'",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/tests/envd_proxy_user.rs",
+        "crates/sandbawks-api/src/routes/envd_proxy.rs"
+      ],
+      "tags": [
+        "from-issue:67",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0362",
+          "kind": "analysis",
+          "locator": "git grep -nEi \"authorization|requested_user|filesystem_as|process_as\" over crates/sandbawks-api/tests and src except envd_proxy.rs, envd_client.rs, tests/envd_proxy_user.rs; plus route paths in tests/envd_proxy_user.rs",
+          "summary": "No other test sends an Authorization header or uses the *_as constructors. In tests/envd_proxy_user.rs the only Connect-RPC route paths are /process.Process/Start and /filesystem.Filesystem/MakeDir (5 lines, covering the start, password, credential and unary tests). The other 10 handlers use the same `requested_user(&headers, None)` line (12 sites) with no test of their own.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "filesystem\\.Filesystem/|process\\.Process/",
+              "scope": [
+                "crates/sandbawks-api/tests/envd_proxy_user.rs"
+              ],
+              "hits": 5,
+              "commit": "db460baba5501ae961db6305d5cf5701559a50e3"
+            }
+          },
+          "recorded_at": "2026-11-30T22:28:32.151215426Z",
+          "seal": {
+            "by": "server",
+            "mac": "00bbddf8aed56a07d421e16b34d71ed2efe0c4f858c9d39e490660e31732a2ea"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only Start and MakeDir are exercised among the 12 handlers; no other test sends Authorization; the other ten use the same requested_user(&headers, None) line (12 sites).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0362"
+          ],
+          "recorded_at": "2026-11-30T22:29:09.157206284Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb050a892d6e11c20f918d996efa9c85537dbfa4470ee25cb7ba6b9778513bbe"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:27:33.985680962Z",
+      "updated_at": "2026-11-30T22:29:09.157206284Z",
+      "seal": {
+        "by": "server",
+        "mac": "b56543758153e0970125118ddd44da208ac70840f02b9169db4ea70b0caa1f24"
       }
     }
   ]
