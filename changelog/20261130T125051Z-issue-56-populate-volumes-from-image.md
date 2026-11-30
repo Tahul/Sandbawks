@@ -40,3 +40,10 @@ durable without starting from an empty home.
 
 The kind smoke test (PVC at `/home/user` seeded from `/etc/skel`, delete, pause,
 resume) was not run locally; CI runs it nightly.
+
+## Known limit
+
+A directory created by a run that then failed keeps the source's permission bits
+(made owner-writable) and, as root, its owner, but not its source mtime: the
+retry sees an existing directory and will not touch it, because it cannot tell
+it from one the user made. File contents, modes and mtimes are unaffected.
