@@ -19,8 +19,11 @@
 //! `setuid` in `pre_exec` and get `HOME`, `USER`, `LOGNAME` set. Files envd
 //! creates on the user's behalf are chowned to them.
 //!
-//! A *defaulted* user that the image lacks is not an error: envd keeps running
-//! work as itself. A user the request *named* that does not exist is.
+//! The default user missing from the image is not an error, whether the request
+//! left it out or named it: an unmodified SDK always sends `user`, and an image
+//! with no such account must keep working, so envd keeps running work as itself
+//! (as the non-root branch already does). Any other user the request *named*
+//! that does not exist is an error.
 //!
 //! # When envd is not root
 //!
@@ -167,7 +170,10 @@ pub fn decide(
         let name = requested.unwrap_or(default_user);
         return match passwd.iter().find(|p| p.name == name) {
             Some(p) => Ok(Some(resolve_entry(p, groups))),
-            None if requested.is_none() => Ok(None),
+            // The default user, named or not, may be missing from the image:
+            // an unmodified SDK always sends `user`, so naming it is not a
+            // request for an account. Run as envd itself.
+            None if name == default_user => Ok(None),
             None => Err(UserError::Unknown(name.to_owned())),
         };
     }
@@ -323,6 +329,25 @@ mod tests {
         assert_eq!(default_user_from(None), "user");
         assert_eq!(default_user_from(Some("  ")), "user");
         assert_eq!(default_user_from(Some(" dev ")), "dev");
+    }
+
+    #[test]
+    fn root_accepts_a_named_default_user_the_image_lacks() {
+        // An unmodified SDK sends `user`; an image without that account runs
+        // the work as envd itself, exactly as when no user is named.
+        let (p, g) = (parse_passwd(PASSWD), parse_group(GROUP));
+        assert!(!p.iter().any(|e| e.name == "ghost"));
+        assert_eq!(decide(0, Some("ghost"), "ghost", &p, &g), Ok(None));
+        assert_eq!(decide(0, None, "ghost", &p, &g), Ok(None));
+    }
+
+    #[test]
+    fn root_still_refuses_a_named_non_default_user_the_image_lacks() {
+        let (p, g) = (parse_passwd(PASSWD), parse_group(GROUP));
+        assert_eq!(
+            decide(0, Some("ghost"), "user", &p, &g),
+            Err(UserError::Unknown("ghost".into()))
+        );
     }
 
     #[test]

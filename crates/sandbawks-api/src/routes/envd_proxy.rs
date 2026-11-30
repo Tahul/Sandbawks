@@ -166,6 +166,61 @@ const HEADER_SANDBOX_PORT: &str = "e2b-sandbox-port";
 /// it on every per-sandbox call once the create / connect answer carries one.
 const HEADER_ACCESS_TOKEN: &str = "x-access-token";
 
+/// The user the E2B SDK asked this request to run as (issue #67), to hand to
+/// envd.
+///
+/// The SDK names it as the username of an HTTP Basic `Authorization` header on
+/// Connect-RPC calls, and as the `username` query parameter on `/files`.
+/// `query_username` is that parameter (`None` on Connect-RPC routes); it wins
+/// over the header, as the signed URL covers it. A missing, non-Basic or
+/// empty-named header means no user, and envd then uses its default.
+///
+/// This is a name only, never a credential: nothing here authenticates the
+/// request (that is [`authorize`], on `X-Access-Token` or a URL signature), and
+/// the password half of the header is ignored.
+fn requested_user(headers: &HeaderMap, query_username: Option<&str>) -> Option<String> {
+    query_username
+        .filter(|name| !name.is_empty())
+        .map(str::to_owned)
+        .or_else(|| {
+            headers
+                .get(header::AUTHORIZATION)
+                .and_then(|v| v.to_str().ok())
+                .and_then(envd::user::basic_auth_username)
+        })
+}
+
+/// The user a `/files` request runs as (issue #67).
+///
+/// A request authenticated by `X-Access-Token` may name its user in either
+/// place, as [`requested_user`] reads them. One authenticated only by a URL
+/// signature may not: the signature covers the `username` query parameter
+/// (absent signs as empty) and nothing else, so the unsigned `Authorization`
+/// header must not choose the user for it. Its user is the signed `username`,
+/// and an absent or empty one means no user.
+fn files_user(
+    state: &AppState,
+    headers: &HeaderMap,
+    query_username: Option<&str>,
+) -> Option<String> {
+    let token_authenticated = resolve_target(state, headers).is_ok_and(|(id, _)| {
+        headers
+            .get(HEADER_ACCESS_TOKEN)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|t| {
+                envd_auth::verify_access_token(&state.signing_key, &id, t, &state.default_namespace)
+            })
+            .is_some()
+    });
+    if token_authenticated {
+        requested_user(headers, query_username)
+    } else {
+        query_username
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned)
+    }
+}
+
 /// The credential a per-sandbox request must present (issue #683).
 #[derive(Debug, Clone, Copy)]
 enum Access<'a> {
@@ -1146,7 +1201,11 @@ async fn fs_make_dir(
 ) -> Result<Response, ConnectErr> {
     let addr = resolve_sandbox(&state, &headers, Access::Token).await?;
     let req: MakeDirReq = decode_json_body(body).await?;
-    let mut client = state.envd_pool.filesystem(&addr).await?;
+    let user = requested_user(&headers, None);
+    let mut client = state
+        .envd_pool
+        .filesystem_as(&addr, user.as_deref())
+        .await?;
     let entry = client
         .make_dir(MakeDirRequest { path: req.path })
         .await?
@@ -1166,7 +1225,11 @@ async fn fs_stat(
 ) -> Result<Response, ConnectErr> {
     let addr = resolve_sandbox(&state, &headers, Access::Token).await?;
     let req: StatReq = decode_json_body(body).await?;
-    let mut client = state.envd_pool.filesystem(&addr).await?;
+    let user = requested_user(&headers, None);
+    let mut client = state
+        .envd_pool
+        .filesystem_as(&addr, user.as_deref())
+        .await?;
     let entry = client
         .stat(StatRequest { path: req.path })
         .await?
@@ -1186,7 +1249,11 @@ async fn fs_move(
 ) -> Result<Response, ConnectErr> {
     let addr = resolve_sandbox(&state, &headers, Access::Token).await?;
     let req: MoveReq = decode_json_body(body).await?;
-    let mut client = state.envd_pool.filesystem(&addr).await?;
+    let user = requested_user(&headers, None);
+    let mut client = state
+        .envd_pool
+        .filesystem_as(&addr, user.as_deref())
+        .await?;
     let entry = client
         .r#move(MoveRequest {
             source: req.source,
@@ -1209,7 +1276,11 @@ async fn fs_remove(
 ) -> Result<Response, ConnectErr> {
     let addr = resolve_sandbox(&state, &headers, Access::Token).await?;
     let req: RemoveReq = decode_json_body(body).await?;
-    let mut client = state.envd_pool.filesystem(&addr).await?;
+    let user = requested_user(&headers, None);
+    let mut client = state
+        .envd_pool
+        .filesystem_as(&addr, user.as_deref())
+        .await?;
     client.remove(RemoveRequest { path: req.path }).await?;
     json_ok(&EmptyMessage {})
 }
@@ -1222,7 +1293,11 @@ async fn fs_list_dir(
 ) -> Result<Response, ConnectErr> {
     let addr = resolve_sandbox(&state, &headers, Access::Token).await?;
     let req: ListDirReq = decode_json_body(body).await?;
-    let mut client = state.envd_pool.filesystem(&addr).await?;
+    let user = requested_user(&headers, None);
+    let mut client = state
+        .envd_pool
+        .filesystem_as(&addr, user.as_deref())
+        .await?;
     let entries = client
         .list_dir(ListDirRequest {
             path: req.path,
@@ -1460,7 +1535,8 @@ async fn proc_list(
 ) -> Result<Response, ConnectErr> {
     let addr = resolve_sandbox(&state, &headers, Access::Token).await?;
     let _req: ListReqDto = decode_json_body(body).await?;
-    let mut client = state.envd_pool.process(&addr).await?;
+    let user = requested_user(&headers, None);
+    let mut client = state.envd_pool.process_as(&addr, user.as_deref()).await?;
     let processes = client
         .list(ListRequest {})
         .await?
@@ -1501,7 +1577,8 @@ async fn proc_send_signal(
         )
         .into());
     }
-    let mut client = state.envd_pool.process(&addr).await?;
+    let user = requested_user(&headers, None);
+    let mut client = state.envd_pool.process_as(&addr, user.as_deref()).await?;
     client
         .send_signal(SendSignalRequest {
             process: Some(req.process.into_proto()),
@@ -1524,7 +1601,8 @@ async fn proc_send_input(
         (None, Some(s)) => Some(process_input::Input::Pty(decode_b64(&s)?)),
         (None, None) => None,
     };
-    let mut client = state.envd_pool.process(&addr).await?;
+    let user = requested_user(&headers, None);
+    let mut client = state.envd_pool.process_as(&addr, user.as_deref()).await?;
     client
         .send_input(SendInputRequest {
             process: Some(req.process.into_proto()),
@@ -1542,7 +1620,8 @@ async fn proc_update(
 ) -> Result<Response, ConnectErr> {
     let addr = resolve_sandbox(&state, &headers, Access::Token).await?;
     let req: UpdateReqDto = decode_json_body(body).await?;
-    let mut client = state.envd_pool.process(&addr).await?;
+    let user = requested_user(&headers, None);
+    let mut client = state.envd_pool.process_as(&addr, user.as_deref()).await?;
     client
         .update(UpdateRequest {
             process: Some(req.process.into_proto()),
@@ -1560,7 +1639,8 @@ async fn proc_close_stdin(
 ) -> Result<Response, ConnectErr> {
     let addr = resolve_sandbox(&state, &headers, Access::Token).await?;
     let req: CloseStdinReqDto = decode_json_body(body).await?;
-    let mut client = state.envd_pool.process(&addr).await?;
+    let user = requested_user(&headers, None);
+    let mut client = state.envd_pool.process_as(&addr, user.as_deref()).await?;
     client
         .close_stdin(CloseStdinRequest {
             process: Some(req.process.into_proto()),
@@ -1822,7 +1902,11 @@ async fn proc_start(
     // `process_streaming` — deadline-free channel so a long-running
     // `commands.run(...)` (or its `.wait()`) is not cut off by the
     // unary 30s `grpc-timeout`. See `EnvdPool::streaming_channel`.
-    let mut client = state.envd_pool.process_streaming(&addr).await?;
+    let user = requested_user(&headers, None);
+    let mut client = state
+        .envd_pool
+        .process_streaming_as(&addr, user.as_deref())
+        .await?;
     let stream = client.start(req.into_proto()).await?.into_inner();
     Ok(build_event_stream_response(
         stream,
@@ -1862,7 +1946,11 @@ async fn proc_connect(
     };
     // Deadline-free channel — a re-attach via `.wait()` on a
     // background command can block well past the unary 30s deadline.
-    let mut client = state.envd_pool.process_streaming(&addr).await?;
+    let user = requested_user(&headers, None);
+    let mut client = state
+        .envd_pool
+        .process_streaming_as(&addr, user.as_deref())
+        .await?;
     let stream = client
         .connect(ConnectRequest {
             process: Some(req.process.into_proto()),
@@ -2498,7 +2586,11 @@ async fn files_get(
     Query(q): Query<FilesQuery>,
 ) -> Result<Response, ConnectErr> {
     let addr = resolve_sandbox(&state, &headers, q.access(FileOperation::Read)).await?;
-    let mut client = state.envd_pool.filesystem(&addr).await?;
+    let user = files_user(&state, &headers, q.username.as_deref());
+    let mut client = state
+        .envd_pool
+        .filesystem_as(&addr, user.as_deref())
+        .await?;
     let resp = client
         .read_all(ReadAllRequest { path: q.path })
         .await?
@@ -2570,7 +2662,12 @@ async fn files_post(
         (q.path, bytes)
     };
 
-    let mut client = state.envd_pool.filesystem(&addr).await?;
+    let user = files_user(&state, &headers, q.username.as_deref());
+
+    let mut client = state
+        .envd_pool
+        .filesystem_as(&addr, user.as_deref())
+        .await?;
     client
         .write_all(WriteAllRequest {
             path: target_path.clone(),
@@ -2724,6 +2821,40 @@ pub fn unauthenticated_streaming_router(state: AppState) -> Router {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn headers_with_auth(value: &str) -> HeaderMap {
+        let mut h = HeaderMap::new();
+        h.insert(header::AUTHORIZATION, value.parse().unwrap());
+        h
+    }
+
+    #[test]
+    fn requested_user_reads_the_basic_username() {
+        // "root:" and "root:pw"
+        let h = headers_with_auth("Basic cm9vdDo=");
+        assert_eq!(requested_user(&h, None).as_deref(), Some("root"));
+        let h = headers_with_auth("Basic cm9vdDpwdw==");
+        assert_eq!(requested_user(&h, None).as_deref(), Some("root"));
+    }
+
+    #[test]
+    fn requested_user_ignores_other_schemes_and_empty_names() {
+        assert_eq!(requested_user(&HeaderMap::new(), None), None);
+        assert_eq!(requested_user(&headers_with_auth("Bearer abc"), None), None);
+        assert_eq!(requested_user(&headers_with_auth("Basic Og=="), None), None);
+        assert_eq!(requested_user(&headers_with_auth("Basic !!!"), None), None);
+    }
+
+    #[test]
+    fn requested_user_prefers_a_non_empty_query_username() {
+        let h = headers_with_auth("Basic cm9vdDo=");
+        assert_eq!(requested_user(&h, Some("alice")).as_deref(), Some("alice"));
+        assert_eq!(requested_user(&h, Some("")).as_deref(), Some("root"));
+        assert_eq!(
+            requested_user(&HeaderMap::new(), Some("alice")).as_deref(),
+            Some("alice")
+        );
+    }
 
     #[test]
     fn parse_authority_extracts_port_and_id() {
