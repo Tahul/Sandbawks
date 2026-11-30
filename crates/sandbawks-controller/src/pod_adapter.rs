@@ -43,11 +43,11 @@ use kube::api::{
 };
 use kube::{Api, Client, ResourceExt};
 use sandbawks_types::{
-    PodReadiness, PodRef, PodStatusSummary, PodTerminationCause, RestorePlacement, RestoreSource,
-    RuntimeAdapter, RuntimeError, Sandbox, SnapshotManifest, SnapshotSink, SnapshotSource,
-    VolumeClaimTemplate, VolumePopulate, ENVD_POPULATE_ENV, ENVD_RELOCATE_TARGET,
-    ENVD_RELOCATE_TARGET_ENV, ENVD_STAGED_LABEL, POPULATE_FROM_ANNOTATION, RUNSC_VERSION_LABEL,
-    SANDBOX_NAME_LABEL,
+    canonical_capability_name, PodReadiness, PodRef, PodStatusSummary, PodTerminationCause,
+    RestorePlacement, RestoreSource, RuntimeAdapter, RuntimeError, Sandbox, SnapshotManifest,
+    SnapshotSink, SnapshotSource, VolumeClaimTemplate, VolumePopulate, ENVD_POPULATE_ENV,
+    ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV, ENVD_STAGED_LABEL, POPULATE_FROM_ANNOTATION,
+    RUNSC_VERSION_LABEL, SANDBOX_NAME_LABEL,
 };
 
 /// envd's well-known gRPC port. Matches `DEFAULT_LISTEN` in
@@ -2086,8 +2086,16 @@ impl PodAdapter {
                     privileged: sc.privileged,
                     allow_privilege_escalation: sc.allow_privilege_escalation,
                     capabilities: sc.capabilities.as_ref().map(|c| K8sCapabilities {
-                        add: (!c.add.is_empty()).then(|| c.add.clone()),
-                        drop: (!c.drop.is_empty()).then(|| c.drop.clone()),
+                        // Canonical names only: admission accepts `chown` /
+                        // `CAP_NET_RAW`, but the runtime wants `CHOWN` / `NET_RAW`.
+                        add: (!c.add.is_empty())
+                            .then(|| c.add.iter().map(|n| canonical_capability_name(n)).collect()),
+                        drop: (!c.drop.is_empty()).then(|| {
+                            c.drop
+                                .iter()
+                                .map(|n| canonical_capability_name(n))
+                                .collect()
+                        }),
                     }),
                     ..Default::default()
                 });
@@ -3652,6 +3660,29 @@ mod tests {
             Some(vec!["SYS_ADMIN".to_owned(), "NET_ADMIN".to_owned()])
         );
         assert_eq!(caps.drop, None);
+
+        // Accepted non-canonical spellings reach the Pod in canonical form.
+        let mut mixed = minimal_sandbox("sbx-csc-mixed");
+        mixed.spec.container_security_context = Some(ContainerSecurityContext {
+            capabilities: Some(ContainerCapabilities {
+                add: vec!["chown".into(), " CAP_NET_RAW ".into(), "KILL".into()],
+                drop: vec!["all".into(), "cap_mknod".into()],
+            }),
+            ..Default::default()
+        });
+        let caps = container(&mixed)
+            .security_context
+            .and_then(|sc| sc.capabilities)
+            .expect("capabilities stamped");
+        assert_eq!(
+            caps.add,
+            Some(vec![
+                "CHOWN".to_owned(),
+                "NET_RAW".to_owned(),
+                "KILL".to_owned()
+            ])
+        );
+        assert_eq!(caps.drop, Some(vec!["ALL".to_owned(), "MKNOD".to_owned()]));
     }
 
     fn minimal_sandbox(name: &str) -> Sandbox {

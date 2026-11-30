@@ -626,12 +626,19 @@ const DOCKER_DEFAULT_CAPABILITIES: &[&str] = &[
     "SYS_CHROOT",
 ];
 
-/// True if `capability` (case-insensitive, optional `CAP_` prefix) is in
-/// Docker's default capability set.
-fn is_docker_default_capability(capability: &str) -> bool {
+/// Canonical Kubernetes spelling of a capability name: trimmed, upper-case, no
+/// `CAP_` prefix (containerd adds the prefix itself). `ALL` stays `ALL`.
+///
+/// Admission and the Pod builder both go through this, so what is validated is
+/// exactly what reaches the runtime.
+pub fn canonical_capability_name(capability: &str) -> String {
     let upper = capability.trim().to_ascii_uppercase();
-    let name = upper.strip_prefix("CAP_").unwrap_or(&upper);
-    DOCKER_DEFAULT_CAPABILITIES.contains(&name)
+    upper.strip_prefix("CAP_").unwrap_or(&upper).to_owned()
+}
+
+/// True if `capability` (any accepted spelling) is in Docker's default set.
+fn is_docker_default_capability(capability: &str) -> bool {
+    DOCKER_DEFAULT_CAPABILITIES.contains(&canonical_capability_name(capability).as_str())
 }
 
 /// A [`ContainerSecurityContext`] that is not allowed on the sandbox's resolved
