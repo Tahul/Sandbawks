@@ -129,8 +129,9 @@ apply the user's permission checks.
 
 The gateway forwards the user to `envd` on every proxied call. On Connect-RPC
 routes it reads the username from the request's Basic `Authorization` header; on
-`GET` and `POST /files` it reads the `username` query parameter (which a signed
-URL covers), else that header. It sends `envd` only the name, as `Basic
+`GET` and `POST /files` it reads the `username` query parameter, else that
+header. A request authorised only by a signed URL takes the signed `username`
+alone (none if absent or empty), because the signature doesn't cover the header. It sends `envd` only the name, as `Basic
 base64("<user>:")`, and drops any password. A request that names no user reaches
 `envd` with none, which is the "no user" row.
 

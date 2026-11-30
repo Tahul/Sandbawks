@@ -382,3 +382,34 @@ async fn signed_file_url_forwards_the_signed_username() {
         vec![Some("Basic cm9vdDo=".to_owned()), None]
     );
 }
+
+/// A signed URL covers only its `username`. A recipient who adds a Basic header
+/// of their own, without the access token, must not change who envd runs the
+/// request as: the signed empty username stays "no user", for both upload and
+/// download.
+#[tokio::test]
+async fn signed_url_ignores_an_unsigned_basic_header() {
+    let envd = boot_envd().await;
+    let state = state_for(&envd);
+    let file = envd.root.path().join("o.txt").display().to_string();
+    let exp = chrono::Utc::now().timestamp() + 600;
+    for (method, operation) in [("POST", "write"), ("GET", "read")] {
+        let sig = signature(&file, operation, "", &token(&state), exp);
+        let sig = sig.replace('+', "%2B").replace('/', "%2F");
+        let req = Request::builder()
+            .method(method)
+            .uri(format!(
+                "/files?path={file}&signature={sig}&signature_expiration={exp}"
+            ))
+            .header("E2b-Sandbox-Id", SANDBOX_ID)
+            .header("Authorization", basic("root"))
+            .header("Content-Type", "application/octet-stream")
+            .body(Body::from("data"))
+            .unwrap();
+        unauthenticated_unary_router(state.clone())
+            .oneshot(req)
+            .await
+            .unwrap();
+    }
+    assert_eq!(envd.seen.lock().unwrap().clone(), vec![None, None]);
+}

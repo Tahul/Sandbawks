@@ -190,6 +190,37 @@ fn requested_user(headers: &HeaderMap, query_username: Option<&str>) -> Option<S
         })
 }
 
+/// The user a `/files` request runs as (issue #67).
+///
+/// A request authenticated by `X-Access-Token` may name its user in either
+/// place, as [`requested_user`] reads them. One authenticated only by a URL
+/// signature may not: the signature covers the `username` query parameter
+/// (absent signs as empty) and nothing else, so the unsigned `Authorization`
+/// header must not choose the user for it. Its user is the signed `username`,
+/// and an absent or empty one means no user.
+fn files_user(
+    state: &AppState,
+    headers: &HeaderMap,
+    query_username: Option<&str>,
+) -> Option<String> {
+    let token_authenticated = resolve_target(state, headers).is_ok_and(|(id, _)| {
+        headers
+            .get(HEADER_ACCESS_TOKEN)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|t| {
+                envd_auth::verify_access_token(&state.signing_key, &id, t, &state.default_namespace)
+            })
+            .is_some()
+    });
+    if token_authenticated {
+        requested_user(headers, query_username)
+    } else {
+        query_username
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned)
+    }
+}
+
 /// The credential a per-sandbox request must present (issue #683).
 #[derive(Debug, Clone, Copy)]
 enum Access<'a> {
@@ -2555,7 +2586,7 @@ async fn files_get(
     Query(q): Query<FilesQuery>,
 ) -> Result<Response, ConnectErr> {
     let addr = resolve_sandbox(&state, &headers, q.access(FileOperation::Read)).await?;
-    let user = requested_user(&headers, q.username.as_deref());
+    let user = files_user(&state, &headers, q.username.as_deref());
     let mut client = state
         .envd_pool
         .filesystem_as(&addr, user.as_deref())
@@ -2631,7 +2662,7 @@ async fn files_post(
         (q.path, bytes)
     };
 
-    let user = requested_user(&headers, q.username.as_deref());
+    let user = files_user(&state, &headers, q.username.as_deref());
 
     let mut client = state
         .envd_pool

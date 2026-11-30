@@ -23,6 +23,10 @@ ran as the default user whatever the SDK asked for.
   `Authorization`. The password half is never forwarded.
 - On `/files` the query parameter wins over the header (it is the part a
   signed URL covers). An empty value counts as no user.
+- A `/files` request authorised only by a URL signature takes the signed
+  `username` alone; the unsigned `Authorization` header is ignored, so a
+  URL holder cannot pick a different user (review of #69). The header fallback
+  applies only when `X-Access-Token` authenticated the request.
 - No user means no metadata, so envd applies its own default.
 - Not forwarded: `GET /health` (its `Process.List` probe runs as nobody) and
   the API-key `/files/{sandbox_id}/...` routes and token `/files/upload` and
