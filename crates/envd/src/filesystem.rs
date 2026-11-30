@@ -376,18 +376,34 @@ impl Filesystem for FilesystemService {
         &self,
         request: Request<MakeDirRequest>,
     ) -> Result<Response<MakeDirResponse>, Status> {
+        let user = crate::user::resolve_for_request(request.metadata())?;
         let req = request.into_inner();
         let call_id = crate::gen_ai::next_call_id();
         let args = crate::gen_ai::capture_content()
             .then(|| crate::gen_ai::redact_path(&req.path).into_owned());
         crate::gen_ai::instrument_tool("fs.make_dir", call_id, args.as_deref(), async move {
             let path = self.resolve(&req.path)?;
+            // Directories this call creates (deepest-first walk up to the first
+            // existing ancestor) belong to the requesting user.
+            let created: Vec<PathBuf> = if user.is_some() {
+                path.ancestors()
+                    .take_while(|p| !p.exists())
+                    .map(Path::to_path_buf)
+                    .collect()
+            } else {
+                Vec::new()
+            };
             // `create_dir_all` mirrors what the upstream E2B SDK's
             // `files.makeDir` does — it creates parent dirs as needed
             // rather than erroring on a missing prefix.
             tokio::fs::create_dir_all(&path)
                 .await
                 .map_err(io_to_status)?;
+            if let Some(u) = &user {
+                for dir in &created {
+                    u.chown(dir).map_err(io_to_status)?;
+                }
+            }
             let md = tokio::fs::symlink_metadata(&path)
                 .await
                 .map_err(io_to_status)?;
@@ -650,6 +666,7 @@ impl Filesystem for FilesystemService {
         &self,
         request: Request<WriteAllRequest>,
     ) -> Result<Response<WriteAllResponse>, Status> {
+        let user = crate::user::resolve_for_request(request.metadata())?;
         let req = request.into_inner();
         let call_id = crate::gen_ai::next_call_id();
         let args = crate::gen_ai::capture_content()
@@ -660,9 +677,15 @@ impl Filesystem for FilesystemService {
             // metadata RPCs use is the only thing keeping a leaked-key
             // attacker from clobbering files outside the sandbox root.
             let path = self.resolve(&req.path)?;
+            // An existing file keeps its owner (as with a plain overwrite); a
+            // new one is handed to the requesting user.
+            let existed = user.is_some() && path.exists();
             tokio::fs::write(&path, &req.data)
                 .await
                 .map_err(io_to_status)?;
+            if let (Some(u), false) = (&user, existed) {
+                u.chown(&path).map_err(io_to_status)?;
+            }
             Ok(Response::new(WriteAllResponse {}))
         })
         .await

@@ -43,6 +43,7 @@
 //! stream — see the comment inside `build_event_stream`.
 
 use std::collections::{BTreeMap, HashMap};
+use std::os::fd::AsRawFd;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::process::Stdio;
@@ -63,6 +64,7 @@ use tokio_stream::StreamExt;
 use tonic::{async_trait, Request, Response, Status, Streaming};
 
 use crate::state::{ProcessSnapshot, PtySnapshot};
+use crate::user::ResolvedUser;
 
 use crate::proto::process::process_event::data_event::Output as DataOutput;
 use crate::proto::process::process_event::{
@@ -727,6 +729,7 @@ fn exit_status_from_signal(sig: NixSignal, core_dumped: bool) -> std::process::E
 async fn spawn_child(
     service: &ProcessService,
     req: StartRequest,
+    user: Option<ResolvedUser>,
 ) -> Result<Arc<ProcessEntry>, Status> {
     let cfg = req
         .process
@@ -736,13 +739,13 @@ async fn spawn_child(
         let size = pty_cfg
             .size
             .ok_or_else(|| Status::invalid_argument("pty.size is required when pty is set"))?;
-        spawn_pty_child(service, cfg, req.tag, size.rows, size.cols).await
+        spawn_pty_child(service, cfg, req.tag, size.rows, size.cols, user).await
     } else {
         // Proto field is `optional bool stdin` with the default-true
         // contract documented in the schema for backwards-compat with
         // older SDKs that omit it.
         let want_stdin = req.stdin.unwrap_or(true);
-        spawn_pipe_child(service, cfg, req.tag, want_stdin).await
+        spawn_pipe_child(service, cfg, req.tag, want_stdin, user).await
     }
 }
 
@@ -754,8 +757,14 @@ async fn spawn_pipe_child(
     cfg: ProcessConfig,
     tag: Option<String>,
     want_stdin: bool,
+    user: Option<ResolvedUser>,
 ) -> Result<Arc<ProcessEntry>, Status> {
     let mut cmd = Command::new(&cfg.cmd);
+    // User env and home cwd go in before the request's own envs and cwd so
+    // those still win.
+    if let Some(u) = &user {
+        u.apply_to_command(&mut cmd);
+    }
     cmd.args(&cfg.args)
         .envs(cfg.envs.iter())
         .stdout(Stdio::piped())
@@ -943,6 +952,7 @@ async fn spawn_pty_child(
     tag: Option<String>,
     rows: u32,
     cols: u32,
+    user: Option<ResolvedUser>,
 ) -> Result<Arc<ProcessEntry>, Status> {
     // Capture the GenAI tool identity + (gated, redacted) argument string
     // before `cfg` is moved into the registry entry below.
@@ -952,6 +962,16 @@ async fn spawn_pty_child(
 
     let (master, slave) =
         crate::pty::open(rows, cols).map_err(|e| Status::internal(format!("openpty: {e}")))?;
+    // The slave is born owned by envd's uid; hand it to the user the child
+    // will become, so tools that reopen /dev/pts/N (`tty`, `script`) work.
+    if let Some(u) = &user {
+        nix::unistd::fchown(
+            slave.as_raw_fd(),
+            Some(nix::unistd::Uid::from_raw(u.uid)),
+            Some(nix::unistd::Gid::from_raw(u.gid)),
+        )
+        .map_err(|e| Status::internal(format!("chown pty slave: {e}")))?;
+    }
     // `try_clone` dup's the kernel fd; each clone is consumed by
     // `Stdio::from(_)` below, which dup2's it onto fd 0/1/2 in the
     // child and then closes the dup'd fd in the parent.
@@ -964,6 +984,9 @@ async fn spawn_pty_child(
     let slave_stderr = slave; // moved last, consumes the original
 
     let mut cmd = Command::new(&cfg.cmd);
+    if let Some(u) = &user {
+        u.apply_to_command(&mut cmd);
+    }
     cmd.args(&cfg.args)
         .envs(cfg.envs.iter())
         .stdin(Stdio::from(slave_stdin))
@@ -977,6 +1000,8 @@ async fn spawn_pty_child(
     // async-signal-safe. It does not allocate, lock, or read parent
     // memory observably — the contract `Command::pre_exec` demands
     // on a multi-threaded parent.
+    // Registered after the user switch's hook, so the TTY is acquired as the
+    // target user (the slave is chowned to them above).
     unsafe {
         cmd.pre_exec(crate::pty::install_controlling_tty);
     }
@@ -1263,7 +1288,8 @@ impl Process for ProcessService {
         &self,
         request: Request<StartRequest>,
     ) -> Result<Response<Self::StartStream>, Status> {
-        let entry = spawn_child(self, request.into_inner()).await?;
+        let user = crate::user::resolve_for_request(request.metadata())?;
+        let entry = spawn_child(self, request.into_inner(), user).await?;
         let event_stream = build_event_stream(entry, true).await;
         let response_stream =
             event_stream.map(|res| res.map(|event| StartResponse { event: Some(event) }));
