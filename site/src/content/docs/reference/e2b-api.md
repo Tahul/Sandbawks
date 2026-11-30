@@ -123,7 +123,16 @@ SDKs name it as the username of an HTTP Basic `Authorization` header (and as the
 | not root | any other user | `permission_denied` error: `envd` can't switch users. |
 
 Run `envd` as root only in a VM-isolated sandbox such as Kata. A moved file keeps
-its owner, because a move creates nothing.
+its owner, because a move creates nothing. File reads and writes still use
+`envd`'s own privileges: `envd` sets the owner of what it creates but doesn't
+apply the user's permission checks.
+
+:::caution
+The table describes `envd` itself. The gateway doesn't yet forward the SDK's
+`Authorization` header, or the `/files` `username` parameter, to `envd`
+([#67](https://github.com/hypotheosis/Sandbawks/issues/67)). Until it does, every
+request through Sandbawks takes the "no user" row, whatever user the SDK names.
+:::
 
 ## File helper routes
 

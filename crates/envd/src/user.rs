@@ -277,6 +277,16 @@ impl ResolvedUser {
         }
     }
 
+    /// chown an open file to this user and group.
+    pub fn fchown(&self, fd: std::os::fd::RawFd) -> io::Result<()> {
+        nix::unistd::fchown(
+            fd,
+            Some(Uid::from_raw(self.uid)),
+            Some(Gid::from_raw(self.gid)),
+        )
+        .map_err(io::Error::from)
+    }
+
     /// chown `path` itself (never a symlink's target) to this user and group.
     pub fn chown(&self, path: &Path) -> io::Result<()> {
         fchownat(

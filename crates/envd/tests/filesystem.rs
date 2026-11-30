@@ -505,3 +505,69 @@ async fn root_envd_creates_files_and_dirs_owned_by_the_requested_user() {
     let err = svc.write_all(req).await.expect_err("unknown user");
     assert_eq!(err.code(), tonic::Code::InvalidArgument);
 }
+
+#[tokio::test]
+async fn concurrent_write_all_and_make_dir_to_one_path_all_succeed() {
+    let (svc, dir) = make_service();
+    let mut tasks = Vec::new();
+    for i in 0..16u8 {
+        let svc = svc.clone();
+        tasks.push(tokio::spawn(async move {
+            svc.write_all(Request::new(WriteAllRequest {
+                path: "/shared.txt".into(),
+                data: vec![i; 64],
+            }))
+            .await
+            .expect("write");
+            svc.make_dir(Request::new(MakeDirRequest {
+                path: "/d/e/f".into(),
+            }))
+            .await
+            .expect("make_dir");
+        }));
+    }
+    for t in tasks {
+        t.await.unwrap();
+    }
+    let got = std::fs::read(host_path(&dir, "shared.txt")).unwrap();
+    assert_eq!(got.len(), 64);
+    assert!(got.iter().all(|b| *b == got[0]), "torn write");
+    assert!(host_path(&dir, "d/e/f").is_dir());
+}
+
+#[tokio::test]
+async fn make_dir_on_an_existing_file_is_an_error() {
+    let (svc, dir) = make_service();
+    std::fs::write(host_path(&dir, "f"), b"x").unwrap();
+    let err = svc
+        .make_dir(Request::new(MakeDirRequest { path: "/f".into() }))
+        .await
+        .expect_err("a file is not a directory");
+    assert_eq!(err.code(), tonic::Code::AlreadyExists);
+}
+
+#[tokio::test]
+async fn root_envd_overwrite_keeps_the_existing_owner() {
+    use std::os::unix::fs::MetadataExt;
+    if !is_root() {
+        eprintln!("skipped: needs root");
+        return;
+    }
+    let (svc, dir) = make_service();
+    std::fs::set_permissions(
+        dir.path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .unwrap();
+    std::fs::write(host_path(&dir, "f"), b"old").unwrap();
+    let mut req = Request::new(WriteAllRequest {
+        path: "/f".into(),
+        data: b"new".to_vec(),
+    });
+    req.metadata_mut()
+        .insert("authorization", basic_for("nobody"));
+    svc.write_all(req).await.expect("write_all");
+    let md = std::fs::metadata(host_path(&dir, "f")).unwrap();
+    assert_eq!(md.uid(), 0, "overwrite must not chown");
+    assert_eq!(std::fs::read(host_path(&dir, "f")).unwrap(), b"new");
+}
