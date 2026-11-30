@@ -118,7 +118,8 @@ SDKs name it as the username of an HTTP Basic `Authorization` header (and as the
 |----------------|---------------|--------|
 | root | a user in the image's `/etc/passwd` | The process runs as that user: `setgroups` with the user's supplementary groups from `/etc/group`, then `setgid` and `setuid`. `HOME`, `USER` and `LOGNAME` are set, and the working directory defaults to the user's home. Files and directories the request creates are owned by that user. PTY processes too. |
 | root | no user | The default user, from the `SANDBAWKS_ENVD_DEFAULT_USER` environment variable, or `user` (the E2B SDK default) when it's unset. If the image has no such account, `envd` keeps running work as itself. |
-| root | a user the image doesn't have | `invalid_argument` error. |
+| root | the default user, and the image has no such account | `envd` keeps running work as itself, as for no user. An unmodified SDK always names `user`, so this keeps images without that account working. |
+| root | any other user the image doesn't have | `invalid_argument` error. |
 | not root | no user, `envd`'s own user, or the default user | Runs as `envd`'s own user, as before. |
 | not root | any other user | `permission_denied` error: `envd` can't switch users. |
 

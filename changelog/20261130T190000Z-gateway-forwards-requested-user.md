@@ -27,6 +27,14 @@ ran as the default user whatever the SDK asked for.
   `username` alone; the unsigned `Authorization` header is ignored, so a
   URL holder cannot pick a different user (review of #69). The header fallback
   applies only when `X-Access-Token` authenticated the request.
+- Forwarding exposed a gap in #63: an unmodified SDK always sends the user
+  `user`, and a root envd treated it as a named user, so an image without a
+  `user` account failed every exec and file call with `invalid username:
+  'user'` (kind-smoke, PR #69). `user::decide` now treats the configured
+  default user (`SANDBAWKS_ENVD_DEFAULT_USER`, else `user`) the same whether
+  named or not: if the image lacks it, envd runs the work as itself, as the
+  non-root branch already did. Any other named user the image lacks is still
+  `invalid_argument`.
 - No user means no metadata, so envd applies its own default.
 - Not forwarded: `GET /health` (its `Process.List` probe runs as nobody) and
   the API-key `/files/{sandbox_id}/...` routes and token `/files/upload` and
