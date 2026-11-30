@@ -54,8 +54,18 @@ Both steps refuse to run on a dirty tree:
 - A second `prepare` was refused because the branch existed. A dirty tree and
   an unknown level were refused.
 
-Nothing has gone through real GitHub: the first real release PR is the end-to-end
-test.
+These cases are now committed as `scripts/test-release.sh` (`just test-release`),
+which CI's `scripts` job runs. The test builds a throwaway fixture repository
+with a bare `origin`, a stub `gh` and a stub `cargo release version`, so it
+needs no network, Rust toolchain or cargo-release. Its 32 checks cover:
+- what `prepare` changes and pushes, and that it pushes no tag;
+- the annotated tag on the merge commit;
+- rerunning `tag`;
+- the refusals: a dirty tree, an unknown level, an existing branch or tag, a
+  tag that points elsewhere, and a chart that is already ahead.
+
+Added after Brooke's review on PR #58. Nothing has gone through real GitHub yet,
+so the first real release PR is still the end-to-end test.
 
 ## Not changed
 

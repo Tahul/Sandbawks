@@ -558,3 +558,8 @@ release-major:
 
 release-tag:
     scripts/release.sh tag
+
+# Regression tests for scripts/release.sh (fixture repo, bare origin, stub gh
+# and cargo; no network). CI's `scripts` job runs them too.
+test-release:
+    bash scripts/test-release.sh
