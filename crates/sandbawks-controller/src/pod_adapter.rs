@@ -3896,6 +3896,8 @@ mod tests {
             "/home/user",
             "/home/user/",
             "/home/user/skel",
+            "/home",
+            "/",
             "skel",
             "/etc/../x",
         ] {
