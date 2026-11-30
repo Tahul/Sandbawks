@@ -540,7 +540,9 @@ fn main() -> Result<()> {
             // `tracing::error!` per the repo's CLAUDE.md rule on console
             // diagnostics; `println!` would race with the subscriber's
             // own stderr writer.
-            tracing::error!(error = %err, "envd shutting down with error");
+            // `{:#}` prints the whole anyhow context chain, so an inner cause
+            // (for example which source and mount a populate failed on) is kept.
+            tracing::error!(error = %format!("{err:#}"), "envd shutting down with error");
         }
         result
     })

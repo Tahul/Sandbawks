@@ -173,8 +173,9 @@ restart or a reused retained PVC therefore never re-seeds the volume, and files
 you deleted don't come back. If the copy is interrupted, no marker is written,
 and the next start retries it.
 
-The sandbox fails to start, with an error that names the template, the source
-and the mount, when:
+The sandbox fails to start when any of the following happens. envd's error names
+the source and the mount, and the controller's rejection of a bad path also names
+the template:
 
 - the source path doesn't exist in the image or isn't a directory;
 - the copy fails partway;

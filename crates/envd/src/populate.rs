@@ -261,9 +261,20 @@ fn copy_dir(src: &Path, dst: &Path, owner: Option<Owner>) -> CopyResult<u64> {
                 Some(_) => {}
                 None => {
                     at(&to, fs::create_dir(&to))?;
+                    // Owner and (owner-writable) mode up front: if the copy fails
+                    // below, the retry sees an existing directory and will not
+                    // revisit it, so it must already be close to final.
+                    at(&to, Owner::apply(owner, &to))?;
+                    at(
+                        &to,
+                        fs::set_permissions(
+                            &to,
+                            fs::Permissions::from_mode((meta.mode() & 0o7777) | 0o700),
+                        ),
+                    )?;
                     created += 1 + copy_dir(&from, &to, owner)?;
-                    // Mode and mtime last: a read-only directory must still be
-                    // fillable, and filling it bumps its mtime.
+                    // Exact mode and mtime last: a read-only directory must
+                    // still be fillable, and filling it bumps its mtime.
                     finish(&to, &meta, owner)?;
                 }
             }
@@ -451,6 +462,33 @@ mod tests {
         let outcome = populate_volume(&entry(&skel, &vol)).expect("retry");
         assert!(matches!(outcome, Outcome::Populated { .. }));
         assert!(vol.join(MARKER).exists());
+    }
+
+    #[test]
+    fn retry_after_failure_inside_new_directory_keeps_its_mode() {
+        if Uid::effective().is_root() {
+            return; // root can read a mode-000 file, so the failure cannot be provoked
+        }
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let skel = make_skel(tmp.path());
+        let app = skel.join("config/app");
+        fs::set_permissions(&app, fs::Permissions::from_mode(0o750)).expect("chmod dir");
+        fs::set_permissions(app.join("run.sh"), fs::Permissions::from_mode(0o000))
+            .expect("chmod file");
+        let vol = tmp.path().join("vol");
+        fs::create_dir(&vol).expect("mkdir vol");
+
+        populate_volume(&entry(&skel, &vol)).expect_err("unreadable source file fails the copy");
+        assert!(!vol.join(MARKER).exists());
+
+        fs::set_permissions(app.join("run.sh"), fs::Permissions::from_mode(0o750))
+            .expect("chmod back");
+        populate_volume(&entry(&skel, &vol)).expect("retry");
+        let mode = fs::metadata(vol.join("config/app")).expect("meta").mode() & 0o7777;
+        assert_eq!(
+            mode, 0o750,
+            "directory created by the failed run has the source mode"
+        );
     }
 
     #[test]
