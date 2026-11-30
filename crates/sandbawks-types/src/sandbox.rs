@@ -218,6 +218,26 @@ pub struct SandboxSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub container_security_context: Option<ContainerSecurityContext>,
 
+    /// Extra `emptyDir` volumes mounted in the workload container (issue #62,
+    /// epic #65). The use is Docker on Kata, which needs `/var/lib/docker` on a
+    /// memory-backed `emptyDir` (Kata's virtio-fs rootfs makes overlayfs fail
+    /// with `invalid argument`).
+    ///
+    /// Resolved from the template's
+    /// [`crate::SandboxTemplateSpec::volumes`] at [`resolve_pod_inputs`] with
+    /// the same precedence as [`Self::container_security_context`]: an explicit
+    /// CR value (even an empty list) replaces the template's list wholesale;
+    /// the template only fills an absent slot. See [`validate_volumes`] for
+    /// what is rejected.
+    ///
+    /// A `medium: Memory` volume counts against the pod's memory limit. An
+    /// `emptyDir` is lost when the pod is deleted, which `filesystem`-mode
+    /// pause does.
+    ///
+    /// [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volumes: Option<Vec<EmptyDirVolume>>,
+
     /// How this sandbox's writable state survives a pause/resume cycle
     /// (epic #603). `None` inherits the template's
     /// [`crate::SandboxTemplateSpec::persistence_mode`] at the controller's
@@ -974,6 +994,209 @@ pub struct VolumeClaimSpec {
     pub volume_mode: Option<String>,
 }
 
+/// Backing medium of an [`EmptyDirSource`]. Absent means the node's disk (the
+/// Kubernetes default); `Memory` is a tmpfs, charged to the pod's memory limit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+pub enum EmptyDirMedium {
+    /// A tmpfs. Its contents count against the pod's memory limit.
+    Memory,
+}
+
+impl EmptyDirMedium {
+    /// The Kubernetes `emptyDir.medium` string.
+    pub fn as_k8s_str(self) -> &'static str {
+        match self {
+            Self::Memory => "Memory",
+        }
+    }
+}
+
+/// The `emptyDir` half of an [`EmptyDirVolume`]; mirrors the Kubernetes
+/// `EmptyDirVolumeSource` fields we support.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct EmptyDirSource {
+    /// `Memory` for a tmpfs. Absent uses the node's disk, which Kata shares
+    /// into the guest over virtio-fs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub medium: Option<EmptyDirMedium>,
+
+    /// Upper bound on the volume's size (e.g. `4Gi`). For `medium: Memory` it
+    /// also caps how much of the pod's memory limit the volume can use.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size_limit: Option<ResourceQuantity>,
+}
+
+/// An extra `emptyDir` volume and where it is mounted (issue #62).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct EmptyDirVolume {
+    /// Pod volume name: a DNS-1123 label, unique among the sandbox's volumes
+    /// and `volumeClaimTemplates` names.
+    #[schemars(regex(pattern = r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"), length(max = 63))]
+    pub name: String,
+
+    /// Absolute path the volume is mounted at in the workload container. Must
+    /// not equal another volume's or a `volumeClaimTemplate`'s mount path, nor
+    /// overlap envd's own paths (`/sandbawks/bin`, `/var/tmp/envd/run`).
+    pub mount_path: String,
+
+    /// The `emptyDir` settings.
+    #[serde(default)]
+    pub empty_dir: EmptyDirSource,
+}
+
+/// A set of [`EmptyDirVolume`]s that cannot be mounted (issue #62).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("invalid volumes: {0}")]
+pub struct InvalidVolumes(pub String);
+
+/// Whether `s` is a valid DNS-1123 label: 1..=63 chars, lowercase `[a-z0-9-]`,
+/// starting and ending alphanumeric. Mirrors the `pattern`/`maxLength` the CRD
+/// schema emits for volume names.
+pub fn is_dns1123_label(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    if bytes.is_empty() || bytes.len() > 63 {
+        return false;
+    }
+    let is_alnum = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit();
+    is_alnum(bytes[0])
+        && is_alnum(bytes[bytes.len() - 1])
+        && bytes.iter().all(|&b| is_alnum(b) || b == b'-')
+}
+
+/// The container mount path of one `volumeClaimTemplate`: the
+/// [`crate::VCT_MOUNT_PATH_ANNOTATION`] annotation, else `/<name>`. A blank
+/// annotation falls back, so an empty override never yields an empty path.
+pub fn vct_mount_path(template: &VolumeClaimTemplate) -> String {
+    template
+        .metadata
+        .annotations
+        .get(crate::VCT_MOUNT_PATH_ANNOTATION)
+        .map(|p| p.trim())
+        .filter(|p| !p.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("/{}", template.metadata.name))
+}
+
+/// Split an absolute path into its components, dropping empty and `.` ones.
+/// `None` when it is relative, has a `..`, or has a NUL or `:`.
+fn mount_components(path: &str) -> Option<Vec<&str>> {
+    if !path.starts_with('/') || path.contains(['\0', ':']) {
+        return None;
+    }
+    let mut parts = Vec::new();
+    for c in path.split('/') {
+        match c {
+            "" | "." => {}
+            ".." => return None,
+            c => parts.push(c),
+        }
+    }
+    Some(parts)
+}
+
+/// Validate the extra `emptyDir` volumes of a *resolved* sandbox against its
+/// `volumeClaimTemplates` (issue #62).
+///
+/// Rejects an invalid or duplicate name (also against the claim names and envd's
+/// own volume), a `mountPath` that is not absolute or has `..`, one equal to
+/// another volume's or a claim's mount path, one that is, contains or lies under
+/// an envd path (including `/`), and a malformed `sizeLimit`. Both the gateway
+/// at create and the controller at pod-input resolution call it, so a
+/// hand-applied CR gets the same answer.
+///
+/// # Errors
+///
+/// [`InvalidVolumes`] naming the first offending volume.
+pub fn validate_volumes(
+    volumes: &[EmptyDirVolume],
+    claims: &[VolumeClaimTemplate],
+) -> Result<(), InvalidVolumes> {
+    let err = |m: String| Err(InvalidVolumes(m));
+    let reserved: [(&str, Vec<&str>); 2] = [
+        (
+            crate::ENVD_BIN_DIR,
+            mount_components(crate::ENVD_BIN_DIR).unwrap_or_default(),
+        ),
+        (
+            crate::ENVD_RUN_DIR,
+            mount_components(crate::ENVD_RUN_DIR).unwrap_or_default(),
+        ),
+    ];
+    let mut names: Vec<&str> = claims.iter().map(|c| c.metadata.name.as_str()).collect();
+    names.push(crate::ENVD_BIN_VOLUME);
+    let claim_paths: Vec<(String, Vec<String>)> = claims
+        .iter()
+        .filter_map(|c| {
+            let p = vct_mount_path(c);
+            let parts = mount_components(&p)?
+                .into_iter()
+                .map(str::to_owned)
+                .collect();
+            Some((p, parts))
+        })
+        .collect();
+    let mut seen_paths: Vec<Vec<&str>> = Vec::with_capacity(volumes.len());
+
+    for v in volumes {
+        let name = v.name.as_str();
+        if !is_dns1123_label(name) {
+            return err(format!(
+                "volume name {name:?} is not a lowercase DNS-1123 label (alphanumerics and \
+                 '-', starting and ending alphanumeric, at most 63 characters)"
+            ));
+        }
+        if names.contains(&name) {
+            return err(format!(
+                "volume name {name:?} is already used by another volume, a \
+                 volumeClaimTemplate or envd's own volume"
+            ));
+        }
+        names.push(name);
+
+        let Some(parts) = mount_components(&v.mount_path) else {
+            return err(format!(
+                "volume {name:?}: mountPath {:?} must be an absolute path without '..'",
+                v.mount_path
+            ));
+        };
+        if let Some((path, _)) = reserved
+            .iter()
+            .find(|(_, r)| parts.starts_with(r) || r.starts_with(&parts))
+        {
+            return err(format!(
+                "volume {name:?}: mountPath {:?} overlaps envd's {path}",
+                v.mount_path
+            ));
+        }
+        if seen_paths.contains(&parts) {
+            return err(format!(
+                "volume {name:?}: mountPath {:?} is already used by another volume",
+                v.mount_path
+            ));
+        }
+        if let Some((path, _)) = claim_paths.iter().find(|(_, c)| c.iter().eq(parts.iter())) {
+            return err(format!(
+                "volume {name:?}: mountPath {:?} collides with a volumeClaimTemplate \
+                 mounted at {path:?}",
+                v.mount_path
+            ));
+        }
+        seen_paths.push(parts);
+
+        if let Some(limit) = &v.empty_dir.size_limit {
+            if limit.as_str().parse::<ResourceQuantity>().is_err() {
+                return err(format!(
+                    "volume {name:?}: sizeLimit {:?} is not a Kubernetes quantity",
+                    limit.as_str()
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Platform-owner control over whether a tenant-authored `Sandbox` may
 /// contribute its own [`VolumeClaimTemplate`]s on top of the ones its
 /// `SandboxTemplate` defines (epic #603 Phase 5 / issue #608).
@@ -1648,6 +1871,72 @@ mod tests {
                 runtime_class: "gvisor".into(),
             }
         );
+    }
+
+    fn dir(name: &str, path: &str) -> super::EmptyDirVolume {
+        super::EmptyDirVolume {
+            name: name.into(),
+            mount_path: path.into(),
+            empty_dir: super::EmptyDirSource::default(),
+        }
+    }
+
+    #[test]
+    fn volumes_accept_docker_memory_volume_and_roundtrip() {
+        let json = r#"{"name":"docker","mountPath":"/var/lib/docker",
+            "emptyDir":{"medium":"Memory","sizeLimit":"4Gi"}}"#;
+        let v: super::EmptyDirVolume = serde_json::from_str(json).expect("parses");
+        assert_eq!(v.empty_dir.medium, Some(super::EmptyDirMedium::Memory));
+        assert_eq!(
+            v.empty_dir.size_limit.as_ref().map(|q| q.as_str()),
+            Some("4Gi")
+        );
+        super::validate_volumes(std::slice::from_ref(&v), &[vct("workspace", "1Gi")])
+            .expect("valid");
+        let back: super::EmptyDirVolume =
+            serde_json::from_str(&serde_json::to_string(&v).unwrap()).unwrap();
+        assert_eq!(back, v);
+        // `emptyDir` may be omitted: a node-disk emptyDir.
+        let bare: super::EmptyDirVolume =
+            serde_json::from_str(r#"{"name":"scratch","mountPath":"/scratch"}"#).unwrap();
+        assert_eq!(bare.empty_dir, super::EmptyDirSource::default());
+    }
+
+    #[test]
+    fn volumes_reject_bad_names_and_paths() {
+        let bad = |vols: Vec<super::EmptyDirVolume>, claims: &[VolumeClaimTemplate]| {
+            super::validate_volumes(&vols, claims)
+                .expect_err("must be rejected")
+                .0
+        };
+        assert!(bad(vec![dir("Bad_Name", "/a")], &[]).contains("DNS-1123"));
+        assert!(bad(vec![dir("a", "/x"), dir("a", "/y")], &[]).contains("already used"));
+        assert!(
+            bad(vec![dir("workspace", "/x")], &[vct("workspace", "1Gi")]).contains("already used")
+        );
+        assert!(bad(vec![dir("sandbawks-envd-bin", "/x")], &[]).contains("already used"));
+        assert!(bad(vec![dir("a", "relative")], &[]).contains("absolute"));
+        assert!(bad(vec![dir("a", "/x/../etc")], &[]).contains("absolute"));
+        assert!(bad(vec![dir("a", "/x"), dir("b", "/x/")], &[]).contains("another volume"));
+        // `/workspace` is the default mount path of the claim named `workspace`.
+        assert!(
+            bad(vec![dir("a", "/workspace")], &[vct("workspace", "1Gi")])
+                .contains("volumeClaimTemplate")
+        );
+        // envd's own paths: equal, under, and an ancestor (including `/`).
+        for p in [
+            "/sandbawks/bin",
+            "/sandbawks/bin/x",
+            "/sandbawks",
+            "/",
+            "/var/tmp/envd/run",
+            "/var/tmp",
+        ] {
+            assert!(bad(vec![dir("a", p)], &[]).contains("envd"), "{p}");
+        }
+        let mut v = dir("a", "/x");
+        v.empty_dir.size_limit = Some("4Gi".parse().unwrap());
+        assert!(super::validate_volumes(&[v], &[]).is_ok());
     }
 
     #[test]

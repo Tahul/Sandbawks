@@ -33,18 +33,20 @@ pub use net::host_port;
 pub use resources::{ResourceQuantity, ResourceRequests};
 pub use runtime::{
     noop_sink, noop_source, PodReadiness, PodRef, PodTerminationCause, RestorePlacement,
-    RuntimeAdapter, RuntimeError, SnapshotManifest, VolumePopulate, ENVD_POPULATE_ENV,
-    ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV, ENVD_RUN_DIR, POPULATED_MARKER,
-    POPULATE_FROM_ANNOTATION,
+    RuntimeAdapter, RuntimeError, SnapshotManifest, VolumePopulate, ENVD_BIN_DIR, ENVD_BIN_VOLUME,
+    ENVD_POPULATE_ENV, ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV, ENVD_RUN_DIR,
+    POPULATED_MARKER, POPULATE_FROM_ANNOTATION, VCT_MOUNT_PATH_ANNOTATION,
 };
 pub use sandbox::{
-    canonical_capability_name, clone_needs_guest_identity_reset, is_kata_runtime_class,
-    merge_egress_policies, merge_volume_claim_templates, resolve_effective_persistence_mode,
-    ContainerCapabilities, ContainerSecurityContext, NetworkPolicy, PersistenceMode,
-    PodSecurityContext, PodStatusSummary, RestoreSource, Sandbox, SandboxCondition, SandboxPhase,
-    SandboxSpec, SandboxStatus, Toleration, UnsupportedContainerSecurityContext,
-    UnsupportedPersistenceMode, VctMergeOutcome, VctSuppression, VctSuppressionReason,
-    VolumeClaimSpec, VolumeClaimTemplate, VolumeClaimTemplateMetadata, VolumeClaimTemplatesPolicy,
+    canonical_capability_name, clone_needs_guest_identity_reset, is_dns1123_label,
+    is_kata_runtime_class, merge_egress_policies, merge_volume_claim_templates,
+    resolve_effective_persistence_mode, validate_volumes, vct_mount_path, ContainerCapabilities,
+    ContainerSecurityContext, EmptyDirMedium, EmptyDirSource, EmptyDirVolume, InvalidVolumes,
+    NetworkPolicy, PersistenceMode, PodSecurityContext, PodStatusSummary, RestoreSource, Sandbox,
+    SandboxCondition, SandboxPhase, SandboxSpec, SandboxStatus, Toleration,
+    UnsupportedContainerSecurityContext, UnsupportedPersistenceMode, VctMergeOutcome,
+    VctSuppression, VctSuppressionReason, VolumeClaimSpec, VolumeClaimTemplate,
+    VolumeClaimTemplateMetadata, VolumeClaimTemplatesPolicy,
 };
 pub use sandbox_template::{SandboxTemplate, SandboxTemplateSpec};
 pub use snapshot::{

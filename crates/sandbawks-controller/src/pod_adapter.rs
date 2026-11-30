@@ -19,13 +19,13 @@ use std::path::{Component, Path};
 use async_trait::async_trait;
 use k8s_openapi::api::core::v1::ResourceRequirements;
 use k8s_openapi::api::core::v1::{
-    Affinity, Capabilities as K8sCapabilities, Container, ContainerPort, EnvVar, EnvVarSource,
-    HostPathVolumeSource, NodeAffinity, NodeSelector, NodeSelectorRequirement, NodeSelectorTerm,
-    ObjectFieldSelector, PersistentVolumeClaim, PersistentVolumeClaimSpec,
-    PersistentVolumeClaimVolumeSource, Pod, PodSecurityContext as K8sPodSecurityContext, PodSpec,
-    Probe, Secret, SecretKeySelector, SecurityContext as K8sSecurityContext, TCPSocketAction,
-    Toleration as K8sToleration, TypedLocalObjectReference, Volume, VolumeMount,
-    VolumeResourceRequirements,
+    Affinity, Capabilities as K8sCapabilities, Container, ContainerPort, EmptyDirVolumeSource,
+    EnvVar, EnvVarSource, HostPathVolumeSource, NodeAffinity, NodeSelector,
+    NodeSelectorRequirement, NodeSelectorTerm, ObjectFieldSelector, PersistentVolumeClaim,
+    PersistentVolumeClaimSpec, PersistentVolumeClaimVolumeSource, Pod,
+    PodSecurityContext as K8sPodSecurityContext, PodSpec, Probe, Secret, SecretKeySelector,
+    SecurityContext as K8sSecurityContext, TCPSocketAction, Toleration as K8sToleration,
+    TypedLocalObjectReference, Volume, VolumeMount, VolumeResourceRequirements,
 };
 // `networking::v1` carries the egress NetworkPolicy types (issue #443). The
 // k8s `NetworkPolicy` is aliased so it never collides with the CRD-side
@@ -43,11 +43,12 @@ use kube::api::{
 };
 use kube::{Api, Client, ResourceExt};
 use sandbawks_types::{
-    canonical_capability_name, PodReadiness, PodRef, PodStatusSummary, PodTerminationCause,
-    RestorePlacement, RestoreSource, RuntimeAdapter, RuntimeError, Sandbox, SnapshotManifest,
-    SnapshotSink, SnapshotSource, VolumeClaimTemplate, VolumePopulate, ENVD_POPULATE_ENV,
-    ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV, ENVD_STAGED_LABEL, POPULATE_FROM_ANNOTATION,
-    RUNSC_VERSION_LABEL, SANDBOX_NAME_LABEL,
+    canonical_capability_name, is_dns1123_label, vct_mount_path, PodReadiness, PodRef,
+    PodStatusSummary, PodTerminationCause, RestorePlacement, RestoreSource, RuntimeAdapter,
+    RuntimeError, Sandbox, SnapshotManifest, SnapshotSink, SnapshotSource, VolumeClaimTemplate,
+    VolumePopulate, ENVD_BIN_DIR, ENVD_BIN_VOLUME, ENVD_POPULATE_ENV, ENVD_RELOCATE_TARGET,
+    ENVD_RELOCATE_TARGET_ENV, ENVD_STAGED_LABEL, POPULATE_FROM_ANNOTATION, RUNSC_VERSION_LABEL,
+    SANDBOX_NAME_LABEL,
 };
 
 /// envd's well-known gRPC port. Matches `DEFAULT_LISTEN` in
@@ -289,21 +290,6 @@ const ANNOTATION_PREFER_NO_EVICTION: &str = "descheduler.alpha.kubernetes.io/pre
 /// `DefaultEvictor` parses this as a bool, so it must be `"true"`.
 const ANNOTATION_PREFER_NO_EVICTION_VALUE: &str = "true";
 
-/// Annotation on a [`VolumeClaimTemplate`]'s metadata naming the container
-/// path its PVC mounts at (#603 Phase 2, issue #605).
-///
-/// The CRD's `volumeClaimTemplate` mirrors StatefulSet semantics — it declares
-/// the *volume*, not where the workload mounts it — but unlike a StatefulSet,
-/// a Sandbox exposes no per-container `volumeMounts` surface for the user to
-/// supply a mount path on. This annotation is that surface: set it to mount the
-/// volume at an explicit path (e.g. `/home/user/workspace`). When absent, the
-/// path defaults to `/<volume-name>` (see [`vct_mount_path`]), so a template
-/// named `workspace` mounts at `/workspace` with no annotation — the headline
-/// acceptance shape for epic #603. It lives on `metadata.annotations` (a
-/// free-form map already in the Phase 1 CRD) so Phase 2 adds the mount path
-/// without a schema change.
-const VCT_MOUNT_PATH_ANNOTATION: &str = "sandbawks.dev/mount-path";
-
 /// Host directory the `sandbawks-node` DaemonSet stages the static
 /// `envd` binary into (as `<dir>/envd`). The sandbox Pod mounts this
 /// directory read-only and execs the binary, so envd runs *inside* the
@@ -336,15 +322,9 @@ const VCT_MOUNT_PATH_ANNOTATION: &str = "sandbawks.dev/mount-path";
 /// staged binary later disappears is #282.
 const ENVD_STAGE_HOSTPATH: &str = "/var/lib/sandbawks/envd";
 
-/// In-Pod mount point for [`ENVD_STAGE_HOSTPATH`].
-const ENVD_BIN_DIR: &str = "/sandbawks/bin";
-
 /// Absolute path of the staged `envd` binary inside the container —
 /// [`ENVD_BIN_DIR`] + `/envd`.
 const ENVD_BIN_PATH: &str = "/sandbawks/bin/envd";
-
-/// Volume name for the node-staged envd binary mount.
-const ENVD_BIN_VOLUME: &str = "sandbawks-envd-bin";
 
 /// Headroom, in bytes, added to a sandbox Pod's memory request/limit to cover
 /// the relocated envd copy (epic #466). envd copies itself onto
@@ -1946,6 +1926,33 @@ impl PodAdapter {
             })
             .collect();
 
+        // Issue #62: extra `emptyDir` volumes (memory-backed ones for Docker on
+        // Kata). `resolve_pod_inputs` validated names and paths against the
+        // claims above, so they cannot collide with them or with envd's mounts.
+        // A Memory volume counts against the container's memory limit; the
+        // limit is not padded for it, the template's `defaultResources` is the
+        // place to size it.
+        let empty_dirs = sandbox.spec.volumes.as_deref().unwrap_or(&[]);
+        volumes.extend(empty_dirs.iter().map(|v| {
+            Volume {
+                name: v.name.clone(),
+                empty_dir: Some(EmptyDirVolumeSource {
+                    medium: v.empty_dir.medium.map(|m| m.as_k8s_str().to_owned()),
+                    size_limit: v
+                        .empty_dir
+                        .size_limit
+                        .as_ref()
+                        .map(|q| Quantity(q.as_str().to_owned())),
+                }),
+                ..Default::default()
+            }
+        }));
+        let empty_dir_mounts = empty_dirs.iter().map(|v| VolumeMount {
+            name: v.name.clone(),
+            mount_path: v.mount_path.clone(),
+            ..Default::default()
+        });
+
         // Epic #484: a scheduler-placed restore Pod is created *before* its
         // snapshot is staged, so the restore must wait for the node's `Stage`
         // job to finish. That wait lives in the restore shim, NOT in a Pod init
@@ -2216,7 +2223,12 @@ impl PodAdapter {
                     env: Some(env),
                     resources: Some(resources),
                     // envd seed mount first, then the PVC-backed mounts (#605).
-                    volume_mounts: Some(std::iter::once(bin_mount).chain(pvc_mounts).collect()),
+                    volume_mounts: Some(
+                        std::iter::once(bin_mount)
+                            .chain(pvc_mounts)
+                            .chain(empty_dir_mounts)
+                            .collect(),
+                    ),
                     // Issue #350: kubelet `Ready` reflects the `:49983` gRPC
                     // listener accepting, not just "process started".
                     readiness_probe: Some(readiness_probe),
@@ -2303,48 +2315,6 @@ fn validate_volume_claim_template_names(templates: &[VolumeClaimTemplate]) -> Re
         }
     }
     Ok(())
-}
-
-/// Whether `s` is a valid DNS-1123 label — the Kubernetes name rule a Pod
-/// volume name must satisfy: 1..=63 chars, lowercase `[a-z0-9-]`, with the
-/// first and last character alphanumeric.
-///
-/// Implemented by hand (no `regex` dependency) since it runs over a handful of
-/// short strings; it mirrors the `pattern`/`maxLength` the CRD schema emits for
-/// the same field, so the controller and apiserver agree on what is valid.
-fn is_dns1123_label(s: &str) -> bool {
-    let bytes = s.as_bytes();
-    if bytes.is_empty() || bytes.len() > 63 {
-        return false;
-    }
-    let is_alnum = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit();
-    // First and last must be alphanumeric (a `-` may not lead or trail).
-    if !is_alnum(bytes[0]) || !is_alnum(bytes[bytes.len() - 1]) {
-        return false;
-    }
-    bytes.iter().all(|&b| is_alnum(b) || b == b'-')
-}
-
-/// Resolve the container mount path for one `volumeClaimTemplate` (#603 Phase
-/// 2, issue #605).
-///
-/// A Sandbox has no per-container `volumeMounts` surface (unlike a
-/// StatefulSet's pod template), so the mount path is taken from the optional
-/// [`VCT_MOUNT_PATH_ANNOTATION`] on the template metadata, falling back to
-/// `/<volume-name>`. The fallback makes the common case ergonomic — a template
-/// named `workspace` mounts at `/workspace` — and the annotation covers
-/// arbitrary paths (`/home/user/data`) without a CRD change. A blank/whitespace
-/// annotation value is ignored and falls back, so an empty override can never
-/// produce an invalid empty `mountPath`.
-fn vct_mount_path(template: &VolumeClaimTemplate) -> String {
-    template
-        .metadata
-        .annotations
-        .get(VCT_MOUNT_PATH_ANNOTATION)
-        .map(|p| p.trim())
-        .filter(|p| !p.is_empty())
-        .map(str::to_owned)
-        .unwrap_or_else(|| format!("/{}", template.metadata.name))
 }
 
 /// The `sandbawks.dev/populate-from` source for one `volumeClaimTemplate`, if it
@@ -3220,6 +3190,7 @@ impl RuntimeAdapter for PodAdapter {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sandbawks_types::VCT_MOUNT_PATH_ANNOTATION;
 
     /// Only the keys present in the (mocked) environment are forwarded,
     /// and they keep [`FORWARDED_OTEL_VARS`] declaration order regardless
@@ -3476,6 +3447,7 @@ mod tests {
                 node_selector: None,
                 security_context: None,
                 container_security_context: None,
+                volumes: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,
@@ -3623,6 +3595,68 @@ mod tests {
         assert_eq!(sc.supplemental_groups, None);
     }
 
+    /// Issue #62: extra emptyDir volumes become Pod volumes plus workload mounts,
+    /// the memory-backed one with `medium: Memory` and its size limit; absent,
+    /// the Pod has only envd's mount.
+    #[test]
+    fn pod_carries_empty_dir_volumes() {
+        use sandbawks_types::{EmptyDirMedium, EmptyDirSource, EmptyDirVolume};
+
+        let spec = |sb: &Sandbox| {
+            PodAdapter::pod_spec_for(sb, "img:latest", None)
+                .spec
+                .unwrap()
+        };
+        let none = spec(&minimal_sandbox("sbx-ed-none"));
+        assert_eq!(none.volumes.as_ref().map(Vec::len), Some(1));
+
+        let mut sandbox = minimal_sandbox("sbx-ed");
+        sandbox.spec.volumes = Some(vec![
+            EmptyDirVolume {
+                name: "docker".into(),
+                mount_path: "/var/lib/docker".into(),
+                empty_dir: EmptyDirSource {
+                    medium: Some(EmptyDirMedium::Memory),
+                    size_limit: Some("4Gi".parse().unwrap()),
+                },
+            },
+            EmptyDirVolume {
+                name: "scratch".into(),
+                mount_path: "/scratch".into(),
+                empty_dir: EmptyDirSource::default(),
+            },
+        ]);
+        let pod = spec(&sandbox);
+        let vols = pod.volumes.expect("volumes");
+        let docker = vols
+            .iter()
+            .find(|v| v.name == "docker")
+            .expect("docker volume");
+        let ed = docker.empty_dir.as_ref().expect("emptyDir");
+        assert_eq!(ed.medium.as_deref(), Some("Memory"));
+        assert_eq!(ed.size_limit.as_ref().map(|q| q.0.as_str()), Some("4Gi"));
+        let scratch = vols
+            .iter()
+            .find(|v| v.name == "scratch")
+            .expect("scratch volume");
+        let ed = scratch.empty_dir.as_ref().expect("emptyDir");
+        assert_eq!(
+            (ed.medium.as_deref(), ed.size_limit.is_none()),
+            (None, true)
+        );
+        let mounts = pod.containers[0].volume_mounts.clone().expect("mounts");
+        let paths: Vec<_> = mounts
+            .iter()
+            .map(|m| (m.name.as_str(), m.mount_path.as_str()))
+            .collect();
+        assert!(paths.contains(&("docker", "/var/lib/docker")), "{paths:?}");
+        assert!(paths.contains(&("scratch", "/scratch")), "{paths:?}");
+        assert!(
+            paths.contains(&(ENVD_BIN_VOLUME, ENVD_BIN_DIR)),
+            "{paths:?}"
+        );
+    }
+
     /// Issue #61: the Sandbox's container securityContext is translated onto
     /// the workload container; absent, the container has none.
     #[test]
@@ -3709,6 +3743,7 @@ mod tests {
                 node_selector: None,
                 security_context: None,
                 container_security_context: None,
+                volumes: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,
@@ -4937,6 +4972,7 @@ mod tests {
                 node_selector: None,
                 security_context: None,
                 container_security_context: None,
+                volumes: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,

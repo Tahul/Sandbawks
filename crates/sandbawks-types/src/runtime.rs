@@ -51,6 +51,16 @@ use crate::Sandbox;
 /// so the `runsc checkpoint` capture property above is unchanged.
 pub const ENVD_RUN_DIR: &str = "/var/tmp/envd/run";
 
+/// In-pod mount point of the node-staged envd binary (read-only hostPath).
+pub const ENVD_BIN_DIR: &str = "/sandbawks/bin";
+
+/// Pod volume name of the node-staged envd binary mount.
+pub const ENVD_BIN_VOLUME: &str = "sandbawks-envd-bin";
+
+/// `volumeClaimTemplates` metadata annotation naming the absolute container
+/// path its volume mounts at; absent, the path is `/<volume-name>`.
+pub const VCT_MOUNT_PATH_ANNOTATION: &str = "sandbawks.dev/mount-path";
+
 /// Absolute in-container rootfs path envd relocates (copies + re-execs) itself
 /// onto on cold start — [`ENVD_RUN_DIR`] + `/envd`. Value of
 /// [`ENVD_RELOCATE_TARGET_ENV`]; the controller sets that env on every

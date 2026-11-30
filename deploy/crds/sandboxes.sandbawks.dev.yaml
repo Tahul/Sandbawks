@@ -365,6 +365,47 @@ spec:
                   type: object
                 nullable: true
                 type: array
+              volumes:
+                description: |-
+                  Extra `emptyDir` volumes mounted in the workload container (issue #62, epic #65). The use is Docker on Kata, which needs `/var/lib/docker` on a memory-backed `emptyDir` (Kata's virtio-fs rootfs makes overlayfs fail with `invalid argument`).
+
+                  Resolved from the template's [`crate::SandboxTemplateSpec::volumes`] at [`resolve_pod_inputs`] with the same precedence as [`Self::container_security_context`]: an explicit CR value (even an empty list) replaces the template's list wholesale; the template only fills an absent slot. See [`validate_volumes`] for what is rejected.
+
+                  A `medium: Memory` volume counts against the pod's memory limit. An `emptyDir` is lost when the pod is deleted, which `filesystem`-mode pause does.
+
+                  [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
+                items:
+                  description: 'An extra `emptyDir` volume and where it is mounted (issue #62).'
+                  properties:
+                    emptyDir:
+                      default: {}
+                      description: The `emptyDir` settings.
+                      properties:
+                        medium:
+                          description: '`Memory` for a tmpfs. Absent uses the node''s disk, which Kata shares into the guest over virtio-fs.'
+                          enum:
+                          - Memory
+                          nullable: true
+                          type: string
+                        sizeLimit:
+                          description: 'Upper bound on the volume''s size (e.g. `4Gi`). For `medium: Memory` it also caps how much of the pod''s memory limit the volume can use.'
+                          nullable: true
+                          type: string
+                      type: object
+                    mountPath:
+                      description: Absolute path the volume is mounted at in the workload container. Must not equal another volume's or a `volumeClaimTemplate`'s mount path, nor overlap envd's own paths (`/sandbawks/bin`, `/var/tmp/envd/run`).
+                      type: string
+                    name:
+                      description: 'Pod volume name: a DNS-1123 label, unique among the sandbox''s volumes and `volumeClaimTemplates` names.'
+                      maxLength: 63
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                      type: string
+                  required:
+                  - mountPath
+                  - name
+                  type: object
+                nullable: true
+                type: array
             required:
             - resources
             - templateRef

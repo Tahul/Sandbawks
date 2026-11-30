@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::resources::ResourceRequests;
 use crate::sandbox::{
-    ContainerSecurityContext, NetworkPolicy, PersistenceMode, PodSecurityContext, Toleration,
-    VolumeClaimTemplate, VolumeClaimTemplatesPolicy,
+    ContainerSecurityContext, EmptyDirVolume, NetworkPolicy, PersistenceMode, PodSecurityContext,
+    Toleration, VolumeClaimTemplate, VolumeClaimTemplatesPolicy,
 };
 
 /// A reusable definition for a class of sandboxes.
@@ -127,6 +127,22 @@ pub struct SandboxTemplateSpec {
     /// [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub container_security_context: Option<ContainerSecurityContext>,
+
+    /// Extra `emptyDir` volumes every sandbox minted from this template mounts
+    /// (issue #62, epic #65), including memory-backed ones: Docker on Kata
+    /// needs `/var/lib/docker` on `emptyDir: {medium: Memory}`. Propagated into
+    /// each minted Sandbox's [`crate::SandboxSpec::volumes`] at
+    /// [`resolve_pod_inputs`] (explicit Sandbox value wins).
+    ///
+    /// A `medium: Memory` volume counts against the pod's memory limit, so size
+    /// `defaultResources.memory` for it as well as the workload. An `emptyDir`
+    /// is lost when the pod is deleted (`filesystem`-mode pause). Mount paths
+    /// must not collide with a `volumeClaimTemplates` mount or envd's own; see
+    /// [`crate::validate_volumes`].
+    ///
+    /// [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volumes: Option<Vec<EmptyDirVolume>>,
 
     /// Persistence strategy every sandbox minted from this template inherits
     /// (epic #603), unless the Sandbox overrides it. Propagated into each
