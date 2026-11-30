@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 280,
+  "next_claim_seq": 288,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "964939734c6fd02cffe422d71e4f947688ab54961410666116f36dd918351be1"
+    "mac": "37b045e79c05a170cab8f61b257ca8ba794ffd87f1e5c30be428b65878bc193b"
   },
-  "next_evidence_seq": 366,
+  "next_evidence_seq": 380,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "9ed116b41263fbcd38d15f3b738d2a827a70c1bf1e635eeb78850c5f7982ce38"
+    "mac": "cdd806a2a0c38ca831e8a9fa553a529d147b20e8d3e5c5344cdf0797a40a4471"
   },
   "claims": [
     {
@@ -15921,6 +15921,28 @@
             "by": "server",
             "mac": "37f30579653cfe4e86ed6bd5d7210c52bcc36a3a0cc62ffc555bf8a2ccaf5ae3"
           }
+        },
+        {
+          "id": "EVD-0376",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/reference/e2b-api.md:108-139 (head 2403eb0)",
+          "summary": "Re-read at 2403eb0: the section no longer says the gateway fails to forward the user; it says it forwards on every proxied call.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/e2b-api.md",
+              "lines": {
+                "start": 108,
+                "end": 139
+              },
+              "commit": "2403eb0437ef483aa478bcd6c75b3dde292fc44f"
+            }
+          },
+          "recorded_at": "2026-11-30T22:33:45.169157627Z",
+          "seal": {
+            "by": "server",
+            "mac": "739d5b4ddb7c2a72dac0d411407f39676247c8b0e3474c5abb30bd33ebd82d9b"
+          }
         }
       ],
       "verdicts": [
@@ -15949,13 +15971,26 @@
             "by": "server",
             "mac": "577a61e725d8856b8fe9be0f7e819332b9ad3b40cb896fce9433511d5651f4cb"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Doc section no longer says the gateway does not forward the user.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0376"
+          ],
+          "recorded_at": "2026-11-30T22:33:50.425872861Z",
+          "seal": {
+            "by": "server",
+            "mac": "b914644259c9b7740420ce68fdaae4960e4424226b33b42466223347cb773fb4"
+          }
         }
       ],
       "created_at": "2026-11-30T21:42:38.962744205Z",
-      "updated_at": "2026-11-30T22:29:02.299970274Z",
+      "updated_at": "2026-11-30T22:33:50.425872861Z",
       "seal": {
         "by": "server",
-        "mac": "0a6d3887aee852ca6c6333b23ae9c363ce861ff9c2068a99590068e2fcb66042"
+        "mac": "bb9699274a40c51f767af5ab1a39f226e010d22f1b58cb3b7cb3c89c577dced1"
       }
     },
     {
@@ -17176,6 +17211,18 @@
             "by": "server",
             "mac": "b265fd4c23091eab89b5c516442e84c3c8fa105e31ca29112033d51c8a409c64"
           }
+        },
+        {
+          "id": "EVD-0377",
+          "kind": "analysis",
+          "locator": "children of CLM-0263 at head 2403eb0",
+          "summary": "Active children all supported at 2403eb0: CLM-0264, 0266, 0267, 0268, 0269, 0270, 0271, 0272, 0273, 0275, 0276, 0279, 0280, 0281, 0282, 0283, 0284, 0285. Retired and replaced: 0265 (by 0280, 0282), 0274 (by 0281), 0277 (by 0283), 0278 (by 0284). The issue's forwarding requirements hold, plus the signed-URL rule.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T22:33:54.476649292Z",
+          "seal": {
+            "by": "server",
+            "mac": "501087247c7aeea9eb2233fc3e00dd43461086160bb7f5ac85c5ac378974658d"
+          }
         }
       ],
       "verdicts": [
@@ -17191,13 +17238,26 @@
             "by": "server",
             "mac": "40805201e6f54fb1ecb8fe90dc880cbb0561f6f8e506e21ab8f90418feb45fa8"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All active children supported at 2403eb0; overstated ones retired and replaced.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0377"
+          ],
+          "recorded_at": "2026-11-30T22:33:56.649739326Z",
+          "seal": {
+            "by": "server",
+            "mac": "bd06113aa639581006fdae1a767e7bf4e1f9d4124509b9edb81882c68b06a084"
+          }
         }
       ],
       "created_at": "2026-11-30T22:27:33.985680962Z",
-      "updated_at": "2026-11-30T22:29:09.178798646Z",
+      "updated_at": "2026-11-30T22:33:56.649739326Z",
       "seal": {
         "by": "server",
-        "mac": "42309aa45389eadbe76bc4539a508966fe6f9eaf51285326367eed4242ae7f62"
+        "mac": "4190893644e5199a31881c5e60888653f2352f267790ba957cb1b16bc68291d1"
       }
     },
     {
@@ -17307,7 +17367,9 @@
         "from-issue:67"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Overstates after 2403eb0: the header fallback now applies only to token-authenticated /files requests. Replaced by CLM-0280 (token path) and CLM-0282 (signature path).",
+        "retired_at": "2026-11-30T22:33:30.855875902Z"
       },
       "evidence": [
         {
@@ -17372,10 +17434,10 @@
         }
       ],
       "created_at": "2026-11-30T22:27:33.985680962Z",
-      "updated_at": "2026-11-30T22:29:02.033459657Z",
+      "updated_at": "2026-11-30T22:33:30.855875902Z",
       "seal": {
         "by": "server",
-        "mac": "427559645c8aaaef8dcd9025441261785304112edefcbda7a98cd7b2e75d7f5c"
+        "mac": "f4ab3b8d62746752cf02518aa6a52bd7256f113ac4bafbb20a80d6abd29c8bb1"
       }
     },
     {
@@ -17867,6 +17929,28 @@
             "by": "server",
             "mac": "a055c69d54aa862b05b3dced3acee277723092badac2b4e98a9e0d721eac483d"
           }
+        },
+        {
+          "id": "EVD-0374",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/reference/e2b-api.md:108-139 (head 2403eb0)",
+          "summary": "Re-read at 2403eb0: no \"does not forward\" caution remains (grep empty); the forwarding paragraph at 130-136 describes forwarding, now including the signed-URL-only rule. Still supported.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/e2b-api.md",
+              "lines": {
+                "start": 108,
+                "end": 139
+              },
+              "commit": "2403eb0437ef483aa478bcd6c75b3dde292fc44f"
+            }
+          },
+          "recorded_at": "2026-11-30T22:33:45.106601522Z",
+          "seal": {
+            "by": "server",
+            "mac": "de53e9fe2bbaafa312c11d920c3e83803a2db0d91571682235e53b8596fff0d0"
+          }
         }
       ],
       "verdicts": [
@@ -17883,13 +17967,26 @@
             "by": "server",
             "mac": "8d500f67a01195f60fec200d9cf0aca3df8062730b1ff3e96bd5e86ae819bbed"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-read at 2403eb0, caution gone and forwarding described.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0374"
+          ],
+          "recorded_at": "2026-11-30T22:33:50.346439371Z",
+          "seal": {
+            "by": "server",
+            "mac": "705e6da274245ce70140a214d015fbccf7cb571840a1df4de6c0b199347c8cf2"
+          }
         }
       ],
       "created_at": "2026-11-30T22:27:33.985680962Z",
-      "updated_at": "2026-11-30T22:29:02.153616493Z",
+      "updated_at": "2026-11-30T22:33:50.346439371Z",
       "seal": {
         "by": "server",
-        "mac": "32009814b7ba25c2b8dff7a83704abebe23811017ef7aa8840d64251c6cad09a"
+        "mac": "61bac12fbac38a368cdb5f3ad9cda4e78d7f73d9f9cc54c3882394bf394256b3"
       }
     },
     {
@@ -17934,6 +18031,28 @@
             "by": "server",
             "mac": "42e6a9e973a03a3a7b4241518afaa701c5de58e9db19364960b06fa346e55279"
           }
+        },
+        {
+          "id": "EVD-0375",
+          "kind": "inspection",
+          "locator": "changelog/20261130T190000Z-gateway-forwards-requested-user.md:1-42 (head 2403eb0)",
+          "summary": "Changelog note exists at 42 lines and now also records the signed-URL rule (lines 26-29). Still supported.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T190000Z-gateway-forwards-requested-user.md",
+              "lines": {
+                "start": 1,
+                "end": 42
+              },
+              "commit": "2403eb0437ef483aa478bcd6c75b3dde292fc44f"
+            }
+          },
+          "recorded_at": "2026-11-30T22:33:45.145756031Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a9d98c6c1147899650ae890059e62d9ae1b207ba61617870cd2b7a86e792030"
+          }
         }
       ],
       "verdicts": [
@@ -17949,13 +18068,26 @@
             "by": "server",
             "mac": "0b441fb8610d3fe70a1de9ddef14e47603923462097da1718c861451bde480f7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Changelog exists and is current.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0375"
+          ],
+          "recorded_at": "2026-11-30T22:33:50.403948179Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c29aaee6fb536559091756a9d77a873a17a2f86cc1a8c92db5147ce9f8646f9"
+          }
         }
       ],
       "created_at": "2026-11-30T22:27:33.985680962Z",
-      "updated_at": "2026-11-30T22:29:02.170664212Z",
+      "updated_at": "2026-11-30T22:33:50.403948179Z",
       "seal": {
         "by": "server",
-        "mac": "8bfdbac24374efbbc9b07b32b3103500b5d2b287034312249f91bb2935c5bcab"
+        "mac": "5e907e617fbab21dad9507565d03967468d23d465bd83afe51c01cff1dc3cec9"
       }
     },
     {
@@ -17977,7 +18109,9 @@
         "pr-body"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Precedence as worded covers every /files request; after 2403eb0 it holds only for token-authenticated ones. Replaced by CLM-0281.",
+        "retired_at": "2026-11-30T22:33:30.884090974Z"
       },
       "evidence": [
         {
@@ -18019,10 +18153,10 @@
         }
       ],
       "created_at": "2026-11-30T22:27:33.985680962Z",
-      "updated_at": "2026-11-30T22:29:02.187422760Z",
+      "updated_at": "2026-11-30T22:33:30.884090974Z",
       "seal": {
         "by": "server",
-        "mac": "c63ad8ff8850a454f2f668fc3706b39ffe8fe8d75b2ffda581caa36e4911a176"
+        "mac": "18668920f36481b205f975a5124fa70dbc078c8b0192291db8d9828f048d9d98"
       }
     },
     {
@@ -18226,7 +18360,9 @@
         "pr-body"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Names head and count 1206, now 1207 at 2403eb0. Replaced by CLM-0283.",
+        "retired_at": "2026-11-30T22:33:30.917722764Z"
       },
       "evidence": [
         {
@@ -18258,10 +18394,10 @@
         }
       ],
       "created_at": "2026-11-30T22:27:33.985680962Z",
-      "updated_at": "2026-11-30T22:29:02.237586455Z",
+      "updated_at": "2026-11-30T22:33:30.917722764Z",
       "seal": {
         "by": "server",
-        "mac": "84db082ba528df15430e4c72ea507bf98e7f39392daae07eee930dae899aeaed"
+        "mac": "f0c03bcc8a37048c0a984831b9638413632059f9a38955212d4b14608da24b21"
       }
     },
     {
@@ -18283,7 +18419,9 @@
         "pr-body"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Says 8 tests; the file now holds 9. Replaced by CLM-0284.",
+        "retired_at": "2026-11-30T22:33:30.945615446Z"
       },
       "evidence": [
         {
@@ -18325,10 +18463,10 @@
         }
       ],
       "created_at": "2026-11-30T22:27:33.985680962Z",
-      "updated_at": "2026-11-30T22:29:02.254894425Z",
+      "updated_at": "2026-11-30T22:33:30.945615446Z",
       "seal": {
         "by": "server",
-        "mac": "dda73530d5413a6cf6ef507b85561a33c355e50942cf731bfa96e5d0c7e2166f"
+        "mac": "21175edad9a95a494ad28916887c0d28c8c34d5717febec8a8c6efcbae83f36f"
       }
     },
     {
@@ -18397,6 +18535,575 @@
       "seal": {
         "by": "server",
         "mac": "b56543758153e0970125118ddd44da208ac70840f02b9169db4ea70b0caa1f24"
+      }
+    },
+    {
+      "id": "CLM-0280",
+      "statement": "GET and POST /files requests authenticated by X-Access-Token take the user from the non-empty `username` query parameter, else from the Basic Authorization header (so the header is still honoured for token-authenticated requests).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #67 req (1); commit 2403eb0 files_user: 'A request authenticated by X-Access-Token may name its user in either place'",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/envd_proxy.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0366",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-api/src/routes/envd_proxy.rs:181-222 (requested_user, files_user), 2589, 2665",
+          "summary": "files_user computes token_authenticated by verifying X-Access-Token for the resolved sandbox with the same verify_access_token call authorize() uses; when true it returns requested_user(headers, query) (non-empty query, else Basic header). files_get and files_post both call files_user.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/envd_proxy.rs",
+              "lines": {
+                "start": 181,
+                "end": 222
+              },
+              "commit": "2403eb0437ef483aa478bcd6c75b3dde292fc44f"
+            }
+          },
+          "recorded_at": "2026-11-30T22:33:14.578097355Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4a68ec4c72683e12dc456c1e72afc00098e3a0f75146cf9d2b8ef28e9b88eb4"
+          }
+        },
+        {
+          "id": "EVD-0367",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user files_query_username_beats_the_header file_write_forwards_the_username_query_parameter (ok at 2403eb0)",
+          "summary": "With X-Access-Token set: GET with query alice gives alice; GET with no query and Basic bob gives bob; GET with neither gives None; POST with query root gives the root form. The header case passes through the new files_user, so the header is still honoured.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/tests/envd_proxy_user.rs",
+              "lines": {
+                "start": 287,
+                "end": 341
+              },
+              "commit": "2403eb0437ef483aa478bcd6c75b3dde292fc44f"
+            }
+          },
+          "recorded_at": "2026-11-30T22:33:14.605090844Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ee88ab49d868ed91ff6c7d144c34407290f6039e7af682d9d8f04a6817aad49"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "files_user returns requested_user for token-verified requests and tests show query and header both reach envd.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0366",
+            "EVD-0367"
+          ],
+          "recorded_at": "2026-11-30T22:33:30.706140251Z",
+          "seal": {
+            "by": "server",
+            "mac": "21709bd295dd0355944565f9a236b1aa4f416678c3be79fec071cb7ccd6f4c7e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:32:49.927700003Z",
+      "updated_at": "2026-11-30T22:33:30.706140251Z",
+      "seal": {
+        "by": "server",
+        "mac": "69efef8ad781b3d2cfd5c0460e52ada05488c3b4eb0130f41e95bf47ac61dc7c"
+      }
+    },
+    {
+      "id": "CLM-0281",
+      "statement": "On token-authenticated /files requests a non-empty query `username` wins over the Basic header, and an empty query value counts as absent (the header is used).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Draft PR body precedence rule; commit 2403eb0 files_user",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/envd_proxy.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0368",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user files_query_username_beats_the_header; --lib requested_user_prefers_a_non_empty_query_username (ok at 2403eb0)",
+          "summary": "Token-authenticated GET: query alice with header bob gives alice. Unit test: query alice beats header root, query \"\" falls back to root. The empty-query fallback is unit-level only (requested_user), reached through files_user for token requests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/envd_proxy.rs",
+              "lines": {
+                "start": 2848,
+                "end": 2858
+              },
+              "commit": "2403eb0437ef483aa478bcd6c75b3dde292fc44f"
+            }
+          },
+          "recorded_at": "2026-11-30T22:33:14.632050172Z",
+          "seal": {
+            "by": "server",
+            "mac": "78d8b235cad8357f364d548c2867c534088439ecc4dcb1b69909a31d72d34139"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Precedence tested at envd for the query-wins case and at unit level for the empty case.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0368"
+          ],
+          "recorded_at": "2026-11-30T22:33:30.730489070Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6456d0622cd191a9a10f4450f1c766f3e46855aa0e6d253809246ae7fcd69fd"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:32:49.927700003Z",
+      "updated_at": "2026-11-30T22:33:30.730489070Z",
+      "seal": {
+        "by": "server",
+        "mac": "c0d4c0c66e76290b2afe45aaf4940615b792967a44c65f94ac342ecdbb9ab396"
+      }
+    },
+    {
+      "id": "CLM-0282",
+      "statement": "A /files request authenticated only by a URL signature (no valid X-Access-Token), for both upload (POST) and download (GET), ignores the Authorization header and takes only the signed `username` query parameter; an absent or empty username means no user.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Review of PR #69; commit 2403eb0 files_user: 'a signed /files URL let an unsigned Authorization header pick the user'",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/envd_proxy.rs",
+        "crates/sandbawks-api/tests/envd_proxy_user.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0369",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-api/src/routes/envd_proxy.rs:201-222 (files_user else branch) with authorize() at 277-315",
+          "summary": "When X-Access-Token is absent or does not verify (the only case in which authorize() reaches the signature branch), files_user returns the query username filtered for non-empty and never reads Authorization. Both files_get (2589) and files_post (2665) use it, so upload and download share the rule. A wrong token alongside a valid signature also falls into this branch.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/envd_proxy.rs",
+              "lines": {
+                "start": 201,
+                "end": 222
+              },
+              "commit": "2403eb0437ef483aa478bcd6c75b3dde292fc44f"
+            }
+          },
+          "recorded_at": "2026-11-30T22:33:14.659288832Z",
+          "seal": {
+            "by": "server",
+            "mac": "064a5137e75a5245a3e2440d25ad526fea88d6ca71c0d6f069618067e3a4fd17"
+          }
+        },
+        {
+          "id": "EVD-0370",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user signed_url_ignores_an_unsigned_basic_header signed_file_url_forwards_the_signed_username (ok at 2403eb0)",
+          "summary": "POST (write) and GET (read) with a valid signature over an empty username, no X-Access-Token and Authorization Basic root: envd's recorder equals [None, None]. The existing signed-URL test still gives root (signed) and None. Gap: no test pairs a non-empty signed username with a conflicting header (signed name winning), and no test shows a wrong X-Access-Token plus signature.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/tests/envd_proxy_user.rs",
+              "lines": {
+                "start": 385,
+                "end": 415
+              },
+              "commit": "2403eb0437ef483aa478bcd6c75b3dde292fc44f"
+            }
+          },
+          "recorded_at": "2026-11-30T22:33:14.683087400Z",
+          "seal": {
+            "by": "server",
+            "mac": "961ab58da4fe7ac21bfbcf3eceda99aac9a266ec30731d9ab1bc7304afa78fb4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The non-token branch never reads Authorization, both handlers use it, and the new test sends a Basic root header on a signed upload and download and envd receives None both times.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0369",
+            "EVD-0370"
+          ],
+          "recorded_at": "2026-11-30T22:33:30.753685707Z",
+          "seal": {
+            "by": "server",
+            "mac": "75dd4bb70507bc7cc65b327dba3134da39347b84c7262f9e2eacbbfc13376418"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:32:49.927700003Z",
+      "updated_at": "2026-11-30T22:33:30.753685707Z",
+      "seal": {
+        "by": "server",
+        "mac": "e73f2d2ff91c407feeaa3e0e3158775f321dd95ed9397649c9f356e8e240e068"
+      }
+    },
+    {
+      "id": "CLM-0283",
+      "statement": "`cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace --all-targets` pass at head 2403eb0 with 1207 tests passed, 0 failed.",
+      "kind": "non_functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Lead's report: 'just check green, 1207 passed, 0 failed (check5.log)'",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0371",
+          "kind": "log",
+          "locator": "cargo fmt --all -- --check; cargo clippy --workspace --all-targets -- -D warnings; cargo test --workspace --all-targets (head 2403eb0)",
+          "summary": "Reran at head 2403eb0: fmt clean, clippy finished with only manifest warnings, workspace test results sum to 1207 passed, 0 failed. Ran the cargo commands, not `just`.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T22:33:14.700182476Z",
+          "seal": {
+            "by": "server",
+            "mac": "561f7f81996223d55d2d04bf5fa4b3382761c2dcde9f13428d31b8f097ad6451"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran all gates at head: 1207 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0371"
+          ],
+          "recorded_at": "2026-11-30T22:33:30.777066143Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1bb2d14eeedfaa329c5e06e3134d72d0fb3669e551effde356d6b03c9c4169b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:32:49.927700003Z",
+      "updated_at": "2026-11-30T22:33:30.777066143Z",
+      "seal": {
+        "by": "server",
+        "mac": "00140267b0ca366fbd14a488039c9ec21d62f5d4ddf15d2a5a80817512db7dfa"
+      }
+    },
+    {
+      "id": "CLM-0284",
+      "statement": "tests/envd_proxy_user.rs holds 9 tests that run a real envd in process with a recording interceptor; process start, unary filesystem call, file write, file read and signed /files URL are each tested with and without a user, and further tests cover that Basic/Bearer Authorization is not a credential, the password is not forwarded, and a signed URL ignores an unsigned Basic header for upload and download.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Lead's report: 9 integration tests incl. signed_url_ignores_an_unsigned_basic_header",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/tests/envd_proxy_user.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0372",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api --test envd_proxy_user (9 passed, 0 failed)",
+          "summary": "9 #[tokio::test] fns pass, with the recording envd. With/without: process start, MakeDir, POST write, signed URL, GET read (query alice, header bob, neither). Plus password, not-a-credential and signed_url_ignores_an_unsigned_basic_header (POST and GET).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "#\\[tokio::test\\]",
+              "scope": [
+                "crates/sandbawks-api/tests/envd_proxy_user.rs"
+              ],
+              "hits": 9,
+              "commit": "2403eb0437ef483aa478bcd6c75b3dde292fc44f"
+            }
+          },
+          "recorded_at": "2026-11-30T22:33:14.728356318Z",
+          "seal": {
+            "by": "server",
+            "mac": "b86b045e594c691dc61cd95b2560ecd012de3dc71c417c00b7501b225811d024"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Nine tests pass and the listed with/without cases are present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0372"
+          ],
+          "recorded_at": "2026-11-30T22:33:30.807063122Z",
+          "seal": {
+            "by": "server",
+            "mac": "0abd41607e7daaa70025a2343668464b9faed64a79e1c2e31f02b01b20e82a9d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:32:49.927700003Z",
+      "updated_at": "2026-11-30T22:33:30.807063122Z",
+      "seal": {
+        "by": "server",
+        "mac": "4c50a432104b2df14c8e92e83cbc5b921bc8155e965826dbbb59cad1d43a05aa"
+      }
+    },
+    {
+      "id": "CLM-0285",
+      "statement": "The e2b-api reference and the changelog note both state that a request authorised only by a signed URL takes the signed username alone and that the header fallback is for token-authenticated requests.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Commit 2403eb0: docs and changelog updated",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/e2b-api.md",
+        "changelog/20261130T190000Z-gateway-forwards-requested-user.md"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0373",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/reference/e2b-api.md:130-137; changelog/20261130T190000Z-gateway-forwards-requested-user.md:24-29",
+          "summary": "Docs: on /files the gateway reads the query username, else the header; a request authorised only by a signed URL takes the signed username alone (none if absent or empty) because the signature does not cover the header. Changelog: says the same and that the header fallback applies only when X-Access-Token authenticated the request. The docs imply the token condition rather than naming it. Docs line 134 is an overlong unwrapped line (style only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/e2b-api.md",
+              "lines": {
+                "start": 130,
+                "end": 137
+              },
+              "commit": "2403eb0437ef483aa478bcd6c75b3dde292fc44f"
+            }
+          },
+          "recorded_at": "2026-11-30T22:33:14.754444574Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3628ed82a2512d5dd8389a143826b2ee6ab8240f12a99508cc788b5d0e8f492"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both documents state the signed-URL-only rule; the changelog names the token condition, the docs imply it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0373"
+          ],
+          "recorded_at": "2026-11-30T22:33:30.827441229Z",
+          "seal": {
+            "by": "server",
+            "mac": "6487d165cd3b3d68595bda4c7f09585d454b4b808e45db7272eeb5d64100d03b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:32:49.927700003Z",
+      "updated_at": "2026-11-30T22:33:30.827441229Z",
+      "seal": {
+        "by": "server",
+        "mac": "ae311526adfd94cbaefd323c6c45ec8d596c34f50b4933a9a10e46f802ad1cd5"
+      }
+    },
+    {
+      "id": "CLM-0286",
+      "statement": "PR body Security section: a /files signature covers only path, operation, username, token and expiration (not the Authorization header), so before 2403eb0 a holder of a URL signed with an empty username could add an unsigned Basic header and have envd run and chown the request as another user; 2403eb0 fixes this and the regression test signed_url_ignores_an_unsigned_basic_header covers signed upload and download with envd receiving no user.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Draft PR body, Security section",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/envd_auth.rs",
+        "crates/sandbawks-api/src/routes/envd_proxy.rs",
+        "crates/sandbawks-api/tests/envd_proxy_user.rs"
+      ],
+      "tags": [
+        "from-issue:67",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0378",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-api/src/envd_auth.rs:245-262 (expected_signature); crates/envd/src/filesystem.rs:399,698 (chown/fchown); git diff db460ba..2403eb0 envd_proxy.rs",
+          "summary": "The signature hashes path, operation, username (empty if absent), token and expiration only. envd chowns written files and dirs to the user (chown at filesystem.rs:399, fchown at 698). At db460ba the /files handlers called requested_user with header fallback regardless of auth, so the header could pick the user; 2403eb0 routes them through files_user. The regression test sends a valid empty-username signature plus Basic root and envd records None for POST and GET (EVD-0370).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/envd_auth.rs",
+              "lines": {
+                "start": 245,
+                "end": 262
+              },
+              "commit": "2403eb0437ef483aa478bcd6c75b3dde292fc44f"
+            }
+          },
+          "recorded_at": "2026-11-30T22:34:38.489968237Z",
+          "seal": {
+            "by": "server",
+            "mac": "d88b04de4707dd342fc77a0b8f4025a1646381a7c7b73dd6260170509c337c45"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Signature inputs, chown, the pre-fix code path and the regression test all check out.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0378"
+          ],
+          "recorded_at": "2026-11-30T22:34:42.363481138Z",
+          "seal": {
+            "by": "server",
+            "mac": "b97559d0c846751a7b3c03845e9d9f9a5a4b960cf2f731b657767127e0bf1054"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:34:32.534240693Z",
+      "updated_at": "2026-11-30T22:34:42.363481138Z",
+      "seal": {
+        "by": "server",
+        "mac": "df761f40ecaf05b56a497b838c7ecfddb315d2e29a99601a9144aaeec1a4fb6f"
+      }
+    },
+    {
+      "id": "CLM-0287",
+      "statement": "A signature-authenticated /files request whose signed username is non-empty uses that signed name even when an unsigned Authorization header names a different user.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Caller request: test-gap note on the signed-URL rule",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/tests/envd_proxy_user.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0379",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-api/tests/envd_proxy_user.rs:343-415",
+          "summary": "files_user's else branch returns the signed query name, so by code the signed name wins. But the only tests with a signature are signed_file_url_forwards_the_signed_username (header absent) and signed_url_ignores_an_unsigned_basic_header (empty signed name). No test combines a non-empty signed username with a conflicting header, so the behaviour is not tested.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/tests/envd_proxy_user.rs",
+              "lines": {
+                "start": 343,
+                "end": 415
+              },
+              "commit": "2403eb0437ef483aa478bcd6c75b3dde292fc44f"
+            }
+          },
+          "recorded_at": "2026-11-30T22:34:38.513697824Z",
+          "seal": {
+            "by": "server",
+            "mac": "79bb655e07d0ba0f5974cac91f8538f91ea425fb7e31b6e09ba06deb9238fb4a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Code suggests it holds, but no test exercises a non-empty signed username with a conflicting header.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0379"
+          ],
+          "recorded_at": "2026-11-30T22:34:42.383558064Z",
+          "seal": {
+            "by": "server",
+            "mac": "577b3e14d062b2d410de35479d416112481181f8a3a43812d5fb70a51b8cb7f7"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:34:32.534240693Z",
+      "updated_at": "2026-11-30T22:34:42.383558064Z",
+      "seal": {
+        "by": "server",
+        "mac": "88a6c408ed0383adbfd33eae0139285807d690b80637fea121384bfba139c0cb"
       }
     }
   ]
