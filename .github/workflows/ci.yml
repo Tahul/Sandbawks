@@ -398,3 +398,7 @@ jobs:
           # Guard against the filter matching while the glob finds nothing (e.g.
           # a future rename), which would otherwise pass vacuously.
           [ "$found" -eq 1 ] || { echo "::error::scripts filter matched but no *.sh found under scripts/"; exit 1; }
+      # The release flow (scripts/release.sh) against a throwaway fixture repo
+      # with a bare origin and stub gh/cargo: no network, Rust or cargo-release.
+      - name: release script regression tests
+        run: bash scripts/test-release.sh
