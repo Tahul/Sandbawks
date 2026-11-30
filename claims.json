@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 315,
+  "next_claim_seq": 316,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "2a0eb4c75afbc865c0e625de781c1b80f5dd21f717412bf4eb30110607da63e1"
+    "mac": "42e77c3f7f3bc2495eb21cb4b5d8b7c7954c54777fba9291f4f7556ef2e1cbf3"
   },
-  "next_evidence_seq": 425,
+  "next_evidence_seq": 430,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "fbb7eb0136684177f4e31a4d25bfa9c4104376bc5226fd21ca206f9875108305"
+    "mac": "06ba60b4dda4044028cfd1993c61b52d78d3c812a9fa672857b77cc3d0f113f0"
   },
   "claims": [
     {
@@ -19889,6 +19889,18 @@
             "by": "server",
             "mac": "b0f744b83c62b3f5d1d2a580e958b7afe5b05ba0b073e5c0148caf6d2ffbde2b"
           }
+        },
+        {
+          "id": "EVD-0429",
+          "kind": "analysis",
+          "locator": "children of CLM-0294",
+          "summary": "All active children are supported on 21bcbf0, including the new sizeLimit validation claim (CLM-0315) and the gate totals (CLM-0313), so together they still cover the issue and coordinator requirements.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:34:01.464212489Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e80b400b898484b86ac1eaf358c5fe8582187d80068863719ee8878f6f9859b"
+          }
         }
       ],
       "verdicts": [
@@ -19917,13 +19929,26 @@
             "by": "server",
             "mac": "e9373021f72afaf7ffb748951fac592e2b1cab4338e277ae21567c251685e39b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every active child is supported at 21bcbf0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0429"
+          ],
+          "recorded_at": "2026-11-30T23:34:05.010621989Z",
+          "seal": {
+            "by": "server",
+            "mac": "f70666915a7e461f9194d180a4dcc39fbe7c8290624eeb3364e4166d64420a11"
+          }
         }
       ],
       "created_at": "2026-11-30T23:11:22.912088571Z",
-      "updated_at": "2026-11-30T23:15:27.844531208Z",
+      "updated_at": "2026-11-30T23:34:05.010621989Z",
       "seal": {
         "by": "server",
-        "mac": "a3f1972b0094a6ea9c10314a2017f596ebf88a9a4982b114af2e37972584cf66"
+        "mac": "5c104382fd168c3add337268c5117443e5253c3c096b6feb4725cf516cf28e6d"
       }
     },
     {
@@ -20236,6 +20261,28 @@
             "by": "server",
             "mac": "3032a44b620e1370038fd16a78b684694bc4d7da7ba74e19c95c912dbf2658c9"
           }
+        },
+        {
+          "id": "EVD-0427",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-types volumes (volumes_reject_bad_names_and_paths, passed) on 21bcbf0",
+          "summary": "Re-audit after the test body grew (sizeLimit cases): the envd path loop (six paths, \"envd\" in message) and the \"sandbawks-envd-bin already used\" assertion at sandbox.rs:1999-2004 are unchanged and pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 1993,
+                "end": 2004
+              },
+              "commit": "21bcbf06e5171bebfae0fb8684b2f0acdc08c861"
+            }
+          },
+          "recorded_at": "2026-11-30T23:33:53.725683822Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef08e4f369036956c562e1568f551176a78916a6c5f0c254b7b192df34680fef"
+          }
         }
       ],
       "verdicts": [
@@ -20251,13 +20298,26 @@
             "by": "server",
             "mac": "b286cae3d6e991359aaa874cf48fe94de94ca7e7b266e338a5d52c9922e291ff"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 21bcbf0: the envd assertions are unchanged and the test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0427"
+          ],
+          "recorded_at": "2026-11-30T23:34:01.378342560Z",
+          "seal": {
+            "by": "server",
+            "mac": "06e058ede350fd3514c56490b3fa0415ba5c472d73947e9bcc50ea504f83e3aa"
+          }
         }
       ],
       "created_at": "2026-11-30T23:11:22.912088571Z",
-      "updated_at": "2026-11-30T23:13:10.666550608Z",
+      "updated_at": "2026-11-30T23:34:01.378342560Z",
       "seal": {
         "by": "server",
-        "mac": "42b9451ad0f19aae7ef81618491d5c8be56945f4e0247b08a1c760378b8bdf54"
+        "mac": "4faa2f25d8a91442a50099d4d059987b6bd481b15704d9432fcf9a9e47653260"
       }
     },
     {
@@ -21258,6 +21318,18 @@
             "by": "server",
             "mac": "d3b9a543abaad28856a13269e28e529d3a727661b94c32743d45155fe036cfcd"
           }
+        },
+        {
+          "id": "EVD-0428",
+          "kind": "log",
+          "locator": "target/i62-logs/check5.log (author's `just check` on 21bcbf0); awk over `^test result` lines",
+          "summary": "I summed the test result lines: 1216 passed, 0 failed; 1216 \"test ... ok\" lines, 0 FAILED, no error lines. The log starts with fmt --check and clippy -D warnings, and recompiles sandbawks-types, mtime 18:33 matching the 21bcbf0 commit (18:33:19). I did not run the full gate; exit code is not in the log.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:33:53.747938220Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff22317649c51db013f350d432938d6ba312c9f42b718c634db00fa36a47913b"
+          }
         }
       ],
       "verdicts": [
@@ -21286,13 +21358,26 @@
             "by": "server",
             "mac": "2237ad060cdbf375965b3b286f82386d450db3d1e3d5467979c2e5186fe1ad64"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The check5 log I summed shows 1216 passed, 0 failed on the current head; fmt and clippy precede it. Not a run of mine.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0428"
+          ],
+          "recorded_at": "2026-11-30T23:34:01.428804722Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c95c06cf019f356371eacf8b6687ca24a33efc95f9551be9da9acc8084d6ae0"
+          }
         }
       ],
       "created_at": "2026-11-30T23:11:22.912088571Z",
-      "updated_at": "2026-11-30T23:15:19.929996297Z",
+      "updated_at": "2026-11-30T23:34:01.428804722Z",
       "seal": {
         "by": "server",
-        "mac": "7c0b2177d9edf87c9caea174c9fe15033ea668bdcdbc5df8dfde96c26b4d26ce"
+        "mac": "13ad2f175499701e0f40c1fda737959d8ebe12eae1c6aa051bac99a291e82b15"
       }
     },
     {
@@ -21383,6 +21468,95 @@
       "seal": {
         "by": "server",
         "mac": "fa1e662c863d8e3db04422ae8c1505c9a245d3514bdeaddc2b3d776f5ac433c1"
+      }
+    },
+    {
+      "id": "CLM-0315",
+      "statement": "validate_volumes rejects an emptyDir sizeLimit that is not Kubernetes quantity syntax (e.g. 4Bananas, empty, Gi, -4Gi, 1e, 4gi) and accepts valid ones (e.g. 4Gi, 1e9, 12E-3, .5, 3E, 250m).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: Rejected: ... a malformed `sizeLimit`; review finding: `4Bananas` passed and `1e9` was rejected",
+      "derived_from": [
+        "CLM-0294"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs"
+      ],
+      "tags": [
+        "from-issue:62"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0425",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-types/src/sandbox.rs:1127-1160 (is_k8s_quantity), 1254-1261 (use in validate_volumes)",
+          "summary": "is_k8s_quantity accepts digits with optional fraction followed by no suffix, Ki..Ei, n/u/m/k/M..E, or an e/E decimal exponent with optional sign; it requires at least one digit and rejects negatives and unknown suffixes. validate_volumes returns \"sizeLimit ... is not a Kubernetes quantity\" when it is false, replacing the shape-only ResourceQuantity parse.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 1127,
+                "end": 1160
+              },
+              "commit": "21bcbf06e5171bebfae0fb8684b2f0acdc08c861"
+            }
+          },
+          "recorded_at": "2026-11-30T23:33:53.653843948Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b2157993eceb3d919770341980437a1fd91d2b361ad0b9a7c08d3d8091dba3f"
+          }
+        },
+        {
+          "id": "EVD-0426",
+          "kind": "test",
+          "locator": "flock -o /tmp/sandbawks-epic65-gate.lock cargo test --jobs 4 -p sandbawks-types volumes (3 passed, 0 failed) on 21bcbf0",
+          "summary": "volumes_reject_bad_names_and_paths asserts 11 valid sizeLimits accepted (4Gi, 512Mi, 1e9, 12E-3, 1.5G, 100, .5, 1., +4Gi, 3E, 250m) and 11 invalid ones rejected (4Bananas, empty, Gi, -4Gi, 1e, 1e+, 4gi, 1.2.3, \"4 Gi\", 1ee9, 0x10). I re-ran it and it passed. It builds the quantities through serde so 4Bananas is representable.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 2005,
+                "end": 2020
+              },
+              "commit": "21bcbf06e5171bebfae0fb8684b2f0acdc08c861"
+            }
+          },
+          "recorded_at": "2026-11-30T23:33:53.692270870Z",
+          "seal": {
+            "by": "server",
+            "mac": "771d8a277a251ab895f77f96433e05c8b9455b017621faba2a1a6815f8d5597b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code implements Kubernetes quantity syntax and a test I re-ran asserts 11 valid and 11 invalid values including the reviewer's 4Bananas and 1e9.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0425",
+            "EVD-0426"
+          ],
+          "recorded_at": "2026-11-30T23:34:01.327094226Z",
+          "seal": {
+            "by": "server",
+            "mac": "6fe8d262836a7e7dd5816ba206e716e657c33292ee804d5fd48336e13f17fc7e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:33:43.340580009Z",
+      "updated_at": "2026-11-30T23:34:01.327094226Z",
+      "seal": {
+        "by": "server",
+        "mac": "06ce5f4a4a89050f6e77cb1e35d3d1590e3ddacd1753452903badc24dbbb8a59"
       }
     }
   ]
