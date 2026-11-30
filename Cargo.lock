@@ -841,7 +841,7 @@ dependencies = [
 
 [[package]]
 name = "envd"
-version = "0.1.29"
+version = "0.1.30"
 dependencies = [
  "anyhow",
  "axum",
@@ -3109,7 +3109,7 @@ dependencies = [
 
 [[package]]
 name = "sandbawks-api"
-version = "0.1.29"
+version = "0.1.30"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3150,7 +3150,7 @@ dependencies = [
 
 [[package]]
 name = "sandbawks-controller"
-version = "0.1.29"
+version = "0.1.30"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3183,7 +3183,7 @@ dependencies = [
 
 [[package]]
 name = "sandbawks-node"
-version = "0.1.29"
+version = "0.1.30"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3220,7 +3220,7 @@ dependencies = [
 
 [[package]]
 name = "sandbawks-observability"
-version = "0.1.29"
+version = "0.1.30"
 dependencies = [
  "anyhow",
  "http 1.4.0",
@@ -3239,7 +3239,7 @@ dependencies = [
 
 [[package]]
 name = "sandbawks-types"
-version = "0.1.29"
+version = "0.1.30"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
