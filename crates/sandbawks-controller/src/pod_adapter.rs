@@ -2361,9 +2361,9 @@ fn populate_entries(sandbox: &Sandbox) -> Vec<VolumePopulate> {
 }
 
 /// Reject a `populate-from` source the mount would hide or that is not a usable
-/// image path (#56): it must be absolute, free of `..`, and neither equal to nor
-/// under its own template's mount path (the volume shadows that path, so there
-/// would be nothing to copy). Defense in depth, like
+/// image path (#56): it must be absolute, free of `..`, and neither equal to,
+/// under, nor an ancestor of its own template's mount path (the volume shadows
+/// that path; an ancestor would be copied into itself). Defense in depth, like
 /// [`validate_volume_claim_template_names`]: fails the sandbox with a message
 /// naming the template, source and mount instead of an empty home at runtime.
 fn validate_populate_sources(templates: &[VolumeClaimTemplate]) -> Result<(), String> {
@@ -2380,11 +2380,12 @@ fn validate_populate_sources(templates: &[VolumeClaimTemplate]) -> Result<(), St
                  absolute path without '..' (mount {mount:?})"
             ));
         }
-        if src_path.starts_with(&mount) {
+        if src_path.starts_with(&mount) || Path::new(&mount).starts_with(src_path) {
             return Err(format!(
-                "volumeClaimTemplate {name:?}: {POPULATE_FROM_ANNOTATION} {source:?} is the mount \
-                 path {mount:?} or under it, which the volume hides; choose an image \
-                 directory outside the mount"
+                "volumeClaimTemplate {name:?}: {POPULATE_FROM_ANNOTATION} {source:?} overlaps the \
+                 mount path {mount:?}: it is the mount, under it (the volume hides it) or \
+                 contains it (the copy would recurse into its own destination); choose an \
+                 image directory outside the mount"
             ));
         }
     }
@@ -3902,7 +3903,7 @@ mod tests {
                 .expect_err("must be rejected");
             assert!(err.contains("\"home\""), "names the template: {err}");
         }
-        for source in ["/etc/skel", "/home/user2", "/home"] {
+        for source in ["/etc/skel", "/home/user2", "/home/use"] {
             assert!(
                 validate_populate_sources(&[vct_populating("home", "/home/user", source)]).is_ok(),
                 "{source} is fine"

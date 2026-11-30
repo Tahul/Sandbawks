@@ -66,12 +66,14 @@ pub enum PopulateError {
     /// The mount path is not an existing directory.
     #[error("populate mount {} is not a directory", .0.display())]
     MountNotDirectory(PathBuf),
-    /// The source is the mount or lies under it, so the mount hides it.
-    #[error("populate source {} is the mount {} or under it; the volume hides it", .from.display(), .mount.display())]
-    SourceUnderMount {
+    /// The source and the mount overlap: the source is the mount or under it
+    /// (the volume hides it), or it contains the mount (the copy would recurse
+    /// into its own destination).
+    #[error("populate source {} overlaps the mount {}: it is the mount, under it, or contains it", .from.display(), .mount.display())]
+    SourceOverlapsMount {
         /// Configured source.
         from: PathBuf,
-        /// The hiding mount.
+        /// The overlapping mount.
         mount: PathBuf,
     },
     /// An I/O error while copying; no marker was written.
@@ -170,8 +172,8 @@ pub fn populate_volume(entry: &PopulateEntry) -> Result<Outcome, PopulateError> 
     // Compare canonical paths so a symlinked source cannot dodge the check.
     let canon_source = fs::canonicalize(source).map_err(io_err(source))?;
     let canon_mount = fs::canonicalize(mount).map_err(io_err(mount))?;
-    if canon_source.starts_with(&canon_mount) {
-        return Err(PopulateError::SourceUnderMount {
+    if canon_source.starts_with(&canon_mount) || canon_mount.starts_with(&canon_source) {
+        return Err(PopulateError::SourceOverlapsMount {
             from: source.clone(),
             mount: mount.clone(),
         });
@@ -296,21 +298,72 @@ fn copy_dir(src: &Path, dst: &Path, owner: Option<Owner>) -> CopyResult<u64> {
     Ok(created)
 }
 
-/// Copy one regular file, refusing to overwrite (`create_new`), then apply
-/// mode, owner and mtime.
+/// Copy one regular file atomically: write a temporary sibling, give it its
+/// final mode, owner and mtime, then rename it into place. An interrupted write
+/// therefore never leaves a truncated file under the real name, which the
+/// no-clobber retry would accept as complete.
 fn copy_file(from: &Path, to: &Path, meta: &fs::Metadata, owner: Option<Owner>) -> CopyResult<()> {
+    copy_file_with(from, to, meta, owner, |reader, writer| {
+        io::copy(reader, writer).map(|_| ())
+    })
+}
+
+/// [`copy_file`] with the byte transfer injected, so tests can fail it midway.
+fn copy_file_with(
+    from: &Path,
+    to: &Path,
+    meta: &fs::Metadata,
+    owner: Option<Owner>,
+    transfer: impl FnOnce(&mut File, &mut File) -> io::Result<()>,
+) -> CopyResult<()> {
+    let tmp = sibling_tmp(to);
+    let result = write_then_publish(from, &tmp, to, meta, owner, transfer);
+    if result.is_err() {
+        // Best effort: a leftover is removed and recreated by the retry anyway.
+        let _ = fs::remove_file(&tmp);
+    }
+    result
+}
+
+fn write_then_publish(
+    from: &Path,
+    tmp: &Path,
+    to: &Path,
+    meta: &fs::Metadata,
+    owner: Option<Owner>,
+    transfer: impl FnOnce(&mut File, &mut File) -> io::Result<()>,
+) -> CopyResult<()> {
     let mut reader = at(from, File::open(from))?;
+    // A temp file left by a crashed earlier run is ours; discard it.
+    match fs::remove_file(tmp) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return at(tmp, Err(e)),
+        _ => {}
+    }
     let mut writer = at(
-        to,
+        tmp,
         OpenOptions::new()
             .write(true)
             .create_new(true)
             .mode(0o600)
-            .open(to),
+            .open(tmp),
     )?;
-    at(to, io::copy(&mut reader, &mut writer))?;
+    at(tmp, transfer(&mut reader, &mut writer))?;
     drop(writer);
-    finish(to, meta, owner)
+    finish(tmp, meta, owner)?;
+    // Another writer cannot exist yet (envd has not started serving), but never
+    // replace an entry that appeared since the existence check in `copy_dir`.
+    if to.symlink_metadata().is_ok() {
+        return at(tmp, fs::remove_file(tmp));
+    }
+    at(to, fs::rename(tmp, to))
+}
+
+/// Temporary name next to `path`, in the same directory so `rename` stays on
+/// one filesystem.
+fn sibling_tmp(path: &Path) -> PathBuf {
+    let mut name = OsString::from(".sandbawks-tmp-");
+    name.push(path.file_name().unwrap_or_default());
+    path.with_file_name(name)
 }
 
 /// Apply the source's permission bits, the requested owner and its mtime.
@@ -330,11 +383,26 @@ fn set_mtime(path: &Path, meta: &fs::Metadata) -> io::Result<()> {
     utimensat(None, path, &mtime, &mtime, UtimensatFlags::NoFollowSymlink).map_err(io::Error::from)
 }
 
-/// Write the marker; `create_new` is not used so a retry after a crash between
-/// the write and its completion cannot fail.
+/// Publish the marker atomically: prepare a temporary file (create, chown),
+/// and rename it into place only once every fallible step succeeded, so an
+/// error never leaves a marker behind.
 fn write_marker(marker: &Path, owner: Option<Owner>) -> io::Result<()> {
-    fs::write(marker, b"")?;
-    Owner::apply(owner, marker)
+    write_marker_with(marker, |tmp| Owner::apply(owner, tmp))
+}
+
+/// [`write_marker`] with the preparation of the temporary file injected.
+fn write_marker_with(
+    marker: &Path,
+    prepare: impl FnOnce(&Path) -> io::Result<()>,
+) -> io::Result<()> {
+    let tmp = sibling_tmp(marker);
+    let result = fs::write(&tmp, b"")
+        .and_then(|()| prepare(&tmp))
+        .and_then(|()| fs::rename(&tmp, marker));
+    if result.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    result
 }
 
 #[cfg(test)]
@@ -511,7 +579,7 @@ mod tests {
     }
 
     #[test]
-    fn source_under_mount_is_rejected_even_via_symlink() {
+    fn source_overlapping_mount_is_rejected_even_via_symlink() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let vol = tmp.path().join("vol");
         fs::create_dir_all(vol.join("skel")).expect("mkdir");
@@ -521,10 +589,90 @@ mod tests {
         for source in [vol.join("skel"), vol.clone(), link] {
             let err = populate_volume(&entry(&source, &vol)).expect_err("must fail");
             assert!(
-                matches!(err, PopulateError::SourceUnderMount { .. }),
+                matches!(err, PopulateError::SourceOverlapsMount { .. }),
                 "{err}"
             );
         }
+    }
+
+    /// A source that contains the mount would copy into its own destination.
+    #[test]
+    fn source_containing_the_mount_is_rejected_even_via_symlink() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let source = tmp.path().join("source");
+        let vol = source.join("volume");
+        fs::create_dir_all(&vol).expect("mkdir");
+        fs::write(source.join("f"), "x").expect("write");
+        let link = tmp.path().join("link");
+        symlink(&source, &link).expect("symlink");
+
+        for src in [source.clone(), link, tmp.path().to_path_buf()] {
+            let err = populate_volume(&entry(&src, &vol)).expect_err("must fail");
+            assert!(
+                matches!(err, PopulateError::SourceOverlapsMount { .. }),
+                "{err}"
+            );
+        }
+        assert!(!vol.join(MARKER).exists());
+        assert!(!vol.join("volume").exists(), "nothing was copied");
+    }
+
+    /// A write that dies midway must not leave a file under the real name.
+    #[test]
+    fn interrupted_file_write_leaves_no_partial_file_and_retry_is_complete() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let from = tmp.path().join("from");
+        fs::write(&from, "complete contents").expect("write");
+        fs::set_permissions(&from, fs::Permissions::from_mode(0o640)).expect("chmod");
+        let meta = fs::symlink_metadata(&from).expect("meta");
+        let to = tmp.path().join("to");
+
+        let err = copy_file_with(&from, &to, &meta, None, |_, writer| {
+            io::Write::write_all(writer, b"comp")?;
+            Err(io::Error::other("injected fault"))
+        })
+        .expect_err("transfer fails");
+
+        assert_eq!(err.1.to_string(), "injected fault");
+        assert!(
+            to.symlink_metadata().is_err(),
+            "no partial file under the real name"
+        );
+        assert!(
+            sibling_tmp(&to).symlink_metadata().is_err(),
+            "temp file cleaned up"
+        );
+
+        copy_file(&from, &to, &meta, None).expect("retry");
+        assert_eq!(fs::read_to_string(&to).expect("read"), "complete contents");
+        assert_eq!(fs::metadata(&to).expect("meta").mode() & 0o7777, 0o640);
+        assert_eq!(fs::metadata(&to).expect("meta").mtime(), meta.mtime());
+    }
+
+    /// A failure while preparing the marker must leave no marker, so the next
+    /// start still populates.
+    #[test]
+    fn failed_marker_preparation_leaves_no_marker() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let marker = tmp.path().join(MARKER);
+
+        write_marker_with(&marker, |_| Err(io::Error::other("chown refused")))
+            .expect_err("preparation fails");
+
+        assert!(marker.symlink_metadata().is_err(), "marker absent");
+        assert!(
+            sibling_tmp(&marker).symlink_metadata().is_err(),
+            "temp cleaned up"
+        );
+
+        let skel = make_skel(tmp.path());
+        let vol = tmp.path().join("vol");
+        fs::create_dir(&vol).expect("mkdir vol");
+        let outcome = populate_volume(&entry(&skel, &vol)).expect("populate");
+        assert!(
+            matches!(outcome, Outcome::Populated { .. }),
+            "not AlreadyPopulated"
+        );
     }
 
     #[test]
