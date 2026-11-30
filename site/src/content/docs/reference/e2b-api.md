@@ -127,12 +127,15 @@ its owner, because a move creates nothing. File reads and writes still use
 `envd`'s own privileges: `envd` sets the owner of what it creates but doesn't
 apply the user's permission checks.
 
-:::caution
-The table describes `envd` itself. The gateway doesn't yet forward the SDK's
-`Authorization` header, or the `/files` `username` parameter, to `envd`
-([#67](https://github.com/hypotheosis/Sandbawks/issues/67)). Until it does, every
-request through Sandbawks takes the "no user" row, whatever user the SDK names.
-:::
+The gateway forwards the user to `envd` on every proxied call. On Connect-RPC
+routes it reads the username from the request's Basic `Authorization` header; on
+`GET` and `POST /files` it reads the `username` query parameter (which a signed
+URL covers), else that header. It sends `envd` only the name, as `Basic
+base64("<user>:")`, and drops any password. A request that names no user reaches
+`envd` with none, which is the "no user" row.
+
+The header is not a credential. The gateway authenticates a request by its
+`X-Access-Token` header or a `/files` URL signature, never by `Authorization`.
 
 ## File helper routes
 
