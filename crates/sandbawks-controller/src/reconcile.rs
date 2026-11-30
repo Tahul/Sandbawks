@@ -2966,6 +2966,17 @@ async fn resolve_pod_inputs<'s>(
         csc.validate_for_runtime_class(effective.spec.runtime_class_name.as_deref())?;
     }
 
+    // Guardrail (issue #62): a writable emptyDir fails the node's pause-time
+    // mount-set check, so volumes need `filesystem` persistence. Uses the
+    // resolved mode, so an inherited template volume is caught too.
+    effective_persistence.validate_volumes(
+        effective
+            .spec
+            .volumes
+            .as_deref()
+            .is_some_and(|v| !v.is_empty()),
+    )?;
+
     // Guardrail (issue #62): the extra emptyDir volumes must not collide with
     // each other, a claim or envd's own mounts. Checked against the effective
     // claims, which only exist after the merge above.
@@ -6135,11 +6146,14 @@ mod tests {
             }
         }
         fn template(name: &str, volumes: Vec<EmptyDirVolume>) -> SandboxTemplate {
+            template_on(name, "kata-qemu", volumes)
+        }
+        fn template_on(name: &str, class: &str, volumes: Vec<EmptyDirVolume>) -> SandboxTemplate {
             SandboxTemplate::new(
                 name,
                 SandboxTemplateSpec {
                     image: "ghcr.io/hypotheosis/test-workload:latest".into(),
-                    default_runtime_class: "kata-qemu".into(),
+                    default_runtime_class: class.into(),
                     default_resources: ResourceRequests {
                         cpu: "1".parse().expect("valid cpu"),
                         memory: "1Gi".parse().expect("valid memory"),
@@ -6153,7 +6167,8 @@ mod tests {
                     security_context: None,
                     container_security_context: None,
                     volumes: Some(volumes),
-                    persistence_mode: Some(sandbawks_types::PersistenceMode::Filesystem),
+                    persistence_mode: (class != "gvisor")
+                        .then_some(sandbawks_types::PersistenceMode::Filesystem),
                     volume_claim_templates: None,
                     volume_claim_templates_policy: None,
                 },
@@ -6162,6 +6177,11 @@ mod tests {
 
         let templates = Arc::new(FakeSandboxTemplateStore::strict());
         templates.insert(template("tpl-ok", vec![vol("docker", "/var/lib/docker")]));
+        templates.insert(template_on(
+            "tpl-gvisor",
+            "gvisor",
+            vec![vol("docker", "/var/lib/docker")],
+        ));
         templates.insert(template("tpl-envd", vec![vol("x", "/sandbawks/bin")]));
         let ctx = ReconcileContext {
             store: Arc::new(FakeSandboxStore::new()),
@@ -6192,6 +6212,24 @@ mod tests {
             .map(|v| v.name.as_str())
             .collect();
         assert_eq!(names, ["other"]);
+
+        // gVisor defaults to snapshot mode, which rejects an inherited volume.
+        let mut snap = sandbox_with(60, false, None);
+        snap.spec.template_ref = "tpl-gvisor".into();
+        let err = resolve_pod_inputs(&ctx, "ns", &snap)
+            .await
+            .expect_err("snapshot with volumes");
+        assert!(err.to_string().contains("volumes are not allowed"), "{err}");
+        // An explicit empty list opts out; explicit filesystem mode allows them.
+        snap.spec.volumes = Some(Vec::new());
+        resolve_pod_inputs(&ctx, "ns", &snap)
+            .await
+            .expect("opt out");
+        snap.spec.volumes = None;
+        snap.spec.persistence_mode = Some(sandbawks_types::PersistenceMode::Filesystem);
+        resolve_pod_inputs(&ctx, "ns", &snap)
+            .await
+            .expect("filesystem");
 
         let mut bad = sandbox_with(60, false, None);
         bad.spec.template_ref = "tpl-envd".into();

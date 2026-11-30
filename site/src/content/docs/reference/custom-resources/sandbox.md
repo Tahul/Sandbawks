@@ -223,6 +223,12 @@ mount path, or overlaps envd's paths (`/sandbawks/bin` and `/var/tmp/envd/run`,
 including `/`). The API gateway returns the error code `invalid_volumes`, and the
 controller refuses to create the Pod for a `Sandbox` applied directly.
 
+`volumes` can't be combined with `Snapshot` persistence (the effective mode,
+including the default): the node's pause-time mount-set check rejects writable
+mounts, so every pause would fail. The API gateway returns `invalid_volumes` and
+the controller refuses to create the Pod. Use `Filesystem` persistence, which
+declaring `volumeClaimTemplates` also selects.
+
 Two things to plan for:
 
 - A `medium: Memory` volume counts against the pod's memory limit. Size the

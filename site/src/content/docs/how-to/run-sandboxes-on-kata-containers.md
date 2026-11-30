@@ -200,6 +200,8 @@ spec:
         sizeLimit: 4Gi
 ```
 
+Kata templates already use `persistenceMode: Filesystem`, which `volumes` requires (it is rejected with `Snapshot`).
+
 The volume counts against the pod's memory limit, so `memory` here has to cover
 Docker's images and layers as well as the workload. After a `Filesystem` pause
 and resume the volume is empty, so Docker pulls its images again. See

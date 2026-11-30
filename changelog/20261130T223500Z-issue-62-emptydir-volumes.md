@@ -36,3 +36,6 @@ Part of epic #65.
 - The pod memory limit is not padded for a memory-backed volume; the template's
   `defaultResources.memory` is where to size it. Documented.
 - A volume does not change the inferred persistence mode (only claims do).
+- `volumes` is rejected when the effective persistence mode is `snapshot`
+  (gateway 400 `invalid_volumes`, controller `resolve_pod_inputs`): the node's
+  pause-time mount-set check (#237) fails on any writable mount.

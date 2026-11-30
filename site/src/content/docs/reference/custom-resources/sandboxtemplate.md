@@ -41,7 +41,7 @@ template defaults.
 | `nodeSelector` | map[string]string | No | Node-selector labels for the Pods of sandboxes created from this template. |
 | `securityContext` | object | No | Pod-level security context for sandboxes created from this template, for example `fsGroup`. Same shape as `Sandbox.spec.securityContext`. |
 | `containerSecurityContext` | object | No | Security context of the workload container in sandboxes created from this template. `privileged` and capability adds beyond Docker's defaults are rejected unless the resolved runtime class is Kata. Same shape as `Sandbox.spec.containerSecurityContext`. |
-| `volumes` | array[object] | No | Extra `emptyDir` volumes, including memory-backed ones, mounted in the workload container of sandboxes created from this template. Same shape as `Sandbox.spec.volumes`. A memory-backed volume counts against the pod's memory limit. |
+| `volumes` | array[object] | No | Extra `emptyDir` volumes, including memory-backed ones, mounted in the workload container of sandboxes created from this template. Same shape as `Sandbox.spec.volumes`. A memory-backed volume counts against the pod's memory limit. Not allowed with `Snapshot` persistence. |
 | `persistenceMode` | string (enum) | No | `Snapshot` or `Filesystem`. Applies to sandboxes that don't set their own. See [Persistence](#persistence). |
 | `volumeClaimTemplates` | array[object] | No | PersistentVolumeClaims each sandbox created from this template owns. Same shape as `Sandbox.spec.volumeClaimTemplates`. |
 | `volumeClaimTemplatesPolicy` | string (enum) | No | Whether a `Sandbox` can add or override volume claim templates. Defaults to `Disallowed`. See [Volume claim templates policy](#volume-claim-templates-policy). |

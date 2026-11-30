@@ -1096,6 +1096,28 @@ fn mount_components(path: &str) -> Option<Vec<&str>> {
     Some(parts)
 }
 
+impl PersistenceMode {
+    /// Reject extra `emptyDir` volumes in `snapshot` mode (issue #62). The
+    /// node's pause-time mount-set gate (#237) exempts only read-only mounts, so
+    /// a writable `emptyDir` fails every `runsc checkpoint`. `filesystem` mode
+    /// deletes the Pod on pause and is fine.
+    ///
+    /// # Errors
+    ///
+    /// [`InvalidVolumes`] when `has_volumes` and `self` is `Snapshot`.
+    pub fn validate_volumes(self, has_volumes: bool) -> Result<(), InvalidVolumes> {
+        if has_volumes && self == PersistenceMode::Snapshot {
+            return Err(InvalidVolumes(
+                "volumes are not allowed with persistenceMode 'snapshot': the node's pause-time \
+                 mount-set check rejects writable mounts, so every pause would fail. Set \
+                 persistenceMode 'filesystem' (or declare volumeClaimTemplates, which implies it)."
+                    .into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// Validate the extra `emptyDir` volumes of a *resolved* sandbox against its
 /// `volumeClaimTemplates` (issue #62).
 ///
@@ -1900,6 +1922,14 @@ mod tests {
         let bare: super::EmptyDirVolume =
             serde_json::from_str(r#"{"name":"scratch","mountPath":"/scratch"}"#).unwrap();
         assert_eq!(bare.empty_dir, super::EmptyDirSource::default());
+    }
+
+    #[test]
+    fn volumes_rejected_in_snapshot_mode_only() {
+        use super::PersistenceMode::{Filesystem, Snapshot};
+        assert!(Snapshot.validate_volumes(true).is_err());
+        assert!(Snapshot.validate_volumes(false).is_ok());
+        assert!(Filesystem.validate_volumes(true).is_ok());
     }
 
     #[test]

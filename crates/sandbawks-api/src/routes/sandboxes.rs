@@ -1013,7 +1013,8 @@ fn admit_container_security_context(
 
 /// Reject a template's extra `emptyDir` volumes at admission when they cannot be
 /// mounted (issue #62): bad or duplicate names, or a mount path that collides
-/// with a `volumeClaimTemplate` or envd's own.
+/// with a `volumeClaimTemplate` or envd's own, or when the effective persistence
+/// mode is `snapshot` (a writable mount fails the pause-time mount-set check).
 ///
 /// # Errors
 ///
@@ -1021,10 +1022,21 @@ fn admit_container_security_context(
 fn admit_volumes(
     volumes: Option<&[sandbawks_types::EmptyDirVolume]>,
     claims: Option<&[sandbawks_types::VolumeClaimTemplate]>,
+    per_create_mode: Option<PersistenceMode>,
+    template_mode: Option<PersistenceMode>,
 ) -> Result<(), AppError> {
-    volumes
-        .map_or(Ok(()), |v| {
-            sandbawks_types::validate_volumes(v, claims.unwrap_or_default())
+    let Some(volumes) = volumes else {
+        return Ok(());
+    };
+    let claims = claims.unwrap_or_default();
+    sandbawks_types::validate_volumes(volumes, claims)
+        .and_then(|()| {
+            sandbawks_types::resolve_effective_persistence_mode(
+                per_create_mode,
+                template_mode,
+                !claims.is_empty(),
+            )
+            .validate_volumes(!volumes.is_empty())
         })
         .map_err(|e| AppError::bad_request("invalid_volumes", e.to_string()))
 }
@@ -1127,6 +1139,8 @@ async fn create_sandbox(
             admit_volumes(
                 template.spec.volumes.as_deref(),
                 template.spec.volume_claim_templates.as_deref(),
+                sandbox.spec.persistence_mode,
+                template.spec.persistence_mode,
             )?;
         }
         Err(e) => tracing::warn!(
@@ -1670,20 +1684,27 @@ mod tests {
     }
 
     #[test]
-    fn volumes_admission_rejects_envd_path() {
+    fn volumes_admission_rejects_envd_path_and_snapshot_mode() {
         let vol = |path: &str| sandbawks_types::EmptyDirVolume {
             name: "docker".into(),
             mount_path: path.into(),
             empty_dir: sandbawks_types::EmptyDirSource::default(),
         };
-        match admit_volumes(Some(&[vol("/sandbawks/bin")]), None)
+        let fs = Some(PersistenceMode::Filesystem);
+        match admit_volumes(Some(&[vol("/sandbawks/bin")]), None, fs, None)
             .expect_err("envd path must be rejected")
         {
             AppError::BadRequest { code, .. } => assert_eq!(code, "invalid_volumes"),
             other => panic!("expected BadRequest, got {other:?}"),
         }
-        assert!(admit_volumes(Some(&[vol("/var/lib/docker")]), None).is_ok());
-        assert!(admit_volumes(None, None).is_ok());
+        assert!(admit_volumes(Some(&[vol("/var/lib/docker")]), None, fs, None).is_ok());
+        assert!(admit_volumes(None, None, None, None).is_ok());
+        // Unset mode resolves to snapshot with no claims: rejected, including
+        // when the snapshot default comes from the template.
+        let v = [vol("/var/lib/docker")];
+        assert!(admit_volumes(Some(&v), None, None, None).is_err());
+        assert!(admit_volumes(Some(&v), None, None, Some(PersistenceMode::Snapshot)).is_err());
+        assert!(admit_volumes(Some(&v), None, None, fs).is_ok());
     }
 
     #[test]
