@@ -812,6 +812,7 @@ fn body_to_sandbox(body: CreateSandboxBody) -> Sandbox {
             tolerations: None,
             node_selector: None,
             security_context: None,
+            container_security_context: None,
             persistence_mode: None,
             volume_claim_templates: None,
             // Clone-from-snapshot source, threaded verbatim onto the CR; the
@@ -1077,6 +1078,18 @@ async fn create_sandbox(
                     .is_some_and(|vcts| !vcts.is_empty()),
                 sandbox.spec.runtime_class_name.as_deref(),
             )?;
+            // Same admission for the template's container securityContext
+            // (issue #61): `privileged` / non-default capability adds are
+            // Kata-only. The controller re-checks at pod-input resolution.
+            if let Some(csc) = template.spec.container_security_context.as_ref() {
+                csc.validate_for_runtime_class(sandbox.spec.runtime_class_name.as_deref())
+                    .map_err(|e| {
+                        AppError::bad_request(
+                            "unsupported_container_security_context",
+                            e.to_string(),
+                        )
+                    })?;
+            }
         }
         Err(e) => tracing::warn!(
             template = %sandbox.spec.template_ref,

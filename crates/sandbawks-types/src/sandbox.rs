@@ -199,6 +199,25 @@ pub struct SandboxSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub security_context: Option<PodSecurityContext>,
 
+    /// Security context of the workload container (issue #61, epic #65):
+    /// `privileged`, `capabilities.add` / `drop` and `allowPrivilegeEscalation`,
+    /// needed to run a Docker daemon inside the sandbox.
+    ///
+    /// Resolved from the template's
+    /// [`crate::SandboxTemplateSpec::container_security_context`] at
+    /// [`resolve_pod_inputs`] with the same override precedence as
+    /// [`Self::security_context`] (explicit CR value wins; the template only
+    /// fills an empty slot). `None` leaves the container with no
+    /// `securityContext`, exactly as before.
+    ///
+    /// Gated on the resolved runtime class: `privileged: true` and capability
+    /// adds beyond Docker's default set are rejected unless the class is Kata
+    /// (see [`ContainerSecurityContext::validate_for_runtime_class`]).
+    ///
+    /// [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub container_security_context: Option<ContainerSecurityContext>,
+
     /// How this sandbox's writable state survives a pause/resume cycle
     /// (epic #603). `None` inherits the template's
     /// [`crate::SandboxTemplateSpec::persistence_mode`] at the controller's
@@ -544,6 +563,147 @@ pub enum PersistenceMode {
     /// gVisor. Behavior lands across #603 Phases 2-4; this field is the
     /// selector only.
     Filesystem,
+}
+
+/// Linux capabilities to add to / drop from the workload container: a mirror of
+/// `k8s_openapi::api::core::v1::Capabilities` (issue #61).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ContainerCapabilities {
+    /// Capabilities to add (e.g. `SYS_ADMIN`, `NET_ADMIN`).
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub add: Vec<String>,
+
+    /// Capabilities to drop (e.g. `ALL`). Dropping is always permitted.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub drop: Vec<String>,
+}
+
+/// Container-level security context: a serde/schemars-friendly mirror of the
+/// subset of `k8s_openapi::api::core::v1::SecurityContext` a sandbox needs
+/// (issue #61, epic #65). Mirrored rather than reused for the same reason as
+/// [`PodSecurityContext`].
+///
+/// Running `dockerd` in a sandbox needs `privileged` (or `SYS_ADMIN` and
+/// `NET_ADMIN` on top of Docker's default capability set). That is root on the
+/// node under runc and meaningless under gVisor, so it is only admitted on a
+/// Kata runtime class, where it applies inside the guest VM. See
+/// [`Self::validate_for_runtime_class`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ContainerSecurityContext {
+    /// Run the container privileged. Kata-only.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub privileged: Option<bool>,
+
+    /// Capabilities to add and drop. Adds beyond Docker's default set are
+    /// Kata-only.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub capabilities: Option<ContainerCapabilities>,
+
+    /// Whether a process may gain more privileges than its parent. Not gated.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub allow_privilege_escalation: Option<bool>,
+}
+
+/// The capabilities a Docker container gets by default. Adding any of these is
+/// not an escalation over what a container runtime already grants, so it is
+/// permitted on every runtime class.
+const DOCKER_DEFAULT_CAPABILITIES: &[&str] = &[
+    "AUDIT_WRITE",
+    "CHOWN",
+    "DAC_OVERRIDE",
+    "FOWNER",
+    "FSETID",
+    "KILL",
+    "MKNOD",
+    "NET_BIND_SERVICE",
+    "NET_RAW",
+    "SETFCAP",
+    "SETGID",
+    "SETPCAP",
+    "SETUID",
+    "SYS_CHROOT",
+];
+
+/// True if `capability` (case-insensitive, optional `CAP_` prefix) is in
+/// Docker's default capability set.
+fn is_docker_default_capability(capability: &str) -> bool {
+    let upper = capability.trim().to_ascii_uppercase();
+    let name = upper.strip_prefix("CAP_").unwrap_or(&upper);
+    DOCKER_DEFAULT_CAPABILITIES.contains(&name)
+}
+
+/// A [`ContainerSecurityContext`] that is not allowed on the sandbox's resolved
+/// runtime class (issue #61).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum UnsupportedContainerSecurityContext {
+    /// `privileged: true` on a non-Kata runtime class.
+    #[error(
+        "containerSecurityContext.privileged is only allowed on a Kata runtime class, but the \
+         resolved runtime class is {runtime_class:?}: privileged on runc is root on the node. \
+         Set runtimeClassName (or defaultRuntimeClass) to a Kata class."
+    )]
+    PrivilegedOnNonKata {
+        /// The resolved runtime class (`"<default>"` when none is set).
+        runtime_class: String,
+    },
+    /// `capabilities.add` beyond Docker's default set on a non-Kata runtime class.
+    #[error(
+        "containerSecurityContext.capabilities.add {capabilities:?} goes beyond Docker's default \
+         capability set, which is only allowed on a Kata runtime class; the resolved runtime \
+         class is {runtime_class:?}. Set runtimeClassName (or defaultRuntimeClass) to a Kata \
+         class."
+    )]
+    CapabilitiesOnNonKata {
+        /// The offending capabilities, as written.
+        capabilities: Vec<String>,
+        /// The resolved runtime class (`"<default>"` when none is set).
+        runtime_class: String,
+    },
+}
+
+impl ContainerSecurityContext {
+    /// Validate this *already-resolved* context against the *already-resolved*
+    /// runtime class (issue #61). `None` means the cluster default applies,
+    /// which is never Kata.
+    ///
+    /// On a Kata class (see [`is_kata_runtime_class`]) everything is allowed.
+    /// Elsewhere `privileged: true` and any `capabilities.add` entry outside
+    /// Docker's default set is rejected; `privileged: false`, drops and
+    /// `allowPrivilegeEscalation` are always fine.
+    ///
+    /// # Errors
+    ///
+    /// Returns the matching [`UnsupportedContainerSecurityContext`] variant.
+    pub fn validate_for_runtime_class(
+        &self,
+        runtime_class_name: Option<&str>,
+    ) -> Result<(), UnsupportedContainerSecurityContext> {
+        if runtime_class_name.is_some_and(is_kata_runtime_class) {
+            return Ok(());
+        }
+        let class = || runtime_class_name.unwrap_or("<default>").to_owned();
+        if self.privileged == Some(true) {
+            return Err(UnsupportedContainerSecurityContext::PrivilegedOnNonKata {
+                runtime_class: class(),
+            });
+        }
+        let extra: Vec<String> = self
+            .capabilities
+            .iter()
+            .flat_map(|c| &c.add)
+            .filter(|c| !is_docker_default_capability(c))
+            .cloned()
+            .collect();
+        if !extra.is_empty() {
+            return Err(UnsupportedContainerSecurityContext::CapabilitiesOnNonKata {
+                capabilities: extra,
+                runtime_class: class(),
+            });
+        }
+        Ok(())
+    }
 }
 
 /// True if `runtime_class_name` selects a Kata Containers runtime (a
@@ -1424,6 +1584,93 @@ mod tests {
         assert_eq!(names(&overrides.effective), ["cache"]);
         assert_eq!(overrides.effective[0].spec.storage.as_str(), "2Gi");
         assert!(overrides.suppressed.is_empty());
+    }
+
+    #[test]
+    fn container_security_context_gated_on_kata() {
+        use super::{
+            ContainerCapabilities, ContainerSecurityContext, UnsupportedContainerSecurityContext,
+        };
+        let caps = |add: &[&str]| ContainerSecurityContext {
+            capabilities: Some(ContainerCapabilities {
+                add: add.iter().map(|s| (*s).to_owned()).collect(),
+                drop: vec!["ALL".into()],
+            }),
+            ..Default::default()
+        };
+        let privileged = ContainerSecurityContext {
+            privileged: Some(true),
+            ..Default::default()
+        };
+        // Kata allows everything.
+        assert!(privileged
+            .validate_for_runtime_class(Some("kata-qemu"))
+            .is_ok());
+        assert!(caps(&["SYS_ADMIN", "NET_ADMIN"])
+            .validate_for_runtime_class(Some("kata"))
+            .is_ok());
+        // Elsewhere privileged and non-default adds are rejected.
+        for class in [None, Some("gvisor"), Some("runc")] {
+            assert!(matches!(
+                privileged.validate_for_runtime_class(class),
+                Err(UnsupportedContainerSecurityContext::PrivilegedOnNonKata { .. })
+            ));
+            assert!(matches!(
+                caps(&["NET_ADMIN"]).validate_for_runtime_class(class),
+                Err(UnsupportedContainerSecurityContext::CapabilitiesOnNonKata { .. })
+            ));
+        }
+        // Docker-default adds (any case, CAP_ prefix), drops, privileged:false
+        // and allowPrivilegeEscalation are fine everywhere.
+        assert!(caps(&["chown", "CAP_NET_RAW", "KILL"])
+            .validate_for_runtime_class(None)
+            .is_ok());
+        let benign = ContainerSecurityContext {
+            privileged: Some(false),
+            allow_privilege_escalation: Some(true),
+            ..Default::default()
+        };
+        assert!(benign.validate_for_runtime_class(Some("gvisor")).is_ok());
+        let err = caps(&["SYS_ADMIN", "CHOWN"])
+            .validate_for_runtime_class(Some("gvisor"))
+            .unwrap_err();
+        assert_eq!(
+            err,
+            UnsupportedContainerSecurityContext::CapabilitiesOnNonKata {
+                capabilities: vec!["SYS_ADMIN".into()],
+                runtime_class: "gvisor".into(),
+            }
+        );
+    }
+
+    #[test]
+    fn container_security_context_serializes_camel_case_and_omits_empty() {
+        use super::{ContainerCapabilities, ContainerSecurityContext};
+        assert_eq!(
+            serde_json::to_value(ContainerSecurityContext::default()).unwrap(),
+            serde_json::json!({})
+        );
+        let sc = ContainerSecurityContext {
+            privileged: Some(true),
+            capabilities: Some(ContainerCapabilities {
+                add: vec!["SYS_ADMIN".into()],
+                drop: vec![],
+            }),
+            allow_privilege_escalation: Some(false),
+        };
+        let v = serde_json::to_value(&sc).unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!({
+                "privileged": true,
+                "capabilities": {"add": ["SYS_ADMIN"]},
+                "allowPrivilegeEscalation": false
+            })
+        );
+        assert_eq!(
+            serde_json::from_value::<ContainerSecurityContext>(v).unwrap(),
+            sc
+        );
     }
 
     #[test]

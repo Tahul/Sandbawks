@@ -44,6 +44,7 @@ while running. The controller drives the Pod and snapshot lifecycle from the
 | `tolerations` | array[object] | No | null | Tolerations added to the sandbox Pod. When null, the template's `tolerations` apply. See [Scheduling](#scheduling). |
 | `nodeSelector` | map[string]string | No | null | Node-selector labels added to the sandbox Pod. When null, the template's `nodeSelector` applies. See [Scheduling](#scheduling). |
 | `securityContext` | object | No | null | Pod-level security context for the sandbox Pod. When null, the template's `securityContext` applies. See [Security context](#security-context). |
+| `containerSecurityContext` | object | No | null | Security context of the workload container: `privileged`, `capabilities`, `allowPrivilegeEscalation`. When null, the template's value applies. `privileged` and extra capabilities are Kata-only. See [Container security context](#container-security-context). |
 | `persistenceMode` | string (enum) | No | null | How the sandbox's writable state survives a pause. When null, the template's value applies, then the inferred default. See [Persistence](#persistence). |
 | `volumeClaimTemplates` | array[object] | No | null | PersistentVolumeClaims the sandbox owns. Merged with the template's claims under the template's `volumeClaimTemplatesPolicy`. See [Volume claim templates](#volume-claim-templates). |
 | `restoreFrom` | string | No | null | Creates this sandbox from the saved state of another sandbox instead of cold-booting. See [Restore from](#restore-from). |
@@ -176,6 +177,31 @@ volume is owned by `root:root`.
 | `runAsGroup` | integer (`int64`) | Primary GID that every container in the Pod runs as. |
 | `runAsNonRoot` | boolean | If `true`, the kubelet refuses to start a container that would run as UID 0. |
 | `supplementalGroups` | array[integer] | Extra GIDs added to every container's processes. |
+
+### Container security context
+
+`spec.containerSecurityContext` is set as the workload container's
+`securityContext`. When it is null, the template's value applies; a value on the
+`Sandbox` replaces the template's value. Use it to run a Docker daemon in the
+sandbox.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `privileged` | boolean | Run the container privileged. Only allowed on a Kata runtime class. |
+| `capabilities.add` | array[string] | Capabilities to add. Anything outside Docker's default set (for example `SYS_ADMIN` or `NET_ADMIN`) is only allowed on a Kata runtime class. |
+| `capabilities.drop` | array[string] | Capabilities to drop. Always allowed. |
+| `allowPrivilegeEscalation` | boolean | Whether a process can gain more privileges than its parent. Always allowed. |
+
+Docker's default capabilities are `AUDIT_WRITE`, `CHOWN`, `DAC_OVERRIDE`,
+`FOWNER`, `FSETID`, `KILL`, `MKNOD`, `NET_BIND_SERVICE`, `NET_RAW`, `SETFCAP`,
+`SETGID`, `SETPCAP`, `SETUID`, and `SYS_CHROOT`. Names are case-insensitive and
+may carry a `CAP_` prefix.
+
+The check uses the resolved runtime class (the Sandbox's `runtimeClassName`, else
+the template's `defaultRuntimeClass`). On any other class, including the cluster
+default, the API gateway rejects the create request with the error code
+`unsupported_container_security_context`, and the controller refuses to create
+the Pod for a `Sandbox` applied directly.
 
 ### Persistence
 
