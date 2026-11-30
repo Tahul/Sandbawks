@@ -1119,6 +1119,49 @@ impl PersistenceMode {
     }
 }
 
+/// Whether `s` is a non-negative Kubernetes quantity: digits with an optional
+/// fraction (`.5` and `1.` are valid), then no suffix, a binary (`Ki`..`Ei`) or
+/// decimal (`n`, `u`, `m`, `k`, `M`..`E`) SI suffix, or a decimal exponent
+/// (`1e9`, `12E-3`). [`ResourceQuantity`]'s own parser is shape-only and would
+/// accept `4Bananas` and reject `1e9`.
+fn is_k8s_quantity(s: &str) -> bool {
+    let s = s.strip_prefix('+').unwrap_or(s);
+    let digits = |t: &str| t.bytes().take_while(u8::is_ascii_digit).count();
+    let int = digits(s);
+    let rest = &s[int..];
+    let (frac, rest) = match rest.strip_prefix('.') {
+        Some(r) => (digits(r), &r[digits(r)..]),
+        None => (0, rest),
+    };
+    if int + frac == 0 {
+        return false;
+    }
+    if matches!(
+        rest,
+        "" | "Ki"
+            | "Mi"
+            | "Gi"
+            | "Ti"
+            | "Pi"
+            | "Ei"
+            | "n"
+            | "u"
+            | "m"
+            | "k"
+            | "M"
+            | "G"
+            | "T"
+            | "P"
+            | "E"
+    ) {
+        return true;
+    }
+    rest.strip_prefix(['e', 'E']).is_some_and(|e| {
+        let e = e.strip_prefix(['+', '-']).unwrap_or(e);
+        !e.is_empty() && e.bytes().all(|b| b.is_ascii_digit())
+    })
+}
+
 /// Validate the extra `emptyDir` volumes of a *resolved* sandbox against its
 /// `volumeClaimTemplates` (issue #62).
 ///
@@ -1209,7 +1252,7 @@ pub fn validate_volumes(
         seen_paths.push(parts);
 
         if let Some(limit) = &v.empty_dir.size_limit {
-            if limit.as_str().parse::<ResourceQuantity>().is_err() {
+            if !is_k8s_quantity(limit.as_str()) {
                 return err(format!(
                     "volume {name:?}: sizeLimit {:?} is not a Kubernetes quantity",
                     limit.as_str()
@@ -1965,9 +2008,22 @@ mod tests {
         ] {
             assert!(bad(vec![dir("a", p)], &[]).contains("envd"), "{p}");
         }
-        let mut v = dir("a", "/x");
-        v.empty_dir.size_limit = Some("4Gi".parse().unwrap());
-        assert!(super::validate_volumes(&[v], &[]).is_ok());
+        let limit = |q: &str| {
+            let mut v = dir("a", "/x");
+            // `ResourceQuantity` deserializes any string, so `4Bananas` is representable.
+            v.empty_dir.size_limit = Some(serde_json::from_value(q.into()).unwrap());
+            super::validate_volumes(&[v], &[])
+        };
+        for ok in [
+            "4Gi", "512Mi", "1e9", "12E-3", "1.5G", "100", ".5", "1.", "+4Gi", "3E", "250m",
+        ] {
+            assert!(limit(ok).is_ok(), "{ok} should be accepted");
+        }
+        for bad in [
+            "4Bananas", "", "Gi", "-4Gi", "1e", "1e+", "4gi", "1.2.3", "4 Gi", "1ee9", "0x10",
+        ] {
+            assert!(limit(bad).is_err(), "{bad:?} should be rejected");
+        }
     }
 
     #[test]
