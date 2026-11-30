@@ -33,8 +33,9 @@ pub use net::host_port;
 pub use resources::{ResourceQuantity, ResourceRequests};
 pub use runtime::{
     noop_sink, noop_source, PodReadiness, PodRef, PodTerminationCause, RestorePlacement,
-    RuntimeAdapter, RuntimeError, SnapshotManifest, ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV,
-    ENVD_RUN_DIR,
+    RuntimeAdapter, RuntimeError, SnapshotManifest, VolumePopulate, ENVD_POPULATE_ENV,
+    ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV, ENVD_RUN_DIR, POPULATED_MARKER,
+    POPULATE_FROM_ANNOTATION,
 };
 pub use sandbox::{
     clone_needs_guest_identity_reset, is_kata_runtime_class, merge_egress_policies,

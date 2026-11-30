@@ -106,9 +106,14 @@ jobs:
       COVERAGE_GATE: '76'
     steps:
       - uses: actions/checkout@v4
+      # Pinned, not `@stable`: cargo-llvm-cov reads rustc's coverage mapping
+      # format, so a silent stable bump can break the coverage gate (rustc
+      # 1.100 under cargo-llvm-cov 0.6.16 reported ~44% instead of ~80%).
+      # Bump this together with LLVM_COV_VERSION below.
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: '1.100.1'
           # llvm-tools-preview is required by cargo-llvm-cov for profdata
           # merging; rustfmt + clippy are the existing lint components.
           components: rustfmt, clippy, llvm-tools-preview
@@ -136,7 +141,7 @@ jobs:
       # binary avoids a ~5-min cold `cargo install` on the ubuntu-latest runner.
       - name: Install cargo-llvm-cov
         env:
-          LLVM_COV_VERSION: '0.6.16'
+          LLVM_COV_VERSION: '0.8.7'
         run: |
           curl -fsSL \
               "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v${LLVM_COV_VERSION}/cargo-llvm-cov-x86_64-unknown-linux-musl.tar.gz" \

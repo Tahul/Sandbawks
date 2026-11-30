@@ -137,6 +137,57 @@ Sandboxes created through the E2B API also pause automatically after their idle
 timeout, the `timeout` you pass to `Sandbox.create`, and keep their PVCs the same
 way.
 
+## Seed a volume from the image (for example `/etc/skel`)
+
+A volume mounted at a path hides whatever the image has there. If you mount the
+volume at `/home/user`, the sandbox starts with an empty home and loses the
+dotfiles the image ships. To keep both, tell envd to copy a directory from the
+image into the volume the first time it starts, the way `useradd -m` seeds a
+home from `/etc/skel`.
+
+Add the `sandbawks.dev/populate-from` annotation, next to
+`sandbawks.dev/mount-path`, to the volume claim template:
+
+```yaml
+  volumeClaimTemplates:
+    - metadata:
+        name: home
+        annotations:
+          sandbawks.dev/mount-path: /home/user
+          sandbawks.dev/populate-from: /etc/skel
+      spec:
+        storage: 10Gi
+        accessModes:
+          - ReadWriteOnce
+```
+
+Before the sandbox starts serving, envd copies `/etc/skel` into `/home/user`,
+keeping file modes, symlinks and modification times. It never overwrites a file
+that is already on the volume. If envd runs as root and the pod sets
+`runAsUser` or `fsGroup`, it gives the copied files to those IDs. Otherwise the
+files belong to envd's own user.
+
+When the copy finishes, envd writes a `.sandbawks-populated` file at the root of
+the volume. If that file is present, envd skips the copy. A resume, a pod
+restart or a reused retained PVC therefore never re-seeds the volume, and files
+you deleted don't come back. If the copy is interrupted, no marker is written,
+and the next start retries it.
+
+The sandbox fails to start when any of the following happens. envd's error names
+the source and the mount, and the controller's rejection of a bad path also names
+the template:
+
+- the source path doesn't exist in the image or isn't a directory;
+- the copy fails partway;
+- the source is relative, contains `..`, is the mount path or under it (the
+  mount hides that path), or contains the mount path (the copy would recurse
+  into itself).
+
+Seeding happens when envd starts, so warm-pool pods are seeded when the pod
+first boots, before a sandbox claims it. The annotation affects only volume
+claim templates that set it. It copies once, so image updates are not merged
+into a volume that was already seeded.
+
 ## Control how long paused volumes are kept
 
 By default, the controller deletes a `Filesystem`-mode sandbox, and its PVCs with

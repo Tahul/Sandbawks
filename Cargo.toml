@@ -126,7 +126,7 @@ bytes = "1"
 socket2 = "0.5"
 
 # unix / process (envd)
-nix = { version = "0.29", features = ["fs", "process", "signal", "term"] }
+nix = { version = "0.29", features = ["fs", "process", "signal", "term", "user"] }
 
 # filesystem watch (envd) — `notify` 6.x exposes the inotify-backed
 # `RecommendedWatcher` on Linux that the `Filesystem.WatchDir` /

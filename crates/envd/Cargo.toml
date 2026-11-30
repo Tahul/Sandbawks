@@ -64,6 +64,8 @@ tracing-subscriber = { workspace = true }
 # `main()`; service code keeps its `tonic::Status` / `io::Error`
 # surface instead of leaking `anyhow::Error` outward.
 anyhow = { workspace = true }
+# `thiserror` types the `populate` module's startup errors (issue #56).
+thiserror = { workspace = true }
 # CLI parsing for the binary. `derive` for the `#[derive(Parser)]`
 # attribute; `env` so `--log-level` falls back to `RUST_LOG`.
 clap = { workspace = true }
@@ -91,6 +93,10 @@ axum = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }
+# `sandbawks-types` (dev only): pins envd's mirrored populate constants and JSON
+# shape to the controller's definitions (issue #56) without putting the
+# kube-heavy crate in envd's static binary.
+sandbawks-types = { path = "../sandbawks-types" }
 # `nix` (dev): the orphan-reaper integration test (`tests/reaper.rs`, issue
 # #459) makes the test process a child subreaper via `PR_SET_CHILD_SUBREAPER`
 # so an orphaned grandchild reparents onto it — standing in for envd running

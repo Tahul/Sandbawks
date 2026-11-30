@@ -62,6 +62,37 @@ pub const ENVD_RELOCATE_TARGET: &str = "/var/tmp/envd/run/envd";
 /// as [`SnapshotManifest::envd_captured`].
 pub const ENVD_RELOCATE_TARGET_ENV: &str = "SANDBAWKS_ENVD_RELOCATE_TARGET";
 
+/// `volumeClaimTemplates` metadata annotation naming an absolute directory in
+/// the workload image whose contents envd copies into the template's volume the
+/// first time it starts (skel-style, like `useradd -m` with `/etc/skel`, #56).
+/// Sits next to `sandbawks.dev/mount-path`; absent means no seeding.
+pub const POPULATE_FROM_ANNOTATION: &str = "sandbawks.dev/populate-from";
+
+/// Env var on the envd container carrying the volumes to seed: a JSON array of
+/// [`VolumePopulate`] (#56). The controller omits it when no template opts in.
+/// envd mirrors this name (it must not depend on this kube-heavy crate); a
+/// test in `crates/envd` pins the two together.
+pub const ENVD_POPULATE_ENV: &str = "SANDBAWKS_ENVD_POPULATE";
+
+/// File envd writes at a volume's root once seeding finished, so a resume, pod
+/// restart or retained-PVC reuse never re-seeds it (#56).
+pub const POPULATED_MARKER: &str = ".sandbawks-populated";
+
+/// One volume envd seeds at startup: the JSON element of [`ENVD_POPULATE_ENV`].
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct VolumePopulate {
+    /// Where the volume is mounted in the container.
+    pub mount_path: String,
+    /// Absolute image directory copied into the volume.
+    pub source: String,
+    /// Owner for copied files when envd runs as root (the pod's `runAsUser`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uid: Option<u32>,
+    /// Group for copied files when envd runs as root (`runAsGroup`, else `fsGroup`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gid: Option<u32>,
+}
+
 /// Metadata describing one snapshot of a sandbox's filesystem + memory.
 ///
 /// Plan 05 T3 evolves the v1 single-blob shape into a v2 multi-part
