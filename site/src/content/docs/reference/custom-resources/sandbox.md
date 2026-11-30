@@ -223,8 +223,8 @@ The `sandbawks.dev/populate-from` annotation is an absolute path to a directory
 in the workload image, for example `/etc/skel`. When it is set, envd copies that
 directory into the volume when it first starts, without overwriting existing
 files, and then writes a `.sandbawks-populated` marker at the volume root so the
-copy never runs again for that volume. The path can't contain `..` and can't be
-the mount path or under it. A missing source or a failed copy fails the sandbox.
+copy never runs again for that volume. The path can't contain `..`, can't be
+the mount path or under it, and can't contain the mount path. A missing source or a failed copy fails the sandbox.
 Without the annotation, nothing is copied. See
 [Keep sandbox files on persistent volumes](/how-to/keep-sandbox-files-on-persistent-volumes/).
 

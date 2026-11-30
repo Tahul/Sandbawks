@@ -47,3 +47,15 @@ A directory created by a run that then failed keeps the source's permission bits
 (made owner-writable) and, as root, its owner, but not its source mtime: the
 retry sees an existing directory and will not touch it, because it cannot tell
 it from one the user made. File contents, modes and mtimes are unaffected.
+
+## Review follow-up (PR #57)
+
+- A source that contains the mount (for example `/home` for a mount at
+  `/home/user`) is now rejected by the controller and by envd (canonical paths),
+  because the copy would recurse into its own destination. The error variant is
+  `SourceOverlapsMount`.
+- Files are written to a `.sandbawks-tmp-<name>` sibling, given their final
+  mode, owner and mtime, then renamed into place, so an interrupted write never
+  leaves a truncated file that a retry would accept as complete.
+- The marker is published the same way (temporary file, chown, rename), so a
+  failed chown can no longer leave a marker behind.

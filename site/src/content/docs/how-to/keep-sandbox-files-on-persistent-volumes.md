@@ -179,8 +179,9 @@ the template:
 
 - the source path doesn't exist in the image or isn't a directory;
 - the copy fails partway;
-- the source is relative, contains `..`, or is the mount path or under it,
-  because the mount hides that path.
+- the source is relative, contains `..`, is the mount path or under it (the
+  mount hides that path), or contains the mount path (the copy would recurse
+  into itself).
 
 Seeding happens when envd starts, so warm-pool pods are seeded when the pod
 first boots, before a sandbox claims it. The annotation affects only volume
