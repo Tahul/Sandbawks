@@ -187,11 +187,16 @@ pub fn decide(
 
 /// The configured default user: [`DEFAULT_USER_ENV`], else `user`.
 pub fn default_user() -> String {
-    std::env::var(DEFAULT_USER_ENV)
-        .ok()
-        .map(|v| v.trim().to_owned())
+    default_user_from(std::env::var(DEFAULT_USER_ENV).ok().as_deref())
+}
+
+/// [`default_user`] with the env value passed in.
+fn default_user_from(value: Option<&str>) -> String {
+    value
+        .map(str::trim)
         .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| FALLBACK_DEFAULT_USER.to_owned())
+        .unwrap_or(FALLBACK_DEFAULT_USER)
+        .to_owned()
 }
 
 /// Username from a Basic `Authorization` value, if it carries a non-empty one.
@@ -301,6 +306,13 @@ mod tests {
 
     fn tables() -> (Vec<PasswdEntry>, Vec<GroupEntry>) {
         (parse_passwd(PASSWD), parse_group(GROUP))
+    }
+
+    #[test]
+    fn default_user_falls_back_to_user() {
+        assert_eq!(default_user_from(None), "user");
+        assert_eq!(default_user_from(Some("  ")), "user");
+        assert_eq!(default_user_from(Some(" dev ")), "dev");
     }
 
     #[test]
