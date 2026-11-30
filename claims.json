@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 290,
+  "next_claim_seq": 294,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "1a54f7a47b967f8accb5e79634b497e2e6bc8326d42c1f6a7a5ab38980caf634"
+    "mac": "f08bf3dcacc84e2e483e501617966e20f99f41343a278bdf4a46a805ae358608"
   },
-  "next_evidence_seq": 384,
+  "next_evidence_seq": 394,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "ae890478f8bf9d3f27cd3429f67e968363c798884147bdcb78cd6c8bddc29280"
+    "mac": "d09bc376f54cb5a73cc5f56adc16b37ff0566d4f5edbde5dfad7297a633637a8"
   },
   "claims": [
     {
@@ -15568,6 +15568,28 @@
             "by": "server",
             "mac": "85da3a8ac0bc3e88ec5277373774d37953385e958ec6c9a60d55eea89a6d1caa"
           }
+        },
+        {
+          "id": "EVD-0389",
+          "kind": "test",
+          "locator": "crates/envd/src/user.rs:163-180; cargo test -p envd --lib user::root_missing_default_user_runs_as_self (ok at db3cc34)",
+          "summary": "Re-checked after db3cc34: a root envd with an unnamed request and a missing default user still gets Ok(None). The rule is now broader (also when the default is named) but the claim as worded holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 163,
+                "end": 180
+              },
+              "commit": "db3cc34b21c7ea704b64684674e696311de16817"
+            }
+          },
+          "recorded_at": "2026-11-30T22:54:53.552338578Z",
+          "seal": {
+            "by": "server",
+            "mac": "79afc569ed854c542ff0b7e136e42e92ebbd94f1e7150741985c1d6d609b1b36"
+          }
         }
       ],
       "verdicts": [
@@ -15583,13 +15605,26 @@
             "by": "server",
             "mac": "787bb2b64af1b931c1739a063662ff202bc17b390ab219026682bb48fc95c554"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still holds at db3cc34 for the unnamed case.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0389"
+          ],
+          "recorded_at": "2026-11-30T22:55:04.704481914Z",
+          "seal": {
+            "by": "server",
+            "mac": "30c99edca040ca1f2cf4ceac08df795adfa7480c5fae2e20d6f6dfbd930513fa"
+          }
         }
       ],
       "created_at": "2026-11-30T21:42:38.962744205Z",
-      "updated_at": "2026-11-30T21:44:15.169975233Z",
+      "updated_at": "2026-11-30T22:55:04.704481914Z",
       "seal": {
         "by": "server",
-        "mac": "4ad7570df8c65bd0145d3df1d50435d40d126628ffd126d2f5839926400ba072"
+        "mac": "1400ccd94973262cfa7a27234ed40862d437f2862dc40b40e5d8f505ca575d87"
       }
     },
     {
@@ -15943,6 +15978,28 @@
             "by": "server",
             "mac": "739d5b4ddb7c2a72dac0d411407f39676247c8b0e3474c5abb30bd33ebd82d9b"
           }
+        },
+        {
+          "id": "EVD-0390",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/reference/e2b-api.md:108-140 (head db3cc34)",
+          "summary": "Re-read at db3cc34: the section still covers root/non-root, the default-user env var and the errors; the table now has the split root rows for the default user and any other missing user.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/e2b-api.md",
+              "lines": {
+                "start": 108,
+                "end": 140
+              },
+              "commit": "db3cc34b21c7ea704b64684674e696311de16817"
+            }
+          },
+          "recorded_at": "2026-11-30T22:54:53.571408974Z",
+          "seal": {
+            "by": "server",
+            "mac": "42977657ee221b2ae7c1fd119be5a2a9af76e4c5998c48b8c75c8e7165cf4d27"
+          }
         }
       ],
       "verdicts": [
@@ -15984,13 +16041,26 @@
             "by": "server",
             "mac": "b914644259c9b7740420ce68fdaae4960e4424226b33b42466223347cb773fb4"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-read at db3cc34; the section is accurate with the split root rows.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0390"
+          ],
+          "recorded_at": "2026-11-30T22:55:04.724948725Z",
+          "seal": {
+            "by": "server",
+            "mac": "e649aa47328ae601d471e3e4bc2cd4321fd002c97eda5a035913c878c1a132cf"
+          }
         }
       ],
       "created_at": "2026-11-30T21:42:38.962744205Z",
-      "updated_at": "2026-11-30T22:33:50.425872861Z",
+      "updated_at": "2026-11-30T22:55:04.724948725Z",
       "seal": {
         "by": "server",
-        "mac": "bb9699274a40c51f767af5ab1a39f226e010d22f1b58cb3b7cb3c89c577dced1"
+        "mac": "05be48024613c46040a3c427f6014e50e7fab1d41f128b45423d3c97d33a38b1"
       }
     },
     {
@@ -16130,7 +16200,9 @@
         "pr-body"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "No longer accurate after db3cc34: a root envd also accepts a named default user the image lacks. Replaced by CLM-0291 (non-default named user refused) and CLM-0290 (default user accepted).",
+        "retired_at": "2026-11-30T22:54:36.444888894Z"
       },
       "evidence": [
         {
@@ -16172,10 +16244,10 @@
         }
       ],
       "created_at": "2026-11-30T21:42:38.962744205Z",
-      "updated_at": "2026-11-30T21:44:15.279321829Z",
+      "updated_at": "2026-11-30T22:54:36.444888894Z",
       "seal": {
         "by": "server",
-        "mac": "fcb74cb4d85fd294851d03e45acf48b94c2959e0228e16955f6c05f4b88f681f"
+        "mac": "10ea6905a6792c4be7674388d23ab6fc3788d49c92c8146e7c38825aeb251262"
       }
     },
     {
@@ -17235,6 +17307,18 @@
             "by": "server",
             "mac": "df078307b86bcdeaa60856a80c5d15153fc022c6824dafa6403835e7de9d9e20"
           }
+        },
+        {
+          "id": "EVD-0391",
+          "kind": "analysis",
+          "locator": "children of CLM-0263 at head db3cc34",
+          "summary": "Active children, all supported at db3cc34: CLM-0264, 0266, 0267, 0268, 0269, 0270, 0271, 0272, 0273, 0275, 0276, 0279, 0280, 0281, 0282, 0285, 0286, 0287, 0289, 0290, 0291, 0292, 0293. Retired and replaced: 0288 (0293); #63 claim 0247 (0290, 0291). None refuted or not_enough_info.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T22:55:04.744737554Z",
+          "seal": {
+            "by": "server",
+            "mac": "54dae2521a4500978e94ce9dd2cf85ef5b8640e84d6a56ac48204486c67e1be7"
+          }
         }
       ],
       "verdicts": [
@@ -17276,13 +17360,26 @@
             "by": "server",
             "mac": "5d254d8129231aaf7ab98aeadc66f0f50fa537e7ac969bea3bec442ccd03d7df"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All 23 active children supported at db3cc34.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0391"
+          ],
+          "recorded_at": "2026-11-30T22:55:08.544426865Z",
+          "seal": {
+            "by": "server",
+            "mac": "4973a78bbbc94738b84d74123961b7f31a04897abe3b5e3c3ade9c281ac37890"
+          }
         }
       ],
       "created_at": "2026-11-30T22:27:33.985680962Z",
-      "updated_at": "2026-11-30T22:36:27.795975484Z",
+      "updated_at": "2026-11-30T22:55:08.544426865Z",
       "seal": {
         "by": "server",
-        "mac": "02d36076a72fae653437c8817563c002d22c0e99a4557cf0a247da8ff61c02c0"
+        "mac": "774668c57a77f620d2753c49bcf6895daec55deb2a654e08b04d026322ad1860"
       }
     },
     {
@@ -17976,6 +18073,28 @@
             "by": "server",
             "mac": "de53e9fe2bbaafa312c11d920c3e83803a2db0d91571682235e53b8596fff0d0"
           }
+        },
+        {
+          "id": "EVD-0392",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/reference/e2b-api.md:108-140 (head db3cc34)",
+          "summary": "Re-read at db3cc34: no \"does not forward\" caution; forwarding paragraph present; only the table gained a row.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/e2b-api.md",
+              "lines": {
+                "start": 108,
+                "end": 140
+              },
+              "commit": "db3cc34b21c7ea704b64684674e696311de16817"
+            }
+          },
+          "recorded_at": "2026-11-30T22:55:15.971572859Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab445e8b3d93dd787186c51e1ebe14bf3c325b54bb36fc9a15001d55eaf4be87"
+          }
         }
       ],
       "verdicts": [
@@ -18005,13 +18124,26 @@
             "by": "server",
             "mac": "705e6da274245ce70140a214d015fbccf7cb571840a1df4de6c0b199347c8cf2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-read at db3cc34, still holds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0392"
+          ],
+          "recorded_at": "2026-11-30T22:55:20.480558990Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f4cda447b41bc20d924bac551332e70ea49eb782de086978cfd278182802af7"
+          }
         }
       ],
       "created_at": "2026-11-30T22:27:33.985680962Z",
-      "updated_at": "2026-11-30T22:33:50.346439371Z",
+      "updated_at": "2026-11-30T22:55:20.480558990Z",
       "seal": {
         "by": "server",
-        "mac": "61bac12fbac38a368cdb5f3ad9cda4e78d7f73d9f9cc54c3882394bf394256b3"
+        "mac": "4d24c1478894a1b289ab219e25d215a8dbedfecc1e2f13347c39ba7422a1be87"
       }
     },
     {
@@ -18078,6 +18210,28 @@
             "by": "server",
             "mac": "6a9d98c6c1147899650ae890059e62d9ae1b207ba61617870cd2b7a86e792030"
           }
+        },
+        {
+          "id": "EVD-0393",
+          "kind": "inspection",
+          "locator": "changelog/20261130T190000Z-gateway-forwards-requested-user.md:1-50 (head db3cc34)",
+          "summary": "Changelog note still exists with the timestamped name; now also records the default-user fix (lines 30-37).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T190000Z-gateway-forwards-requested-user.md",
+              "lines": {
+                "start": 1,
+                "end": 50
+              },
+              "commit": "db3cc34b21c7ea704b64684674e696311de16817"
+            }
+          },
+          "recorded_at": "2026-11-30T22:55:16.007485014Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7825c977d08d4957f5771bdbc3515bdaeeb7dcd9cec43f84494007e21dbc877"
+          }
         }
       ],
       "verdicts": [
@@ -18106,13 +18260,26 @@
             "by": "server",
             "mac": "1c29aaee6fb536559091756a9d77a873a17a2f86cc1a8c92db5147ce9f8646f9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Changelog exists and is current at db3cc34.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0393"
+          ],
+          "recorded_at": "2026-11-30T22:55:20.502040495Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab0874af038dcc31ec36c6926f966920cca3d380655ce393623c1440356c081f"
+          }
         }
       ],
       "created_at": "2026-11-30T22:27:33.985680962Z",
-      "updated_at": "2026-11-30T22:33:50.403948179Z",
+      "updated_at": "2026-11-30T22:55:20.502040495Z",
       "seal": {
         "by": "server",
-        "mac": "5e907e617fbab21dad9507565d03967468d23d465bd83afe51c01cff1dc3cec9"
+        "mac": "22881b7f399da44d882b9293774a6c1b4c00decc237cf251fe65d78a7a419400"
       }
     },
     {
@@ -19188,7 +19355,9 @@
         "from-issue:67"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Names head 939c704 and count 1208; now 1210 at db3cc34. Replaced by CLM-0293.",
+        "retired_at": "2026-11-30T22:54:36.460902219Z"
       },
       "evidence": [
         {
@@ -19220,10 +19389,10 @@
         }
       ],
       "created_at": "2026-11-30T22:36:12.870015557Z",
-      "updated_at": "2026-11-30T22:36:24.534594248Z",
+      "updated_at": "2026-11-30T22:54:36.460902219Z",
       "seal": {
         "by": "server",
-        "mac": "792c12822920a0167e3521126ead1cd454f56e057f4bacc3e487fb1f472d10a9"
+        "mac": "eecaaa80b638b3b504d21bd19c4644107b6d2db39f590068962f67a4b0e7b7b6"
       }
     },
     {
@@ -19290,6 +19459,286 @@
       "seal": {
         "by": "server",
         "mac": "a2c44b94c7028a291e5314b1cf18e912a97a6bd1bc1667a2a1a28ebe3e18c715"
+      }
+    },
+    {
+      "id": "CLM-0290",
+      "statement": "When envd is root and the request names the configured default user (SANDBAWKS_ENVD_DEFAULT_USER, else `user`) that the image's passwd lacks, user::decide returns Ok(None) so envd runs the work as itself, the same as an unnamed request.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "kind-smoke failure on PR #69: InvalidArgumentException invalid username 'user'; commit db3cc34",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/envd/src/user.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0384",
+          "kind": "inspection",
+          "locator": "crates/envd/src/user.rs:163-180 (decide root branch)",
+          "summary": "Root branch: name = requested or default; no passwd match and name == default_user returns Ok(None). Covers both named and unnamed default.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 163,
+                "end": 180
+              },
+              "commit": "db3cc34b21c7ea704b64684674e696311de16817"
+            }
+          },
+          "recorded_at": "2026-11-30T22:54:53.459254465Z",
+          "seal": {
+            "by": "server",
+            "mac": "266074a2360c599e41617b54496fb34fba9b24c0b6b5a682c5d76b5fcdcb1f05"
+          }
+        },
+        {
+          "id": "EVD-0385",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib user:: root_accepts_a_named_default_user_the_image_lacks root_missing_default_user_runs_as_self (ok at db3cc34)",
+          "summary": "decide(0, Some(\"ghost\"), \"ghost\") and decide(0, None, \"ghost\") both return Ok(None), with ghost absent from passwd (asserted). The existing unnamed-default test still passes. Not run: kind-smoke or a real gateway-to-envd call with user `user` against a passwd-less image.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 334,
+                "end": 343
+              },
+              "commit": "db3cc34b21c7ea704b64684674e696311de16817"
+            }
+          },
+          "recorded_at": "2026-11-30T22:54:53.480447729Z",
+          "seal": {
+            "by": "server",
+            "mac": "0985d82da3647e80a07441536e8d18188bb05df580aee2d5aa266358e69b30a2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and both unit assertions show Ok(None) for named and unnamed default; kind-smoke itself was not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0384",
+            "EVD-0385"
+          ],
+          "recorded_at": "2026-11-30T22:55:04.622866041Z",
+          "seal": {
+            "by": "server",
+            "mac": "0aec54deeb7dfc169ec975c125153f9d32c4d0a7b6dca3853e08eace2f79279c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:54:36.426697670Z",
+      "updated_at": "2026-11-30T22:55:04.622866041Z",
+      "seal": {
+        "by": "server",
+        "mac": "ea86244ee3e040d69b21e3feb0a5dda1fc95827d601452adfcff8d1b6000f139"
+      }
+    },
+    {
+      "id": "CLM-0291",
+      "statement": "When envd is root, a named user other than the default that the image's passwd lacks is still refused with UserError::Unknown (invalid_argument 'invalid username').",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Commit db3cc34; supersedes the #63 claim CLM-0247",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/envd/src/user.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0386",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib user:: root_still_refuses_a_named_non_default_user_the_image_lacks root_unknown_requested_user_is_an_error (ok at db3cc34)",
+          "summary": "decide(0, Some(\"ghost\"), \"user\") returns Err(UserError::Unknown(\"ghost\")) in both tests; UserError::Unknown maps to Status::invalid_argument \"invalid username\" (user.rs:149). The final match arm still returns Unknown.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 345,
+                "end": 352
+              },
+              "commit": "db3cc34b21c7ea704b64684674e696311de16817"
+            }
+          },
+          "recorded_at": "2026-11-30T22:54:53.499135684Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8d8b7fc1c829e0558faca2c49de08d7681b19943c8bec8d268474143427e9dd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Two tests show Unknown for a non-default missing user.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0386"
+          ],
+          "recorded_at": "2026-11-30T22:55:04.643186152Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1000aefb30f4f78960926b160e6c59f5fd708ffccc65b3f773a674a3fa8b9c6"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:54:36.426697670Z",
+      "updated_at": "2026-11-30T22:55:04.643186152Z",
+      "seal": {
+        "by": "server",
+        "mac": "5a1a57ea5ab511be2518684592659c3ef5db84e27b8dc634f23c4044a1bce54a"
+      }
+    },
+    {
+      "id": "CLM-0292",
+      "statement": "The e2b-api.md 'Running as a user' table (two root rows: default user missing runs as envd itself, any other missing user is invalid_argument), the user.rs module docs and the #67 changelog note describe the default-user rule.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Commit db3cc34: docs, module doc and changelog updated",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/e2b-api.md",
+        "changelog/20261130T190000Z-gateway-forwards-requested-user.md",
+        "crates/envd/src/user.rs"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0387",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/reference/e2b-api.md:116-124; crates/envd/src/user.rs:22-26; changelog/20261130T190000Z-gateway-forwards-requested-user.md:30-37",
+          "summary": "Docs table has root rows: default user with no account runs as envd itself, as for no user; any other missing user is invalid_argument. Module doc states the default user missing is no error whether named or omitted. Changelog explains the kind-smoke cause and the rule. All three match the code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/e2b-api.md",
+              "lines": {
+                "start": 116,
+                "end": 124
+              },
+              "commit": "db3cc34b21c7ea704b64684674e696311de16817"
+            }
+          },
+          "recorded_at": "2026-11-30T22:54:53.518079389Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb5a6d71feaf1308a0ad990f76796d04aeb7a2fb638f09f6146e3abfec389b9b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Docs table, module doc and changelog all match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0387"
+          ],
+          "recorded_at": "2026-11-30T22:55:04.664180404Z",
+          "seal": {
+            "by": "server",
+            "mac": "545ec2325e5d42f4a8f0f5445293b98ed16fb2ece1bdf43795ad8ec30248c94d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:54:36.426697670Z",
+      "updated_at": "2026-11-30T22:55:04.664180404Z",
+      "seal": {
+        "by": "server",
+        "mac": "a9f626a578fa5210049a5ab0366eefaca36909ab12679cbc71bc64c5f0f39bcb"
+      }
+    },
+    {
+      "id": "CLM-0293",
+      "statement": "`cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace --all-targets` pass at head db3cc34 with 1210 tests passed, 0 failed.",
+      "kind": "non_functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Lead's report: just check 1210 passed, 0 failed (check9.log)",
+      "derived_from": [
+        "CLM-0263"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api",
+        "crates/envd"
+      ],
+      "tags": [
+        "from-issue:67"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0388",
+          "kind": "log",
+          "locator": "cargo fmt --all -- --check; cargo clippy --workspace --all-targets -- -D warnings; cargo test --workspace --all-targets (head db3cc34)",
+          "summary": "Reran at db3cc34: fmt clean, clippy finished, workspace results sum to 1210 passed, 0 failed; envd user:: tests 16 passed; envd_proxy_user 10 passed. Ran cargo commands, not `just`; kind-smoke not run.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T22:54:53.533846544Z",
+          "seal": {
+            "by": "server",
+            "mac": "45bdfd14b4bb06b3e5396c7e71c64817d9ca498b78ef9dc8a8c00e07bcb94f18"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran gates at head: 1210 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0388"
+          ],
+          "recorded_at": "2026-11-30T22:55:04.684398984Z",
+          "seal": {
+            "by": "server",
+            "mac": "a09f57ababe7d7cb3d28bac8075071538f53c989187b4fb8ff22655f336b5f08"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T22:54:36.426697670Z",
+      "updated_at": "2026-11-30T22:55:04.684398984Z",
+      "seal": {
+        "by": "server",
+        "mac": "896b5df880a60bb65e4fbfbd5e8008707c6a61af39a12e323811d3d365d8e79e"
       }
     }
   ]
