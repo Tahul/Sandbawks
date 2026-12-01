@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "f977156395929389be041903a2e01fb4400977ab2afba54555a89636cabe96aa"
   },
-  "next_evidence_seq": 511,
+  "next_evidence_seq": 540,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b9bd9e629982abbb245b7065b4717a25c0782a9292c1a4949333ca17fc012711"
+    "mac": "3f3d28644e1e8f7d37199005da37441ff6c2aedfdd4be93ba80838b544a0b2b7"
   },
   "claims": [
     {
@@ -21905,6 +21905,30 @@
             "by": "server",
             "mac": "01df4dd1296002d5ef9ba818309b738da5d6f64b38e42b90e61b2e833d2bb146"
           }
+        },
+        {
+          "id": "EVD-0535",
+          "kind": "analysis",
+          "locator": "children of CLM-0316",
+          "summary": "At HEAD 4a298f8 every active child is supported (listing by verdict shows none refuted or not_enough_info among CLM-0316's children except CLM-0339), including the round-3 claims CLM-0364-0370 and the re-audited CLM-0317, 0320, 0321, 0323, 0324, 0327, 0333, 0334, 0341, 0342, 0343, 0350. Together they cover the parent: spec fields, sequential ready-before-next start, readiness gating, restart/backoff, stop in reverse launch order, docs, empty-list no-op, and CI kind-smoke on the previous head. Exception: CLM-0339 (just check 1230 passed) is still verdict refuted because its number is stale; it is a test-count record superseded by CLM-0354/0363/0370 (1246 passed, 0 failed, rechecked from the log) and says nothing about whether the services behavior is delivered, so I do not treat it as a delivery failure. It should be retired so the roll-up has no refuted child.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:47:03.667684184Z",
+          "seal": {
+            "by": "server",
+            "mac": "a08e7da9552cefc008d33b7f692fcf20fa0338cba7724bc74e39dff4290d0b6c"
+          }
+        },
+        {
+          "id": "EVD-0539",
+          "kind": "analysis",
+          "locator": "children of CLM-0316",
+          "summary": "CLM-0339 is now retired (stale 1230 count, superseded by CLM-0354/0363/0370). Listing the catalog for verdicts refuted, not_enough_info and unverified shows no active claim tagged from-issue:64 in any of them, so every active child of CLM-0316 is supported, including CLM-0325, 0340 and 0362 re-audited at HEAD and the round-3 claims CLM-0364-0370. The children together cover the parent: spec fields, sequential ready-before-next start, readiness gating, restart/backoff, logs, reverse-order stop, docs, no-services no-op, CI kind-smoke (previous head), and a green gate of 1246 tests.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:48:21.401821384Z",
+          "seal": {
+            "by": "server",
+            "mac": "048d320f10b6abcc2a77ab0b757ea4ed735ee5ba2c08ea202f348b5a1f53d13d"
+          }
         }
       ],
       "verdicts": [
@@ -21959,13 +21983,39 @@
             "by": "server",
             "mac": "78d80aaa305ecdc784e12279b11fa46737f2c299d8f3885ac668c02ab963f17b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All delivery children are supported at HEAD, including the round-3 ordering, failure, cancel, terminate and docs claims and the gate claim CLM-0370. The only refuted child, CLM-0339, is a stale test count (1230) superseded by supported claims CLM-0354/0363/0370 (1246), not a delivery defect; strictly the roll-up rule would block on it, so retire CLM-0339 to make the roll-up clean. CLM-0334 rests on CI for 6b23734; confirm CI on the pushed head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0535"
+          ],
+          "recorded_at": "2026-12-01T00:47:09.148184514Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e4b735d15514014fa6fdab15160d77569a2afb428bec8244410900ac9ef1c16"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "With CLM-0339 retired, no active child is refuted, not_enough_info or unverified; all are supported, so the roll-up rule is met without exception. The one standing caveat is CLM-0334, which rests on CI for 6b23734; confirm CI on the pushed head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0539"
+          ],
+          "recorded_at": "2026-12-01T00:48:25.441445156Z",
+          "seal": {
+            "by": "server",
+            "mac": "dad1671bf600e1d07b135c8b603c3bb8ae7e6f1e737648e77f9d4184e8773d45"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-12-01T00:15:28.114747109Z",
+      "updated_at": "2026-12-01T00:48:25.441445156Z",
       "seal": {
         "by": "server",
-        "mac": "dbccb77e2eaa69b53d5309d865d42ff06b099f990d4182da396586fe73f972a8"
+        "mac": "0ea9fee64be6b2e67d143abd6a7f6711097d5ffbd699e4f660fa2487d8e8cdaf"
       }
     },
     {
@@ -22011,6 +22061,28 @@
             "by": "server",
             "mac": "856a8c33a676bcbb07b033b888652c45ef35f23031db864858393b35dd8c6863"
           }
+        },
+        {
+          "id": "EVD-0523",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-types --lib service (audit-r3-types.log); crates/sandbawks-types/src/sandbox.rs:1320-1350,1430-1460",
+          "summary": "ServiceSpec has pub name, command, args, env, user, and ready: Option<ServiceReady>; validation rejects a ready check without exactly one of unixSocket/tcpPort ('exactly one'). sandbox_template.rs:159 has `services: Option<Vec<ServiceSpec>>`. Round 3 only changed doc comments in these files. Tests services_validation, services_serialize_camel_case_and_omit_empty, services_need_filesystem_persistence pass (3 passed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 1320,
+                "end": 1350
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:46:01.043498331Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a3db5bbe57af4c69a1d0214e732b474841ba5017abecc05e708c6715d795df5"
+          }
         }
       ],
       "verdicts": [
@@ -22026,13 +22098,26 @@
             "by": "server",
             "mac": "f97f37eeec4167038f25020190a0c5fbd7b8f2e1a8b3009efebdcfbe91d21db2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: ServiceSpec carries all listed fields, validation enforces exactly-one readiness target, template and sandbox specs both have services; round 3 only touched doc comments; type tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0523"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.178049867Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2b98eacf9956838a9fbabc6baeda55b4915924db428f41683545be9ec128ca1"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:04.042180942Z",
+      "updated_at": "2026-12-01T00:46:55.178049867Z",
       "seal": {
         "by": "server",
-        "mac": "359db9947d44002617aaee1d16d743720f33f5f8edb69273909d08e891e1d27a"
+        "mac": "9abcb116da1543a3e74c1aa036d903b3caee49d984f352b7f6b4844fcaefd846"
       }
     },
     {
@@ -22279,6 +22364,28 @@
             "by": "server",
             "mac": "fc4d4c731b044e06175735639aaa9816069dd468b2dd3ea01a36aefaa3f39f25"
           }
+        },
+        {
+          "id": "EVD-0524",
+          "kind": "test",
+          "locator": "services::tests::a_service_that_never_gets_ready_fails_startup_and_is_stopped (3 runs); services.rs:303-314",
+          "summary": "Test passes 3/3: a service with a 1 s timeout on a never-bound socket yields ServiceError::NotReady and the daemon pid is gone within 5 s. In the new sequential code the NotReady branch calls services.stop().await before returning (lines 311-314), which stops the service that was started.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 758,
+                "end": 784
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:46:01.082561635Z",
+          "seal": {
+            "by": "server",
+            "mac": "43da84d6b0a3a7680d2b5fe08ae3a46280de6878b1a84efb92638fc728701e12"
+          }
         }
       ],
       "verdicts": [
@@ -22294,13 +22401,26 @@
             "by": "server",
             "mac": "f919c564631c84a6ab921d00bf110aa37e2b9344b5cdcf295307be670d248613"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: the never-ready test passes 3/3 (NotReady and the daemon is gone), and the new inline wait still calls services.stop() on failure.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0524"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.232863621Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e051a86f01b9eb196c2d238fedb5d5b7563eb3be293346a96601b850d123b10"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:04.121596766Z",
+      "updated_at": "2026-12-01T00:46:55.232863621Z",
       "seal": {
         "by": "server",
-        "mac": "e281dd6fc6bd2dbf0636ddcda16c930b959b9d95db1c6ba9137a06154eb4e3b5"
+        "mac": "f47ffc33693a01a19f48625a878d9a9b78befb62d39f26bda5f13e86ec8716c2"
       }
     },
     {
@@ -22369,6 +22489,28 @@
             "by": "server",
             "mac": "8938b16a5ff4e0ee38b1b0cfd185bf0c30611aea65f79d93915a4653525569e9"
           }
+        },
+        {
+          "id": "EVD-0525",
+          "kind": "test",
+          "locator": "services.rs:350-420 (ReadyCheck), sandbox.rs:1356,1454, sandboxtemplates CRD maximum: 600; tests a_pending_probe_cannot_overrun_the_readiness_deadline, ready_check_needs_exactly_one_target",
+          "summary": "probe() is UnixStream::connect(path).is_ok() or TcpStream::connect((\"127.0.0.1\", port)).is_ok(); timeout defaults to DEFAULT_READY_TIMEOUT (60 s); sandbox.rs rejects timeoutSeconds 0 or >600 (MAX_SERVICE_READY_TIMEOUT_SECS = 600) and the template CRD has `maximum: 600.0`. Readiness tests in services:: pass 3/3 and services_validation passes. Unchanged by round 3 except that the wait now runs inline.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 355,
+                "end": 410
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:46:01.116775732Z",
+          "seal": {
+            "by": "server",
+            "mac": "e285dc84495c6ae883056396ad5c1a90662ff38d1b9a666d221db048f330de6f"
+          }
         }
       ],
       "verdicts": [
@@ -22397,13 +22539,26 @@
             "by": "server",
             "mac": "cf161def702c0886b1d04c7ab2e1a096eb5f751555cfc42807fa82bd3a61c564"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: probe connects to the Unix socket or 127.0.0.1:port, default 60 s, validation and the CRD cap at 600; readiness tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0525"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.278631242Z",
+          "seal": {
+            "by": "server",
+            "mac": "93fa6334548d2c8d88a263da1e57fcf33fa4793ce64750e39a356fb4284391a7"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-12-01T00:25:11.669817239Z",
+      "updated_at": "2026-12-01T00:46:55.278631242Z",
       "seal": {
         "by": "server",
-        "mac": "719d9c34ce4c4821faf39abc82c80802da0aca6ec2ade218d938ade99669fe7f"
+        "mac": "9181ba8c8ef9fc92b5b613a25ab51a3f72a58e9ad2dab669415c0b676ad0b46a"
       }
     },
     {
@@ -22515,6 +22670,28 @@
             "by": "server",
             "mac": "ea32b7d2663eb20d07819ab41da76b5007128d946455a6e181d69b1bd34cdd7d"
           }
+        },
+        {
+          "id": "EVD-0526",
+          "kind": "test",
+          "locator": "services::tests::restarts_an_exited_service (3 runs); services.rs:508-556",
+          "summary": "Test starts a service that appends a line and exits, and waits until the counter has >=2 lines (a restart); passes 3/3. supervise() loops: after the first Launched process exits it sleeps backoff and calls launch() again. First process now comes from start_until, restarts still go through launch() in the supervisor.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 508,
+                "end": 556
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:46:01.149378933Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8056d81f81f1ac4f356a5114b535350cf0a1cc9f7d4144ed7e8fafaeb95a2db"
+          }
         }
       ],
       "verdicts": [
@@ -22530,13 +22707,26 @@
             "by": "server",
             "mac": "ccbde4fcd8a65d960fe17292e6ab844532e767edc8b1afcb39001b5e798f747d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: restarts_an_exited_service passes 3/3 and the supervisor still relaunches after exit with the first process handed in from start_until.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0526"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.332115351Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbac5523c950ffcda6f31eca1c849021828b7f634d509114950c27cb926717be"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:04.189202027Z",
+      "updated_at": "2026-12-01T00:46:55.332115351Z",
       "seal": {
         "by": "server",
-        "mac": "da6ee840a6942404a31e28b55ed2a2c07a900f05b7f05270c6865cc5cc771ef3"
+        "mac": "c19a7b86c58afd9b4551b47ca42fc98bf6a1b4ee6ab53ab9dc7c9a9dcd2451b9"
       }
     },
     {
@@ -22603,6 +22793,28 @@
             "by": "server",
             "mac": "ebdb47d112c729eed0930fbc73ac5e1cebecc9e2627e47701e489da8c93943b8"
           }
+        },
+        {
+          "id": "EVD-0527",
+          "kind": "analysis",
+          "locator": "crates/envd/src/services.rs:78-81,508-556",
+          "summary": "BACKOFF_MIN = 1 s, BACKOFF_MAX = 30 s, HEALTHY_RUN = 30 s. supervise sleeps `backoff`, then backoff = (backoff*2).min(BACKOFF_MAX), and resets to BACKOFF_MIN when started.elapsed() >= HEALTHY_RUN before sleeping. With first-launch handoff, `started` is taken at loop entry (after the inline launch), a negligible difference for the 30 s threshold.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 508,
+                "end": 556
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:46:01.191713260Z",
+          "seal": {
+            "by": "server",
+            "mac": "d4d42e41c701dde31bab828973ce2ade16adbe2b3aa32919e090d9c7e4c8c673"
+          }
         }
       ],
       "verdicts": [
@@ -22631,13 +22843,26 @@
             "by": "server",
             "mac": "a38750eb5ec28d8c9517035f7bd8341d63db02969be5632ffbfcf201ac08c0e0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: constants 1 s / 30 s / 30 s and the double-cap-reset logic in supervise are unchanged by the first-launch handoff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0527"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.380163890Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5cba0d8e90bbd234f09a98b1deaa4e95a5046c6bb09453a48bdad546173fcd4"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-12-01T00:13:46.305099741Z",
+      "updated_at": "2026-12-01T00:46:55.380163890Z",
       "seal": {
         "by": "server",
-        "mac": "4e8149a1c4c5059dc3a70882b955cf1551f767768116a391d9f7382447456311"
+        "mac": "d661217e29ed919280a54d9ab66ef95d746199fc474bc7a24c7ae136c98bfd21"
       }
     },
     {
@@ -22726,6 +22951,28 @@
             "by": "server",
             "mac": "b9cbd0ea5aac97cfe9f6286f6cc6ef13dd8961739e937adde6a08ae42972912c"
           }
+        },
+        {
+          "id": "EVD-0536",
+          "kind": "test",
+          "locator": "services.rs:412-452 (open_log, log readers), services::tests::runs_logs_and_stops_a_service (services.rs:710-737); audit-r3-services-1..3.log",
+          "summary": "open_log still opens <dir>/<name>.log with create+write+truncate and the readers write each line to tracing (with the service field) and to the shared file; the round-3 diff did not touch them. runs_logs_and_stops_a_service polls up to 10 s for '[stdout] hello-from-service' in sock.log, then stops; it passed in my 3 runs at HEAD (each 16 passed, 0 failed). The test checks the file, not the tracing sink or truncation.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 412,
+                "end": 452
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:48:05.566728936Z",
+          "seal": {
+            "by": "server",
+            "mac": "e30b512bdcd3a0822c6a1481b2e1cd636776a1634294417d3914cabc749ab218"
+          }
         }
       ],
       "verdicts": [
@@ -22754,13 +23001,26 @@
             "by": "server",
             "mac": "42c6a43544194e1f94c140bd8de13e83677cc19e2bb497d2186438f18bc2b100"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: log sinks and truncate-on-open are untouched by round 3 and the file-content test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0536"
+          ],
+          "recorded_at": "2026-12-01T00:48:12.790057203Z",
+          "seal": {
+            "by": "server",
+            "mac": "0da5b854efec5df28950de4bd226623fee63c757657be343bc621c62ed73c3da"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-12-01T00:13:46.326635790Z",
+      "updated_at": "2026-12-01T00:48:12.790057203Z",
       "seal": {
         "by": "server",
-        "mac": "968e0a49d8d5e5fce87f3da2c2177e2e3d7c432d7de4f45b8a99d26c35fa6639"
+        "mac": "f76e9b7c9cc464bbb12323181fc9b66b54153f2ee805b352d114b6a6fa121ce9"
       }
     },
     {
@@ -22963,6 +23223,28 @@
             "by": "server",
             "mac": "e6650142ee351117b92184d9133b1f6b987d5ff3d12de5046b84179199482ec4"
           }
+        },
+        {
+          "id": "EVD-0528",
+          "kind": "analysis",
+          "locator": "crates/envd/src/services.rs:320-330, 283-300, 558-587",
+          "summary": "stop() iterates self.running.into_iter().rev(); running is pushed in the loop right after each service's own inline launch (284-300), strictly sequential, so reverse of running equals reverse of actual launch order (previously the launches happened in spawned tasks and could reorder). Per service: stop signal -> supervisor calls terminate(): SIGTERM, timeout(STOP_GRACE=10 s) on exit, then kill(-pgid, SIGKILL) and wait; each stop awaits the task before the next. Round 3 additionally skips the pid-signals when exit was already reported.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 320,
+                "end": 330
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:46:01.222121052Z",
+          "seal": {
+            "by": "server",
+            "mac": "03c0e0433e66cdef72c2221b34e85c46ca39ad5cf523e12291f73b99968bd38d"
+          }
         }
       ],
       "verdicts": [
@@ -22991,13 +23273,26 @@
             "by": "server",
             "mac": "9953264ac8d41ba44a94a7832b120502234300cf936a0da08e449fc4d8030748"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "stop() iterates running in reverse; running is now pushed strictly in actual launch order (each launch is inline and sequential), so reverse start order holds, with SIGTERM then group SIGKILL after 10 s per service.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0528"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.428858652Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b0fbeee94c317c34632ccd94c7d0ad98bd8f0abac0c5ae563f50fb615ac3295"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-12-01T00:13:46.364593386Z",
+      "updated_at": "2026-12-01T00:46:55.428858652Z",
       "seal": {
         "by": "server",
-        "mac": "397d4f5379998792e9006b4509d1ae4a3a747af095d33132f93fb42e13013e7e"
+        "mac": "7ca97ed2c920d8993ddb3e853d13d7f3b5420a8d85b4434333b0f701d90237f5"
       }
     },
     {
@@ -23449,6 +23744,28 @@
             "by": "server",
             "mac": "a46fbabe2463bf61e22938e165cee564fa6d2c400f2156425d2d84274a9e49fe"
           }
+        },
+        {
+          "id": "EVD-0529",
+          "kind": "test",
+          "locator": "services::tests::no_services_is_a_no_op, parses_the_controller_json (unset and empty parse to empty); services.rs:246-250",
+          "summary": "parse_entries(None) and parse_entries(Some(\"\")) both asserted empty and no_services_is_a_no_op asserts names() is empty; both pass. start_until returns Ok(services) immediately when entries.is_empty() (before any loop), so the round-3 loop is not reached. Also envd tests/services_shutdown.rs and the full gate (1246 passed) are green.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 243,
+                "end": 252
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:46:01.255269825Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2d554a3f5c54440ae7ecf67256751d04b3b3a6ce2334ed4d97e455eb131b0ef"
+          }
         }
       ],
       "verdicts": [
@@ -23464,13 +23781,26 @@
             "by": "server",
             "mac": "a6c27888d7615c4ebd37787ed7b0a899bc0a6360cf055358874a9575d8aed657"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: unset/empty env parses to empty, start with an empty list returns before the new loop, tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0529"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.471557981Z",
+          "seal": {
+            "by": "server",
+            "mac": "8260d27c291e8081ae822ccd14867325d84aa8dafd40d98fe2ef66d478308a77"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:04.399609110Z",
+      "updated_at": "2026-12-01T00:46:55.471557981Z",
       "seal": {
         "by": "server",
-        "mac": "e89c1474d6becf7f931d8686cf792e2df32149f1a510c359e42a81331181409d"
+        "mac": "9b13da2097bd446247168e18edc87cd114c653ea6bffbfb2d5a968d5c7a24d5c"
       }
     },
     {
@@ -23505,6 +23835,18 @@
             "by": "server",
             "mac": "3fa7d02dda18d643b909d1fa4f6cd62ba4118e19f92ebf9af190d95f2fa04b60"
           }
+        },
+        {
+          "id": "EVD-0534",
+          "kind": "log",
+          "locator": "gh run view 46545129607 --json jobs (build + cluster tests, head 6b23734)",
+          "summary": "Run 46545129607 concluded success; jobs include kind-smoke = success (also build-images envd/node/api/controller success; bench skipped). Run 46545130338 ('ci') success: rust, helm, crd-yaml-up-to-date success. Both on 6b23734, the round-2 head. No CI run exists yet for 346645c/4a298f8 (gh run list shows latest is 6b23734). Round 3 touched only the services start path (empty list returns early at services.rs:247-249), doc comments, CRD description text and docs; a grep of the repo shows no kind-smoke sandbox or template declaring `services:` (only OTEL_SMOKE_EXPECTED_SERVICES, unrelated).",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:46:01.404139327Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8e7b7b0440b657bd9249a6c8724c6c19d201244e0544679f211a70c00c4a2df"
+          }
         }
       ],
       "verdicts": [
@@ -23520,13 +23862,26 @@
             "by": "server",
             "mac": "c46209c34a0183e93d3bed32847a7eb3f3e4eb4103dbaa167becdc41c2eaeb78"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "kind-smoke succeeded in CI run 46545129607 on 6b23734 (round-2 head). Round 3 changed only the start path for non-empty service lists (no kind-smoke sandbox declares services), docs and CRD description text, so the result carries over by analysis. Caveat: CI has not yet run on 346645c/4a298f8; the pushed head's run should be checked.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0534"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.677424328Z",
+          "seal": {
+            "by": "server",
+            "mac": "9616ff432a131db3bbb3c6545a11c1c130b1db6d175feb75c1e40bb61bd16b77"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:29.047992552Z",
+      "updated_at": "2026-12-01T00:46:55.677424328Z",
       "seal": {
         "by": "server",
-        "mac": "0b60f06180f3edf1a0e8548885e353850bdf5a86944925078a961633330cd874"
+        "mac": "f17a98aba80d6b0f740c9747fd63ec6201f89e6d1e54a50d1afa2cbddeb2a192"
       }
     },
     {
@@ -23885,7 +24240,9 @@
         "from-issue:64"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Stale test count (1230) from the first submission; superseded by CLM-0354, CLM-0363 and CLM-0370 (1246 passed, 0 failed at 346645c). It says nothing about delivery of issue #64.",
+        "retired_at": "2026-12-01T00:47:40.152062123Z"
       },
       "evidence": [
         {
@@ -23977,10 +24334,10 @@
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-12-01T00:13:46.229481440Z",
+      "updated_at": "2026-12-01T00:47:40.152062123Z",
       "seal": {
         "by": "server",
-        "mac": "bbbb611b738804b113f4e940fb73f755b2458a010a747c593b729227fc3bd8cc"
+        "mac": "1b49357f6dfd48f1c15a6eb3fa37db425692873bc7a4fd7963b1b02c7d8ac170"
       }
     },
     {
@@ -24047,6 +24404,28 @@
             "by": "server",
             "mac": "19ae581359057d8b8ad3c5a7a421847842a9075a3cdc7c49033d46d2aab8845b"
           }
+        },
+        {
+          "id": "EVD-0537",
+          "kind": "test",
+          "locator": "services:: x3 (audit-r3-services-1..3.log, each shows runs_logs_and_stops_a_service ... ok) plus author's 8-run target/i64-logs/r3-services-repeat.log (8 x '16 passed; 0 failed')",
+          "summary": "The test (services.rs:710-737) was not changed in round 3 and still waits for the log line before stop(). It passed in my 3 runs at HEAD (explicit 'ok' line each) and the author's 8 runs of the same 16-test filter all passed with 0 failed, which includes it (that log has only result lines, no per-test names). 11 of 11 runs pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 710,
+                "end": 737
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:48:05.620762884Z",
+          "seal": {
+            "by": "server",
+            "mac": "734e675155cec3ae0deb7c9018060bf601029bbfce64465bd7b32ae68cc3fab7"
+          }
         }
       ],
       "verdicts": [
@@ -24075,13 +24454,26 @@
             "by": "server",
             "mac": "2c04b6bac9a0919b4b96361a6a819e012c7fd9aaf313f2f09acf1308fd1d692c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: the test waits for its log line before stop() and passed in 11 of 11 runs (3 mine, 8 from the author's log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0537"
+          ],
+          "recorded_at": "2026-12-01T00:48:12.828131912Z",
+          "seal": {
+            "by": "server",
+            "mac": "f919fd95d43e8fd425226d63f7300d2f7282d47b1f266ebdd86cfa98c50cfffb"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-12-01T00:01:19.664298161Z",
+      "updated_at": "2026-12-01T00:48:12.828131912Z",
       "seal": {
         "by": "server",
-        "mac": "5345e114e89f1caa8c3ebd84937755543fd9fafd8b89d684948d4dbef24aaa95"
+        "mac": "7c28f05d141d9bda40883dcf85f6d8ab18125ca7fbf301a9c1cb628c6882f055"
       }
     },
     {
@@ -24129,6 +24521,24 @@
             "by": "server",
             "mac": "fe68e596e6d0f510423fa513557ff563fac8610a827778bd3df11a0f39aa070b"
           }
+        },
+        {
+          "id": "EVD-0533",
+          "kind": "inspection",
+          "locator": "changelog/20261130T235134Z-issue-64-template-services.md; site/.../sandbox.md:255-275; sandboxtemplate.md services row; how-to/run-sandboxes-on-kata-containers.md:215-225",
+          "summary": "All four documents still describe services and defaultUser at HEAD; round 3 updated the changelog (new 'Review round 3' section plus start-order line), sandbox.md (one-at-a-time wording, sum of timeouts, later services never started on failure) and the sandboxtemplate.md services row. The Kata how-to (unchanged) still shows defaultUser: user and a services: example.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T235134Z-issue-64-template-services.md",
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:46:01.376054043Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f598320b8a1f8119c2f1b906b9471b174a63722a6807c90e25ab945bb922051"
+          }
         }
       ],
       "verdicts": [
@@ -24144,13 +24554,26 @@
             "by": "server",
             "mac": "56a8695c9677a98149c1997fb960ab10dacffa3a7ae3c291d0a00d46c3055f35"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Changelog, Sandbox and SandboxTemplate reference pages and the Kata how-to all still document services and defaultUser at HEAD, with round 3 wording added.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0533"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.640583701Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a0d74ab0a3ad182dc2906d931bcc973e50c6a39a501639b9c17b6819d925fd4"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:29.228822699Z",
+      "updated_at": "2026-12-01T00:46:55.640583701Z",
       "seal": {
         "by": "server",
-        "mac": "e32bb508e2ec8ace542e15523fdb669dd89f0d89b380027180e5495704383b6a"
+        "mac": "ca1f367539a2d786727f2e114624b4d7338a8e3c9b2c34794bc63d64bb04349b"
       }
     },
     {
@@ -24217,6 +24640,28 @@
             "by": "server",
             "mac": "835479f00d6a588498b9a828b3f3cc27ad45e29a661e4079dc362455f6d506e9"
           }
+        },
+        {
+          "id": "EVD-0530",
+          "kind": "test",
+          "locator": "services::tests::a_missing_executable_fails_startup_without_a_ready_check (3 runs); services.rs:283-291",
+          "summary": "Test lists a good service then a nonexistent executable with no ready check; expects ServiceError::Spawn naming 'ghost'; passes 3/3. In code a launch() error at 283 stops running services and returns Spawn; a service without a check proceeds only after launch() succeeded (`let Some(check) = check else { continue }` is after the launch). The test does not assert that the first service was stopped; that rests on services.stop() at line 286.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 280,
+                "end": 301
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:46:01.286311370Z",
+          "seal": {
+            "by": "server",
+            "mac": "61f2a61ea688dd5292cba77f9e92a7f0ea848ada03e50f52773da1001ddc71cd"
+          }
         }
       ],
       "verdicts": [
@@ -24245,13 +24690,26 @@
             "by": "server",
             "mac": "97bffea9554211a88166e965050d253cd4289a7a7a7f89e2c06716e382a36f0e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: a failed first launch returns Spawn and stops started services (code), a check-less service proceeds only after its launch succeeded, and the missing-executable test passes. Test does not itself assert the earlier service was stopped.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0530"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.527852891Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddb6b8ace4f0161d98d4ed3ae7455bf173be0b7ded278a94ae20fa92c2438496"
+          }
         }
       ],
       "created_at": "2026-12-01T00:11:15.923649265Z",
-      "updated_at": "2026-12-01T00:25:11.601798479Z",
+      "updated_at": "2026-12-01T00:46:55.527852891Z",
       "seal": {
         "by": "server",
-        "mac": "d64dc1fc977a8dfb53417efe1469d1abd3380fefb99c342c82e1104ceffdb21f"
+        "mac": "ce5bcf50ad6cc61caf3eb78d487b58cb42d1514ae6ad944eef492d7430eb4a68"
       }
     },
     {
@@ -24318,6 +24776,28 @@
             "by": "server",
             "mac": "371e1842255d4a07f8e50ed76ba8af4692bbb04b763ad25a934b40afd21e8729"
           }
+        },
+        {
+          "id": "EVD-0531",
+          "kind": "test",
+          "locator": "services::tests::a_descendant_holding_the_pipes_does_not_stall_restart_or_stop (3 runs); services.rs:526-535,558-587,592-606",
+          "summary": "Test (leader exits while `sleep 3600 &` holds the pipes) passes 3/3 with restarts counted and stop bounded. Code: supervisor on exit calls kill_group then drain_readers (1 s READER_DRAIN, then abort); terminate() ends with the same kill_group + drain_readers. Round 3 kept both paths and made the pid signals conditional only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 586,
+                "end": 606
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:46:01.313822192Z",
+          "seal": {
+            "by": "server",
+            "mac": "7611711e9226fa142f77125a00459ea9a361df73fc81b1695aaa15a390d478c9"
+          }
         }
       ],
       "verdicts": [
@@ -24346,13 +24826,26 @@
             "by": "server",
             "mac": "c5a78e7364a9290a408f675bd0b730b6cc5d1cb353c4975e5fc5f073b4d177fa"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: both the exit path and terminate() kill the group and drain readers within 1 s; the descendant-holding-pipes test passes 3/3.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0531"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.571182802Z",
+          "seal": {
+            "by": "server",
+            "mac": "c4123fbe414fc4ac4bd23953155aecee84d50e0bb2b0967116ebaa400e1dd96c"
+          }
         }
       ],
       "created_at": "2026-12-01T00:11:15.923649265Z",
-      "updated_at": "2026-12-01T00:15:19.382197960Z",
+      "updated_at": "2026-12-01T00:46:55.571182802Z",
       "seal": {
         "by": "server",
-        "mac": "4cfedf0a9b89e06a5d5154b7e946a081055c1149b755b442975c57f3dd357315"
+        "mac": "e047a75e12dffd765c276343229cbe79d59683ef6637383259a9cba25cd68838"
       }
     },
     {
@@ -24818,6 +25311,28 @@
             "by": "server",
             "mac": "9fa69bfa0df8f2e46c047185e4a92c7e05ff883f31ce12fa067730eb7cef8b5d"
           }
+        },
+        {
+          "id": "EVD-0532",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-types/src/runtime.rs:93-103; services.rs:76,83,320-330,558-587",
+          "summary": "service_termination_grace_seconds(count) = 30 + count*(10+1). Worst-case stop per service: STOP_GRACE 10 s (SIGTERM wait) + group SIGKILL + await exit + drain_readers at most READER_DRAIN 1 s = about 11 s; stop() is sequential so total is count*11 s. Round 3 changed terminate only to skip signalling (never lengthens it), and stop order/sequencing is unchanged. stop_grace_matches_the_controllers_pod_grace passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/runtime.rs",
+              "lines": {
+                "start": 92,
+                "end": 103
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:46:01.344394875Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f226be9fbabfaff42d33b8c54a63a142972c04933ef284eb18a59d0a215911e"
+          }
         }
       ],
       "verdicts": [
@@ -24846,13 +25361,26 @@
             "by": "server",
             "mac": "931234f2ce968588efe8b1e9cf9890f8758a8bf0aca715c1fd01a8cda635cf7b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: worst-case per-service stop is 10 s grace plus at most 1 s reader drain, sequential, matching the 11 s per-service term; round 3 only made signalling conditional so it cannot lengthen stop.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0532"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.608559902Z",
+          "seal": {
+            "by": "server",
+            "mac": "db594510894f36d80cce08b83df57bcbe6f645de8cedaa656217337b4c3d05d6"
+          }
         }
       ],
       "created_at": "2026-12-01T00:11:15.923649265Z",
-      "updated_at": "2026-12-01T00:15:19.360008250Z",
+      "updated_at": "2026-12-01T00:46:55.608559902Z",
       "seal": {
         "by": "server",
-        "mac": "683c5ba0de32aff67d2d2d9f1ceb4851dcb36ad2ba27ac849684b2af35a184a0"
+        "mac": "93d9fee02edbc2e53a436ebea3f21798b12f53425175b913c8c5ee9ca147bfda"
       }
     },
     {
@@ -25736,6 +26264,28 @@
             "by": "server",
             "mac": "3365511fcdfa7514d10a8b8a0710617489308ad65f70bf535eeff157f51dcaa1"
           }
+        },
+        {
+          "id": "EVD-0538",
+          "kind": "inspection",
+          "locator": "changelog/20261130T235134Z-issue-64-template-services.md (round-2 bullet on defaultUser, 'Review round 2'); git diff 6b23734 HEAD -- site changelog crates/sandbawks-types deploy/crds",
+          "summary": "The round-2 text is unchanged: a request naming `user` runs as the default user when it is not `user`, other names honoured, no defaultUser changes nothing, an account literally named `user` cannot be selected by name. The round-3 diff only adds start-order wording (changelog Review round 3 section and one Decisions bullet, sandbox.md and sandboxtemplate.md services text, CRD description lines for services/ready); the sandboxtemplate.md defaultUser row and sandbox.md defaultUser text are unmodified and the code (effective_request) is untouched.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T235134Z-issue-64-template-services.md",
+              "lines": {
+                "start": 79,
+                "end": 91
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:48:05.652759891Z",
+          "seal": {
+            "by": "server",
+            "mac": "5bf1ad6828489f2bddbd466836ae0a878ae93e112a92b74d97b99af13669d82d"
+          }
         }
       ],
       "verdicts": [
@@ -25751,13 +26301,26 @@
             "by": "server",
             "mac": "720f2cde6f7a6ff2e56cd00171aee4ead70d26191a208a4c6ac155b3b17f5f73"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: the round-2 user-remapping text is unchanged and round 3 only added start-order wording, so it still matches the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0538"
+          ],
+          "recorded_at": "2026-12-01T00:48:12.854672259Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6a19f527e7a4fb5d0d62a80d3d9c25f3e9bfb8de1ff57a3c52a73da19e3a766"
+          }
         }
       ],
       "created_at": "2026-12-01T00:24:18.386424315Z",
-      "updated_at": "2026-12-01T00:25:11.533339867Z",
+      "updated_at": "2026-12-01T00:48:12.854672259Z",
       "seal": {
         "by": "server",
-        "mac": "0605c398421e9b6ca233bff4e7662a6918312325aaa8cf5ce866cf2af8a6b352"
+        "mac": "53b710478932123eec756d82098adc6e50fd9aef20745a4ee2de815be6639ee6"
       }
     },
     {
@@ -25840,13 +26403,73 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-0511",
+          "kind": "inspection",
+          "locator": "crates/envd/src/services.rs:268-316",
+          "summary": "start_until loops over prepared entries sequentially: calls launch() inline (line 283, synchronous spawn, no await between launch and tokio::spawn of supervise at 294), hands the Launched process to supervise as `first`, then if the entry has a ReadyCheck awaits check.wait (line 303) before the next loop iteration. The supervisor no longer launches the first process (supervise uses first.take() at ~516-520).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 268,
+                "end": 316
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:45:21.891884697Z",
+          "seal": {
+            "by": "server",
+            "mac": "bfd15664459d59719621320414d0e53bc2a6e6f48685b60598ac9a4d78bc1798"
+          }
+        },
+        {
+          "id": "EVD-0512",
+          "kind": "test",
+          "locator": "flock ... cargo test -p envd --lib --jobs 4 services:: (x3; target/i64-logs/audit-r3-services-{1,2,3}.log)",
+          "summary": "Ran three times at HEAD: each run 16 passed, 0 failed (services::tests::a_later_service_starts_only_after_the_earlier_one_is_ready among them). The test leaves service 1's socket unbound, asserts after 1 s that service 2's marker file is absent and startup unfinished, then binds the socket and asserts both start in order (names == [first, second]). Timing stable across 3 runs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 835,
+                "end": 866
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:45:21.939507675Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ad097237737ed1cfe9e89e0b01717a29d43dff37adb0ea2ec1270950c435a56"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code launches each service inline in the loop and awaits its readiness check before the next iteration; the ordering test passes 3/3 and fails on the round-2 code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0511",
+            "EVD-0512"
+          ],
+          "recorded_at": "2026-12-01T00:46:54.947768478Z",
+          "seal": {
+            "by": "server",
+            "mac": "167af1c5b9047bc9f4681a5e630d86b884e77f9bca274332988db06dc1c236bd"
+          }
+        }
+      ],
       "created_at": "2026-12-01T00:43:04.498428792Z",
-      "updated_at": "2026-12-01T00:43:04.498428792Z",
+      "updated_at": "2026-12-01T00:46:54.947768478Z",
       "seal": {
         "by": "server",
-        "mac": "c21a4f1ae821d3f43f49f4e59338741f6c79443fadc9a2eb9dc3d58639231c68"
+        "mac": "9106349aa227fd1092ededc0ed3f60703618bc4370f0e94b5e640f8bcd79bbb3"
       }
     },
     {
@@ -25878,13 +26501,63 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-0513",
+          "kind": "test",
+          "locator": "target/i64-logs/audit-r3-services-1.log",
+          "summary": "At HEAD the same test passes in all three of my runs (16 passed, 0 failed each), so it passes at head and fails on round-2 code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 831,
+                "end": 866
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:45:21.985320917Z",
+          "seal": {
+            "by": "server",
+            "mac": "29c833a859c2e477b9c1c918e5167369ece0f976c1ea16542d2446d6f286c3ce"
+          }
+        },
+        {
+          "id": "EVD-0521",
+          "kind": "test",
+          "locator": "target/i64-logs/audit-r3-old-code-repro.log (own reproduction; author's log target/i64-logs/r3-old-code-new-tests.log agrees)",
+          "summary": "I built 6b23734's services.rs plus HEAD's new test block and ran the targeted services:: tests: exit 101, 14 passed 2 failed. a_later_service_starts_only_after_the_earlier_one_is_ready FAILED with 'second service launched before the first was ready' (assertion at services.rs:826 in the mixed file); a_failed_readiness_check_keeps_later_services_from_starting FAILED 'second service was launched' (862). I restored services.rs from a saved HEAD copy; git status --short is empty and git diff HEAD on the file is empty. The author's log shows the identical two failures.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:46:00.982366404Z",
+          "seal": {
+            "by": "server",
+            "mac": "4790bc815776f12d6082de8d550074b3aa61c8c8faabb706a9b2593f944be930"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "I reproduced it: with 6b23734's services.rs plus the new tests the ordering test fails ('second service launched before the first was ready'), and at HEAD it passes in three runs. File restored, git clean.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0521",
+            "EVD-0513"
+          ],
+          "recorded_at": "2026-12-01T00:46:54.971886998Z",
+          "seal": {
+            "by": "server",
+            "mac": "70828eaabef68373eab409c1c09d526a7cd84ad0973acdc6d8bb74980d680947"
+          }
+        }
+      ],
       "created_at": "2026-12-01T00:43:04.498428792Z",
-      "updated_at": "2026-12-01T00:43:04.498428792Z",
+      "updated_at": "2026-12-01T00:46:54.971886998Z",
       "seal": {
         "by": "server",
-        "mac": "297a745f02d21090450f2dc6a4b3b9577356123dd439b77e3295e7f66d3aa7f6"
+        "mac": "1843c7688baaf58e5e22cebe0691a28f47298f9a263dcbc8864d8e02848ec036"
       }
     },
     {
@@ -25915,13 +26588,73 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-0514",
+          "kind": "inspection",
+          "locator": "crates/envd/src/services.rs:283-291,311-314",
+          "summary": "A launch error calls services.stop().await and returns ServiceError::Spawn from inside the loop (283-291); a readiness error does the same with the NotReady error (311-314). Both return before the next iteration, so no later service is launched, and stop() covers the already-started ones.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 283,
+                "end": 314
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:45:22.010005999Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ddd03a68dda45d4b872391439b08f35d5cf4a57d7303e1a83c60c2404c6701b"
+          }
+        },
+        {
+          "id": "EVD-0515",
+          "kind": "test",
+          "locator": "services::tests::a_failed_readiness_check_keeps_later_services_from_starting (audit-r3-services-1..3.log)",
+          "summary": "Passes 3/3 at HEAD (fails on round-2 code). First service has a 1 s timeout on a never-bound socket; asserts NotReady for 'first', first marker exists, second marker absent. Covers the timeout half; no test puts a failing first-launch service before a later one (a_missing_executable... has the failing service last), so first-launch half rests on code reading.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 869,
+                "end": 891
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:45:22.038468885Z",
+          "seal": {
+            "by": "server",
+            "mac": "2cac89debfc5839dc1d5ff24ac1e31576c1c92f4febc5829d5ee0b04bb20cb48"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both error paths stop running services and return before the loop continues; the timeout half is tested (passes 3/3, fails on old code). The first-launch-failure half is shown by code reading only; existing a_missing_executable test puts the failing service last so it does not show later services skipped.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0514",
+            "EVD-0515"
+          ],
+          "recorded_at": "2026-12-01T00:46:54.997514754Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce7e1cf9ff8af8362ebc16032ced113fc0d60a008ad9e712046d1e546dd452fb"
+          }
+        }
+      ],
       "created_at": "2026-12-01T00:43:04.498428792Z",
-      "updated_at": "2026-12-01T00:43:04.498428792Z",
+      "updated_at": "2026-12-01T00:46:54.997514754Z",
       "seal": {
         "by": "server",
-        "mac": "8d27f01147111939535b2122b19ea3602f1f8801e434b4e71ce85879d48d2062"
+        "mac": "ae325399f758955d0b9a2b1a65237a1904a2fbd97249eb7934378040fa1d530f"
       }
     },
     {
@@ -25952,13 +26685,73 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-0516",
+          "kind": "inspection",
+          "locator": "crates/envd/src/services.rs:270-276,303-310",
+          "summary": "Top of each loop iteration polls the pinned cancel future with now_or_never(); if complete, services.stop().await and Err(Cancelled) before launch (270-276). The readiness wait is a tokio::select! of check.wait and &mut cancel; the cancel arm stops services and returns Cancelled (303-310). The post-cancel poll cannot repoll a finished future because it returns immediately.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 270,
+                "end": 310
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:45:22.063564249Z",
+          "seal": {
+            "by": "server",
+            "mac": "2baec3530a1c8ba6a4211393838ed0adf332d18839112546afe9a90c36fa851e"
+          }
+        },
+        {
+          "id": "EVD-0517",
+          "kind": "test",
+          "locator": "services::tests::cancelling_startup_stops_the_services_already_started, services::tests::an_already_cancelled_startup_launches_nothing",
+          "summary": "Both pass 3/3 at HEAD. The first cancels during a 300 s readiness wait: asserts Cancelled, returns within 20 s, and the daemon pid is gone. The second passes std::future::ready(()) and asserts Cancelled and that the service marker never appears after 300 ms. Caveat: an_already_cancelled passed on the round-2 code too (my old-code repro), so it does not discriminate old from new, and no test cancels between two services (cancel before the second launch); that path is covered by code reading only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 893,
+                "end": 909
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:45:22.091758085Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e20314f99bbcb8656b873ab28183fd63533f2252d2844b694d2b2c1bbee7d0a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code handles both cancel points (pre-launch now_or_never check, readiness select) by stopping services and returning Cancelled, and both named tests pass 3/3. Caveat: an_already_cancelled test also passes on old code and no test cancels between two services, so the pre-next-launch case rests on code reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0516",
+            "EVD-0517"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.033952020Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ec36f3ffe6c5ed94113b1f1300d29154c3377f6e9a414e0e8e2feacb7bf0f42"
+          }
+        }
+      ],
       "created_at": "2026-12-01T00:43:04.498428792Z",
-      "updated_at": "2026-12-01T00:43:04.498428792Z",
+      "updated_at": "2026-12-01T00:46:55.033952020Z",
       "seal": {
         "by": "server",
-        "mac": "37c1020e96ba88105bb17622f4d8e5040185dd7373d8f62e602316dd5ff44706"
+        "mac": "8d297806b3e283cb0be7e15c4cc8f666c0b3605aa3816e9aaea932e4d03e2f5f"
       }
     },
     {
@@ -25989,13 +26782,50 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-0518",
+          "kind": "inspection",
+          "locator": "crates/envd/src/services.rs:558-587",
+          "summary": "terminate() wraps SIGTERM, the STOP_GRACE timeout and the group SIGKILL fallback in `if matches!(run.exit.try_recv(), Err(TryRecvError::Empty))`; kill_group(run.pid) and drain_readers(run.readers).await run unconditionally after the block. So a leader whose exit was already delivered (Ok) or whose sender dropped (Closed) is not signalled by pid, while group kill and the 1 s bounded drain still run. No unit test exercises the already-exited branch (inspection only, as the claim states); the comment acknowledges the residual race between check and kill.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 558,
+                "end": 587
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:45:22.118429875Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca8e5d71128c40aa4c9ea57dd60be2171e9a8308dcdf84e315b75980fd27d624"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "terminate() guards SIGTERM and the SIGKILL fallback with try_recv()==Empty and runs kill_group and drain_readers unconditionally, exactly as stated. Inspection only (no test for the already-exited branch), matching the claim's stated method.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0518"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.061007681Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b71ef69a1e8d45d5dd1a97294af10ee488b84949580ce99435a0bd5caed72a3"
+          }
+        }
+      ],
       "created_at": "2026-12-01T00:43:04.498428792Z",
-      "updated_at": "2026-12-01T00:43:04.498428792Z",
+      "updated_at": "2026-12-01T00:46:55.061007681Z",
       "seal": {
         "by": "server",
-        "mac": "abd00f9f1712adf393150fa2909e3ce1477f9ebcea4a332df73acb183279acd9"
+        "mac": "dc18713201c2b228de6cc3fdc01d81c577cff81c6d0e32fb575b7a0ea1357fce"
       }
     },
     {
@@ -26032,13 +26862,50 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-0519",
+          "kind": "inspection",
+          "locator": "git diff 6b23734 4a298f8 (services.rs docs, sandbox.rs, sandbox_template.rs, deploy/crds/*, sandbox.md, sandboxtemplate.md, changelog)",
+          "summary": "services.rs module docs add a 'Start order' section (one at a time, list order, ready before next, sum of readiness timeouts). sandbox.md says 'starts a service, waits for its readiness check to pass, and only then starts the next one ... Startup can therefore take up to the sum of the services' timeouts'. sandboxtemplate.md row and the doc comments in sandbox.rs/sandbox_template.rs say one at a time in list order, each ready before the next. The two CRD yaml files carry the new descriptions (4 changed lines each, same text as the Rust docs; crdgen rerun at HEAD leaves deploy/crds clean). Changelog has a 'Review round 3' section with the same statement.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+              "lines": {
+                "start": 260,
+                "end": 272
+              },
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:45:22.148478547Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe1f3f21b91d106383c65eb6abeeb22f92e23dfb577ad8cb1fd2eb7c9d57cc73"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff shows each listed artifact (module docs, both reference pages, Rust doc comments, both CRD yamls, changelog) states one-at-a-time list order with ready-before-next, and sandbox.md states the sum-of-timeouts bound; crdgen rerun leaves the CRDs unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0519"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.083857626Z",
+          "seal": {
+            "by": "server",
+            "mac": "05c581af6cf45648ff81ca3cf0efa6cbdac58fd70fb81c9acdc052228ff85755"
+          }
+        }
+      ],
       "created_at": "2026-12-01T00:43:04.498428792Z",
-      "updated_at": "2026-12-01T00:43:04.498428792Z",
+      "updated_at": "2026-12-01T00:46:55.083857626Z",
       "seal": {
         "by": "server",
-        "mac": "48f7cb92e82607fed1ec87531d8429aab3aa242ef208733b5d22000730e7cee7"
+        "mac": "dc9665bccf1e27fdd10a0bf2f3257309117aa74beb710abd9004c1fa229133fd"
       }
     },
     {
@@ -26061,13 +26928,59 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-0520",
+          "kind": "demonstration",
+          "locator": "flock ... cargo run -q --jobs 4 -p sandbawks-types --bin crdgen -- deploy/crds; git status --short deploy/crds",
+          "summary": "I reran crdgen: exit 0, wrote the five CRDs; git status --short deploy/crds printed nothing, so the committed CRDs match generator output.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "deploy/crds/sandboxes.sandbawks.dev.yaml",
+              "commit": "4a298f806a7076b15a25d15afc1f1f6601c58872"
+            }
+          },
+          "recorded_at": "2026-12-01T00:45:22.191463318Z",
+          "seal": {
+            "by": "server",
+            "mac": "7fd2be186b2d7d6bf1921ea8aa9ef492d45baf7f3da8a768843ac71fe241084b"
+          }
+        },
+        {
+          "id": "EVD-0522",
+          "kind": "log",
+          "locator": "target/i64-logs/r3-check.log (sum of 'test result:' lines; last line exit=0)",
+          "summary": "The log starts with cargo fmt --check, then clippy -D warnings (only a non-fatal cargo unused-workspace-dependency warning), contains no 'test result: FAILED', its 'test result:' lines sum to 1246 passed and 0 failed (I summed with awk), and it ends with exit=0. HEAD 4a298f8 differs from the logged 346645c only in claims.json (git diff --stat).",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:46:01.012372835Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca5233c7b27a03292e585a1680d6eb72a8f42c70283249fbf6f87cee646f3099"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The gate log's test result lines sum to 1246 passed / 0 failed with exit=0 (fmt, clippy -D warnings first), HEAD differs from the logged commit only in claims.json, and my crdgen rerun leaves deploy/crds clean.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0522",
+            "EVD-0520"
+          ],
+          "recorded_at": "2026-12-01T00:46:55.124281836Z",
+          "seal": {
+            "by": "server",
+            "mac": "75efa049750df79f3094a005b645587bced9ac48a4b53790693edf6bca545915"
+          }
+        }
+      ],
       "created_at": "2026-12-01T00:43:04.498428792Z",
-      "updated_at": "2026-12-01T00:43:04.498428792Z",
+      "updated_at": "2026-12-01T00:46:55.124281836Z",
       "seal": {
         "by": "server",
-        "mac": "9ebf80cf6f0a5cd821b58cc615f0650cbe8ddc88b5d715196701d59f5d020d29"
+        "mac": "45dd44a65394d121ff8722e9a69857d5b1046249a0fa00e42726a4798f8881c2"
       }
     }
   ]
