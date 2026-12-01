@@ -315,6 +315,10 @@ non-root user, which belongs to the `docker` group. envd switches users only
 when it runs as root. If the default user is missing from the image, work runs
 as envd itself.
 
+When envd runs as root, `defaultUser` also owns volumes seeded with
+`sandbawks.dev/populate-from`, unless the pod sets a non-root `runAsUser`. See
+[Volume claim templates](#volume-claim-templates).
+
 With no `defaultUser` the default stays `user` and nothing changes. One
 consequence: on a sandbox whose `defaultUser` is not `user`, a request cannot
 select an account literally named `user` by name, even if the image has one.
@@ -365,7 +369,7 @@ The `sandbawks.dev/populate-from` annotation is an absolute path to a directory
 in the workload image, for example `/etc/skel`. When it is set, envd copies that
 directory into the volume when it first starts, without overwriting existing
 files, and then writes a `.sandbawks-populated` marker at the volume root so the
-copy never runs again for that volume. The path can't contain `..`, can't be
+copy never runs again for that volume. When envd runs as root, it owns the copy as follows: a non-root `runAsUser` wins; otherwise the `defaultUser`'s uid and primary gid from the image's `/etc/passwd`; otherwise the pod's `runAsUser` and `runAsGroup` or `fsGroup`. A `defaultUser` missing from the image is logged and skipped. The path can't contain `..`, can't be
 the mount path or under it, and can't contain the mount path. A missing source or a failed copy fails the sandbox.
 Without the annotation, nothing is copied. See
 [Keep sandbox files on persistent volumes](/how-to/keep-sandbox-files-on-persistent-volumes/).

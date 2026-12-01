@@ -145,6 +145,15 @@ pub fn populate_volumes() -> Result<(), PopulateError> {
 /// A [`PopulateError`] when the paths are unusable or the copy fails; the
 /// marker is then not written.
 pub fn populate_volume(entry: &PopulateEntry) -> Result<Outcome, PopulateError> {
+    populate_volume_as(entry, default_user_ids)
+}
+
+/// [`populate_volume`] with the default-user lookup injected, so tests can pick
+/// the account without touching the process environment or `/etc/passwd`.
+fn populate_volume_as(
+    entry: &PopulateEntry,
+    default_ids: impl FnOnce(&PopulateEntry) -> Option<(u32, u32)>,
+) -> Result<Outcome, PopulateError> {
     let (source, mount) = (&entry.source, &entry.mount_path);
     let io_err = |path: &Path| {
         let path = path.to_path_buf();
@@ -179,10 +188,56 @@ pub fn populate_volume(entry: &PopulateEntry) -> Result<Outcome, PopulateError> 
         });
     }
 
-    let owner = Owner::resolve(entry.uid, entry.gid);
+    let owner = Owner::resolve(entry.uid, entry.gid, default_ids(entry));
     let created = copy_tree_no_clobber(source, mount, owner)?;
     write_marker(&marker, owner).map_err(io_err(&marker))?;
     Ok(Outcome::Populated { created })
+}
+
+/// The uid and primary gid of the template's `defaultUser`, looked up in the
+/// image's account database the way envd resolves users for requests. `None`
+/// when envd is not root, the entry already names a non-root owner (an explicit
+/// non-root `runAsUser` wins), no default user is configured, or the image has
+/// no such account (a warning is logged and seeding proceeds as before).
+fn default_user_ids(entry: &PopulateEntry) -> Option<(u32, u32)> {
+    let is_root = Uid::effective().is_root();
+    if !is_root || explicit_non_root(entry.uid) {
+        return None;
+    }
+    let configured = std::env::var(crate::user::DEFAULT_USER_ENV).ok();
+    let name = configured_default_user(configured.as_deref())?;
+    let passwd = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
+    let ids = lookup_ids(&name, &crate::user::parse_passwd(&passwd));
+    if ids.is_none() {
+        tracing::warn!(
+            user = %name,
+            "default user not found in the image's /etc/passwd; seeding without its ownership"
+        );
+    }
+    ids
+}
+
+/// True when the pod names a non-root `runAsUser`.
+fn explicit_non_root(uid: Option<u32>) -> bool {
+    uid.is_some_and(|u| u != 0)
+}
+
+/// The default user the template set, trimmed; `None` when unset or blank.
+/// Unlike requests, populate does not fall back to the SDK's `user`: no
+/// `defaultUser` means the template asked for no such ownership.
+fn configured_default_user(value: Option<&str>) -> Option<String> {
+    value
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+        .map(str::to_owned)
+}
+
+/// `(uid, primary gid)` of `name` in `passwd`.
+fn lookup_ids(name: &str, passwd: &[crate::user::PasswdEntry]) -> Option<(u32, u32)> {
+    passwd
+        .iter()
+        .find(|p| p.name == name)
+        .map(|p| (p.uid, p.gid))
 }
 
 /// Ownership to apply to copied entries; only honoured by root.
@@ -196,8 +251,21 @@ impl Owner {
     /// `None` unless envd runs as root and a uid or gid was requested. A
     /// non-root envd creates files as itself, which is what `runAsUser` plus
     /// `fsGroup` already gives the sandbox user.
-    fn resolve(uid: Option<u32>, gid: Option<u32>) -> Option<Self> {
-        if !Uid::effective().is_root() || (uid.is_none() && gid.is_none()) {
+    fn resolve(
+        uid: Option<u32>,
+        gid: Option<u32>,
+        default_user: Option<(u32, u32)>,
+    ) -> Option<Self> {
+        if !Uid::effective().is_root() {
+            return None;
+        }
+        // The default user's ids replace the pod's, which are root or absent
+        // here (`default_user_ids` returns `None` for an explicit non-root uid).
+        let (uid, gid) = match default_user {
+            Some((u, g)) => (Some(u), Some(g)),
+            None => (uid, gid),
+        };
+        if uid.is_none() && gid.is_none() {
             return None;
         }
         Some(Self {
@@ -469,6 +537,110 @@ mod tests {
             1_000_000_000
         );
         assert!(vol.join(MARKER).exists(), "marker written");
+    }
+
+    #[test]
+    fn default_user_helpers_resolve_without_root() {
+        use crate::user::parse_passwd;
+        assert!(explicit_non_root(Some(1000)));
+        assert!(!explicit_non_root(Some(0)), "runAsUser 0 is not non-root");
+        assert!(!explicit_non_root(None));
+        assert_eq!(configured_default_user(None), None);
+        assert_eq!(configured_default_user(Some("  ")), None);
+        assert_eq!(
+            configured_default_user(Some(" dev ")).as_deref(),
+            Some("dev")
+        );
+        let passwd =
+            parse_passwd("root:x:0:0::/root:/bin/sh\ndev:x:1234:2345:d:/home/dev:/bin/sh\n");
+        assert_eq!(lookup_ids("dev", &passwd), Some((1234, 2345)));
+        assert_eq!(lookup_ids("ghost", &passwd), None);
+    }
+
+    #[test]
+    fn explicit_non_root_run_as_user_beats_default_user() {
+        let mut e = entry(Path::new("/s"), Path::new("/v"));
+        e.uid = Some(1000);
+        // `default_user_ids` short-circuits before any lookup for this entry.
+        assert_eq!(default_user_ids(&e), None);
+    }
+
+    /// chown needs root; skip cleanly otherwise (as the failure tests do).
+    fn seeded_ids(vol: &Path) -> Vec<(PathBuf, u32, u32)> {
+        let mut out = Vec::new();
+        for rel in [
+            "",
+            ".bashrc",
+            ".profile",
+            "config",
+            "config/app",
+            "config/app/run.sh",
+            MARKER,
+        ] {
+            let p = vol.join(rel);
+            let m = fs::symlink_metadata(&p).expect("meta");
+            out.push((p, m.uid(), m.gid()));
+        }
+        out
+    }
+
+    #[test]
+    fn root_seeds_tree_symlinks_and_marker_as_the_default_user() {
+        if !Uid::effective().is_root() {
+            return; // chown to another account needs root
+        }
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let skel = make_skel(tmp.path());
+        let vol = tmp.path().join("vol");
+        fs::create_dir(&vol).expect("mkdir vol");
+        // Pod gives root / fsGroup only; the default user (4242:4343) must win.
+        let mut e = entry(&skel, &vol);
+        e.uid = Some(0);
+        e.gid = Some(7);
+
+        populate_volume_as(&e, |_| Some((4242, 4343))).expect("populate");
+
+        for (path, uid, gid) in seeded_ids(&vol).into_iter().skip(1) {
+            assert_eq!((uid, gid), (4242, 4343), "{}", path.display());
+        }
+        // The symlink itself was chowned, and its target left alone.
+        assert_eq!(
+            fs::read_link(vol.join(".profile")).expect("link"),
+            PathBuf::from(".bashrc")
+        );
+    }
+
+    #[test]
+    fn root_without_default_user_ids_keeps_the_pod_ownership() {
+        if !Uid::effective().is_root() {
+            return;
+        }
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let skel = make_skel(tmp.path());
+        let vol = tmp.path().join("vol");
+        fs::create_dir(&vol).expect("mkdir vol");
+        let mut e = entry(&skel, &vol);
+        e.uid = Some(1000);
+        e.gid = Some(2000);
+
+        populate_volume_as(&e, |_| None).expect("populate");
+
+        for (path, uid, gid) in seeded_ids(&vol).into_iter().skip(1) {
+            assert_eq!((uid, gid), (1000, 2000), "{}", path.display());
+        }
+    }
+
+    #[test]
+    fn missing_default_user_falls_back_to_today_behaviour() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let skel = make_skel(tmp.path());
+        let vol = tmp.path().join("vol");
+        fs::create_dir(&vol).expect("mkdir vol");
+
+        let outcome = populate_volume_as(&entry(&skel, &vol), |_| None).expect("populate");
+
+        assert!(matches!(outcome, Outcome::Populated { .. }));
+        assert!(vol.join(MARKER).exists());
     }
 
     #[test]
