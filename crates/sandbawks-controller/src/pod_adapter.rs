@@ -2376,6 +2376,8 @@ fn vct_populate_from(template: &VolumeClaimTemplate) -> Option<String> {
 /// The volumes envd must seed for `sandbox` (#56): one entry per template that
 /// sets the populate annotation. The pod's `runAsUser` and `runAsGroup` (else
 /// `fsGroup`) ride along so a root envd can hand the copy to the sandbox user.
+/// With no non-root `runAsUser`, envd instead resolves the `defaultUser`
+/// (already in its env) against the image's `/etc/passwd` (#74).
 fn populate_entries(sandbox: &Sandbox) -> Vec<VolumePopulate> {
     let ids = sandbox.spec.security_context.as_ref();
     let uid = ids
