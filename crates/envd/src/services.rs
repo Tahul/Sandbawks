@@ -240,6 +240,17 @@ impl Services {
         log_dir: &Path,
         cancel: impl Future<Output = ()>,
     ) -> Result<Self, ServiceError> {
+        Self::start_with_grace(entries, log_dir, cancel, STOP_GRACE).await
+    }
+
+    /// [`Services::start_until`] with the `SIGTERM` grace as a parameter, so
+    /// tests can exercise the forced stop without waiting [`STOP_GRACE`].
+    async fn start_with_grace(
+        entries: Vec<ServiceEntry>,
+        log_dir: &Path,
+        cancel: impl Future<Output = ()>,
+        grace: Duration,
+    ) -> Result<Self, ServiceError> {
         let mut cancel = std::pin::pin!(cancel);
         let mut services = Self::default();
         if entries.is_empty() {
@@ -291,7 +302,7 @@ impl Services {
                 }
             };
             let (stop, stop_rx) = oneshot::channel();
-            let task = tokio::spawn(supervise(entry, user, log, stop_rx, first));
+            let task = tokio::spawn(supervise(entry, user, log, stop_rx, first, grace));
             services.running.push(Running {
                 name: name.clone(),
                 stop,
@@ -511,6 +522,7 @@ async fn supervise(
     log: SharedLog,
     mut stop: oneshot::Receiver<()>,
     first: Launched,
+    grace: Duration,
 ) {
     let mut first = Some(first);
     let mut backoff = BACKOFF_MIN;
@@ -535,7 +547,7 @@ async fn supervise(
                         drain_readers(run.readers).await;
                     }
                     _ = &mut stop => {
-                        terminate(&entry.name, run).await;
+                        terminate(&entry.name, run, grace).await;
                         return;
                     }
                 }
@@ -555,8 +567,9 @@ async fn supervise(
     }
 }
 
-/// `SIGTERM` the service, then `SIGKILL` its group after [`STOP_GRACE`].
-async fn terminate(name: &str, mut run: Launched) {
+/// `SIGTERM` the service, then `SIGKILL` its group after `grace`
+/// ([`STOP_GRACE`] outside tests).
+async fn terminate(name: &str, mut run: Launched, grace: Duration) {
     // `stop` can win the supervisor's select while the leader's exit is also
     // ready. Its pid has then been reaped and may be reused, so only signal a
     // leader whose exit has not been reported. (The reaper can still collect
@@ -567,10 +580,7 @@ async fn terminate(name: &str, mut run: Launched) {
     ) {
         let pid = Pid::from_raw(run.pid as i32);
         let _ = kill(pid, Signal::SIGTERM);
-        if tokio::time::timeout(STOP_GRACE, &mut run.exit)
-            .await
-            .is_err()
-        {
+        if tokio::time::timeout(grace, &mut run.exit).await.is_err() {
             tracing::warn!(service = %name, "service ignored SIGTERM; killing its process group");
             // The group still exists (its leader has not been reaped), so the
             // id cannot have been reused.
@@ -904,6 +914,73 @@ mod tests {
         assert!(matches!(err, ServiceError::Cancelled), "{err}");
         tokio::time::sleep(Duration::from_millis(300)).await;
         assert!(!ran.exists(), "service was launched after cancellation");
+    }
+
+    /// True once `pid` is gone or only a zombie awaiting its reaper.
+    fn gone(pid: i32) -> bool {
+        if kill(Pid::from_raw(pid), None).is_err() {
+            return true;
+        }
+        std::fs::read_to_string(format!("/proc/{pid}/stat")).map_or(true, |s| {
+            s.rsplit(')')
+                .next()
+                .is_some_and(|r| r.trim_start().starts_with('Z'))
+        })
+    }
+
+    /// A daemon that ignores `SIGTERM` is killed, with everything in its
+    /// process group, once the grace runs out, and `stop()` still returns.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_service_ignoring_sigterm_is_killed_with_its_group_after_the_grace() {
+        const GRACE: Duration = Duration::from_millis(500);
+        let dir = tempfile::tempdir().expect("tmp");
+        let pids = dir.path().join("pids");
+        // The marker is written after the trap is installed, so its presence
+        // proves the leader ignores SIGTERM. The background `sleep` stays in
+        // the leader's process group.
+        let e = sh(
+            "stubborn",
+            &format!(
+                "trap '' TERM; sleep 3600 & echo \"$$ $!\" > {p}.tmp && mv {p}.tmp {p}; wait",
+                p = pids.display()
+            ),
+        );
+        let s = Services::start_with_grace(vec![e], dir.path(), std::future::pending(), GRACE)
+            .await
+            .expect("start");
+        wait_for_file(&pids, "stubborn service").await;
+        let text = std::fs::read_to_string(&pids).expect("pids");
+        let ids: Vec<i32> = text
+            .split_whitespace()
+            .map(|t| t.parse().expect("pid"))
+            .collect();
+        let [leader, child] = ids[..] else {
+            panic!("expected two pids, got {text:?}")
+        };
+        assert_eq!(
+            nix::unistd::getpgid(Some(Pid::from_raw(child))).expect("child pgid"),
+            Pid::from_raw(leader),
+            "the child is in the leader's group"
+        );
+
+        let started = Instant::now();
+        tokio::time::timeout(GRACE + READER_DRAIN + Duration::from_secs(5), s.stop())
+            .await
+            .expect("stop is bounded by the grace");
+        let took = started.elapsed();
+        // It had to wait out the grace: SIGTERM alone did not stop it.
+        assert!(took >= GRACE, "stopped after {took:?}, before the grace");
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !(gone(leader) && gone(child)) {
+            assert!(
+                Instant::now() < deadline,
+                "leader alive: {}, child alive: {}",
+                !gone(leader),
+                !gone(child)
+            );
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
     }
 
     /// A leader that exits while a descendant keeps the log pipes open must
