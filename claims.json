@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 416,
+  "next_claim_seq": 417,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "379d15ddeaf892e6827108be2167be030cfa7d5b1179e419ae8f31f69c090470"
+    "mac": "c8a87d2d1410ac1032387338ae8fc5f9fce7611cc4262e35ae9912ecbdbcd5ba"
   },
-  "next_evidence_seq": 636,
+  "next_evidence_seq": 637,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "185598bf8bcfe832ff545fbe932d1a4c4778a526f145e77024dad7afccca3e5f"
+    "mac": "8e50be4669476cba68989d44e6391af5b5a182a6c2ea6a8d87c9b231fffe2349"
   },
   "claims": [
     {
@@ -31479,7 +31479,9 @@
         "pr-body"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Inaccurate for the final PR: the PR also modifies claims.json (the ledger), and its evidence EVD-0631 describes a state before the ledger commit. Replaced by a claim that includes claims.json.",
+        "retired_at": "2026-12-01T02:45:59.208077756Z"
       },
       "evidence": [
         {
@@ -31511,10 +31513,69 @@
         }
       ],
       "created_at": "2026-12-01T02:25:12.894530828Z",
-      "updated_at": "2026-12-01T02:26:48.568402759Z",
+      "updated_at": "2026-12-01T02:45:59.208077756Z",
       "seal": {
         "by": "server",
-        "mac": "495b13f3b7b126fe8f1ce3aabfb4cf3bce57496d8d3a89052c1244969e69c16a"
+        "mac": "f51ca42d6788d1420a1f1d04a68a3230fbc6c0af90e4daee7c01c799d3d78e8f"
+      }
+    },
+    {
+      "id": "CLM-0416",
+      "statement": "Across origin/milestone/65-docker-in-sandbox..HEAD the only files changed are crates/envd/src/filesystem.rs, the issue-77 changelog note, and claims.json (the ledger).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Across origin/milestone/65-docker-in-sandbox..HEAD the only files changed are crates/envd/src/filesystem.rs, the issue-77 changelog note, and claims.json (the ledger).\"",
+      "derived_from": [
+        "CLM-0401"
+      ],
+      "artifacts": [
+        "crates/envd/src/filesystem.rs",
+        "claims.json",
+        "changelog/20261201T010000Z-issue-77-write-all-never-creates-on-fallback.md"
+      ],
+      "tags": [
+        "from-issue:77",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0636",
+          "kind": "log",
+          "locator": "git diff --name-only origin/milestone/65-docker-in-sandbox..HEAD (HEAD c39c035); git diff --stat same range",
+          "summary": "At HEAD c39c035, --name-only lists exactly three files: changelog/20261201T010000Z-issue-77-write-all-never-creates-on-fallback.md, claims.json, crates/envd/src/filesystem.rs. --stat reports 3 files changed, 1384 insertions, 25 deletions (changelog 30, claims.json 1193, filesystem.rs 186). No other paths appear.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:46:02.196514Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a282409e7fed6453b83d3584e9cc51a1c0aca73c81f60b63b4bb8ecf0a86c65"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The name-only diff over the range at HEAD c39c035 lists exactly the three named files and nothing else.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0636"
+          ],
+          "recorded_at": "2026-12-01T02:46:06.222483356Z",
+          "seal": {
+            "by": "server",
+            "mac": "543761361b63d7f27581e17bc5d0f8f2851c2179118d41ab7b81ca4812f48b4f"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:45:59.289266397Z",
+      "updated_at": "2026-12-01T02:46:06.222483356Z",
+      "seal": {
+        "by": "server",
+        "mac": "42dc4cb8f0010a7448d018ba3026e4908b335cbf8430fc5aef32c54617f93064"
       }
     }
   ]
