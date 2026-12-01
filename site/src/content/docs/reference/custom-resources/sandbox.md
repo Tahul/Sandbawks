@@ -258,11 +258,14 @@ the `Sandbox`, even an empty one, replaces the template's list.
 
 How envd runs them:
 
-- envd starts the services, in order, before it opens its gRPC port, then waits
-  for each readiness check. The pod's readiness probe is on that port, so the
-  sandbox is not `Running` until every check has passed. A service with no
-  `ready` counts as ready once its first start succeeded; if it can't start (the
-  executable is missing, say), envd fails to start. If a check times out, envd exits and the
+- envd starts the services one at a time, in list order, before it opens its
+  gRPC port. It starts a service, waits for its readiness check to pass, and
+  only then starts the next one, so a service can depend on one listed before
+  it. Startup can therefore take up to the sum of the services' timeouts. The
+  pod's readiness probe is on the gRPC port, so the sandbox is not `Running`
+  until every check has passed. A service with no `ready` counts as ready once
+  its first start succeeded; if it can't start (the executable is missing,
+  say), envd fails to start and the services after it are never started. If a check times out, envd exits and the
   sandbox's Pod fails (its restart policy is `Never`). A sandbox with no services starts exactly as before.
 - A service that exits, with any status, is started again after a delay of 1 s,
   doubling to at most 30 s. The delay resets after a run of 30 s or more. When a

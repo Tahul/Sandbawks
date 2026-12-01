@@ -174,7 +174,7 @@ spec:
                 type: object
               services:
                 description: |-
-                  Background services envd starts at boot and supervises for every sandbox minted from this template (issue #64, epic #65): `dockerd` is the case that motivates it. envd starts them before it accepts connections and reports ready only after each readiness check passes, so the sandbox is not handed out before `/var/run/docker.sock` exists. Propagated into each minted Sandbox's [`crate::SandboxSpec::services`] at [`resolve_pod_inputs`] (explicit Sandbox value wins). Not allowed with `persistenceMode: snapshot`; see [`crate::PersistenceMode::validate_services`].
+                  Background services envd starts at boot and supervises for every sandbox minted from this template (issue #64, epic #65): `dockerd` is the case that motivates it. envd starts them before it accepts connections, one at a time in list order (each ready before the next starts), and reports ready only after each readiness check passes, so the sandbox is not handed out before `/var/run/docker.sock` exists. Propagated into each minted Sandbox's [`crate::SandboxSpec::services`] at [`resolve_pod_inputs`] (explicit Sandbox value wins). Not allowed with `persistenceMode: snapshot`; see [`crate::PersistenceMode::validate_services`].
 
                   [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
                 items:
@@ -202,7 +202,7 @@ spec:
                       pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
                       type: string
                     ready:
-                      description: Readiness check. Without one the service counts as ready once started. envd reports ready only after every check passes, so a sandbox is never handed out before, say, `/var/run/docker.sock` exists.
+                      description: Readiness check. Without one the service counts as ready once started. envd starts the next service only after this one is ready, and reports ready only after every check passes, so a sandbox is never handed out before, say, `/var/run/docker.sock` exists.
                       nullable: true
                       properties:
                         tcpPort:

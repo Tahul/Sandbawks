@@ -7,6 +7,15 @@
 //! before, say, `/var/run/docker.sock` exists. A sandbox with no services
 //! skips all of this and starts exactly as before.
 //!
+//! # Start order
+//!
+//! Services start one at a time, in list order. envd launches a service's
+//! first process itself, then waits for its readiness check (if it has one),
+//! and only then launches the next service, so a later service can rely on an
+//! earlier one (`containerd` before `dockerd`, say). The total startup time is
+//! therefore up to the sum of the readiness timeouts. Only after its first
+//! launch does a service's supervisor task take over.
+//!
 //! # Supervision
 //!
 //! Each service has a task that starts it, waits for it to exit, and starts it
@@ -24,8 +33,9 @@
 //!
 //! # Shutdown
 //!
-//! [`Services::stop`] stops the services in reverse start order: `SIGTERM`,
-//! then `SIGKILL` to the whole group after [`STOP_GRACE`].
+//! [`Services::stop`] stops the services in reverse start order (the reverse
+//! of the list, since they start strictly in list order): `SIGTERM`, then
+//! `SIGKILL` to the whole group after [`STOP_GRACE`].
 //!
 //! Rust note for Python readers: a `tokio::select!` waits on several futures
 //! and runs the branch of whichever finishes first, like `asyncio.wait` with
@@ -41,6 +51,7 @@ use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use futures::FutureExt as _;
 use nix::sys::signal::{kill, Signal};
 use nix::unistd::Pid;
 use serde::Deserialize;
@@ -201,13 +212,16 @@ impl Services {
         Self::start_until(entries, Path::new(LOG_DIR), cancel).await
     }
 
-    /// Resolve every user, start the services in order, then wait for each
-    /// readiness check. A failure stops whatever was started.
+    /// Resolve every user, then start the services one at a time in list
+    /// order: each service's first process is launched and its readiness check
+    /// (if any) has passed before the next service is launched. A failure
+    /// stops whatever was started, and the services after it never start.
     ///
     /// # Errors
     ///
     /// [`ServiceError::User`] or [`ServiceError::BadReady`] before anything
-    /// starts; [`ServiceError::NotReady`] when a check times out.
+    /// starts; [`ServiceError::Spawn`] when a first launch fails;
+    /// [`ServiceError::NotReady`] when a check times out.
     pub async fn start(entries: Vec<ServiceEntry>, log_dir: &Path) -> Result<Self, ServiceError> {
         Self::start_until(entries, log_dir, std::future::pending()).await
     }
@@ -252,37 +266,40 @@ impl Services {
             tracing::warn!(dir = %log_dir.display(), error = %e, "service log directory unavailable; logging to envd's log only");
         }
 
-        let mut checks = Vec::with_capacity(prepared.len());
-        let mut launches = Vec::with_capacity(prepared.len());
         for (entry, user, check) in prepared {
+            // A signal that arrived since the last wait must not start one more
+            // daemon. (The waits below observe it themselves.)
+            if cancel.as_mut().now_or_never().is_some() {
+                services.stop().await;
+                return Err(ServiceError::Cancelled);
+            }
             tracing::info!(service = %entry.name, command = %entry.command, "starting service");
             let log = open_log(log_dir, &entry.name);
-            checks.push((entry.name.clone(), check));
-            let (stop, stop_rx) = oneshot::channel();
             let name = entry.name.clone();
-            let (first_tx, first_rx) = oneshot::channel();
-            launches.push((name.clone(), first_rx));
-            let task = tokio::spawn(supervise(entry, user, log, stop_rx, first_tx));
-            services.running.push(Running { name, stop, task });
-        }
-
-        // A service counts as started only once its first launch succeeded, so
-        // one without a readiness check cannot be "ready" while it never ran.
-        for (name, first) in launches {
-            let outcome = tokio::select! {
-                o = first => o.unwrap_or_else(|_| Err("supervisor exited".into())),
-                () = &mut cancel => {
+            // The first launch happens here, not in the supervisor task, so it
+            // is ordered after the previous service's readiness wait whatever
+            // thread the runtime schedules the task on. A service without a
+            // readiness check therefore counts as ready only once it started.
+            let first = match launch(&entry, user.as_ref(), &log) {
+                Ok(first) => first,
+                Err(e) => {
                     services.stop().await;
-                    return Err(ServiceError::Cancelled);
+                    return Err(ServiceError::Spawn {
+                        name,
+                        error: e.to_string(),
+                    });
                 }
             };
-            if let Err(error) = outcome {
-                services.stop().await;
-                return Err(ServiceError::Spawn { name, error });
-            }
-        }
+            let (stop, stop_rx) = oneshot::channel();
+            let task = tokio::spawn(supervise(entry, user, log, stop_rx, first));
+            services.running.push(Running {
+                name: name.clone(),
+                stop,
+                task,
+            });
 
-        for (name, check) in checks {
+            // Ready before next: the following service is not launched until
+            // this one's check has passed.
             let Some(check) = check else { continue };
             let outcome = tokio::select! {
                 o = check.wait(&name) => o,
@@ -487,21 +504,22 @@ fn launch(
 }
 
 /// Run `entry` until `stop` fires, restarting it with backoff when it exits.
+/// `first` is the process [`Services::start_until`] already launched.
 async fn supervise(
     entry: ServiceEntry,
     user: Option<ResolvedUser>,
     log: SharedLog,
     mut stop: oneshot::Receiver<()>,
-    first: oneshot::Sender<Result<(), String>>,
+    first: Launched,
 ) {
     let mut first = Some(first);
     let mut backoff = BACKOFF_MIN;
     loop {
         let started = Instant::now();
-        let launched = launch(&entry, user.as_ref(), &log);
-        if let Some(tx) = first.take() {
-            let _ = tx.send(launched.as_ref().map(|_| ()).map_err(ToString::to_string));
-        }
+        let launched = match first.take() {
+            Some(run) => Ok(run),
+            None => launch(&entry, user.as_ref(), &log),
+        };
         match launched {
             Ok(mut run) => {
                 tokio::select! {
@@ -539,17 +557,26 @@ async fn supervise(
 
 /// `SIGTERM` the service, then `SIGKILL` its group after [`STOP_GRACE`].
 async fn terminate(name: &str, mut run: Launched) {
-    let pid = Pid::from_raw(run.pid as i32);
-    let _ = kill(pid, Signal::SIGTERM);
-    if tokio::time::timeout(STOP_GRACE, &mut run.exit)
-        .await
-        .is_err()
-    {
-        tracing::warn!(service = %name, "service ignored SIGTERM; killing its process group");
-        // The group still exists (its leader has not been reaped), so the id
-        // cannot have been reused.
-        let _ = kill(Pid::from_raw(-(run.pid as i32)), Signal::SIGKILL);
-        let _ = run.exit.await;
+    // `stop` can win the supervisor's select while the leader's exit is also
+    // ready. Its pid has then been reaped and may be reused, so only signal a
+    // leader whose exit has not been reported. (The reaper can still collect
+    // it between this check and `kill`; closing that needs a pidfd.)
+    if matches!(
+        run.exit.try_recv(),
+        Err(oneshot::error::TryRecvError::Empty)
+    ) {
+        let pid = Pid::from_raw(run.pid as i32);
+        let _ = kill(pid, Signal::SIGTERM);
+        if tokio::time::timeout(STOP_GRACE, &mut run.exit)
+            .await
+            .is_err()
+        {
+            tracing::warn!(service = %name, "service ignored SIGTERM; killing its process group");
+            // The group still exists (its leader has not been reaped), so the
+            // id cannot have been reused.
+            let _ = kill(Pid::from_raw(-(run.pid as i32)), Signal::SIGKILL);
+            let _ = run.exit.await;
+        }
     }
     kill_group(run.pid);
     drain_readers(run.readers).await;
@@ -782,6 +809,101 @@ mod tests {
             matches!(&err, ServiceError::Spawn { name, .. } if name == "ghost"),
             "{err}"
         );
+    }
+
+    /// Wait (real time) until `path` exists.
+    async fn wait_for_file(path: &Path, what: &str) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !path.exists() {
+            assert!(Instant::now() < deadline, "{what} did not run");
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    }
+
+    fn marker_service(name: &str, marker: &Path) -> ServiceEntry {
+        sh(
+            name,
+            &format!("echo $$ > {}; exec sleep 60", marker.display()),
+        )
+    }
+
+    /// Start order is ready-before-next: while the first service's check has
+    /// not passed, the second is not launched at all. Without the barrier the
+    /// second service's supervisor would launch it at once and its marker
+    /// would appear within the second this test waits.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_later_service_starts_only_after_the_earlier_one_is_ready() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let sock = dir.path().join("first.sock");
+        let first_ran = dir.path().join("first.ran");
+        let second_ran = dir.path().join("second.ran");
+        let mut first = marker_service("first", &first_ran);
+        first.ready = Some(ReadyEntry {
+            unix_socket: Some(sock.clone()),
+            tcp_port: None,
+            timeout_seconds: Some(60),
+        });
+        let second = marker_service("second", &second_ran);
+        let log_dir = dir.path().to_owned();
+        let start =
+            tokio::spawn(async move { Services::start(vec![first, second], &log_dir).await });
+
+        wait_for_file(&first_ran, "first service").await;
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        assert!(
+            !second_ran.exists(),
+            "second service launched before the first was ready"
+        );
+        assert!(!start.is_finished(), "startup finished while not ready");
+
+        // Make the first service ready; only now may the second start.
+        let _listener = std::os::unix::net::UnixListener::bind(&sock).expect("bind");
+        let s = start.await.expect("join").expect("ready");
+        assert_eq!(s.names(), ["first", "second"]);
+        wait_for_file(&second_ran, "second service").await;
+        s.stop().await;
+    }
+
+    /// A service that never gets ready fails startup before any later service
+    /// is launched.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_failed_readiness_check_keeps_later_services_from_starting() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let first_ran = dir.path().join("first.ran");
+        let second_ran = dir.path().join("second.ran");
+        let mut first = marker_service("first", &first_ran);
+        first.ready = Some(ReadyEntry {
+            unix_socket: Some(dir.path().join("never.sock")),
+            tcp_port: None,
+            timeout_seconds: Some(1),
+        });
+        let second = marker_service("second", &second_ran);
+        let err = Services::start(vec![first, second], dir.path())
+            .await
+            .expect_err("times out");
+        assert!(
+            matches!(&err, ServiceError::NotReady { name, .. } if name == "first"),
+            "{err}"
+        );
+        assert!(first_ran.exists(), "first service never ran");
+        assert!(!second_ran.exists(), "second service was launched");
+    }
+
+    /// A cancellation that has already happened starts nothing.
+    #[tokio::test]
+    async fn an_already_cancelled_startup_launches_nothing() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let ran = dir.path().join("ran");
+        let err = Services::start_until(
+            vec![marker_service("svc", &ran)],
+            dir.path(),
+            std::future::ready(()),
+        )
+        .await
+        .expect_err("cancelled");
+        assert!(matches!(err, ServiceError::Cancelled), "{err}");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert!(!ran.exists(), "service was launched after cancellation");
     }
 
     /// A leader that exits while a descendant keeps the log pipes open must

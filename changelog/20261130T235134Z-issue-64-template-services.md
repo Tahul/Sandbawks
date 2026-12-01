@@ -38,7 +38,9 @@ starting it as root. Part of epic #65.
   a 30 s run.
 - Logs go to envd's log and `/var/tmp/envd/run/services/<name>.log` (truncated at
   start, not rotated, best effort).
-- Stop is `SIGTERM` in reverse start order, then `SIGKILL` to the group after 10 s.
+- Services start one at a time in list order, each ready before the next (see
+  review round 3). Stop is `SIGTERM` in reverse start order, then `SIGKILL` to
+  the group after 10 s.
 - A service's `user` is resolved strictly at startup (unlike a request's user,
   an unknown default-user name is an error). A non-root envd can only run a
   service as itself.
@@ -97,3 +99,26 @@ starting it as root. Part of epic #65.
   an account literally named `user` can't be selected by name. Applies to
   commands and file operations alike (both resolve through
   `resolve_for_request`). Template services' own `user` field is unaffected.
+
+## Review round 3 (PR #71)
+
+Date: 2026-12-01T00:42:13Z (review 6122995417).
+
+- "envd starts the services, in order" was not enforced: each service's first
+  launch ran inside its own `tokio::spawn`ed supervisor, so on the
+  multithreaded runtime a later service could launch first, and reverse stop
+  order was not reverse launch order. The order is now ready-before-next, like
+  a compose `depends_on: service_healthy`: `Services::start_until` launches a
+  service's first process itself, waits for its readiness check, and only then
+  launches the next; the supervisor takes over from the first launch. A later
+  service can rely on an earlier one (`containerd` before `dockerd`), and a
+  failed launch or check means the later services never start. Cost: startup
+  can take up to the sum of the readiness timeouts instead of roughly the
+  largest. Launch-only ordering was rejected because it would not let a
+  service depend on an earlier one's socket.
+- A cancellation already pending before a launch now starts nothing more.
+- `terminate` no longer signals a leader whose exit was already reported (stop
+  and exit ready together), whose pid may have been reused.
+- Tests: `a_later_service_starts_only_after_the_earlier_one_is_ready` and
+  `a_failed_readiness_check_keeps_later_services_from_starting` (both fail on
+  the round-2 code), `an_already_cancelled_startup_launches_nothing`.

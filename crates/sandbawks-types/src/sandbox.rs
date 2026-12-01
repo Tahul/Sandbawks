@@ -244,6 +244,9 @@ pub struct SandboxSpec {
     /// [`Self::volumes`]: an explicit CR value (even an empty list) replaces the
     /// template's list wholesale. See [`ServiceSpec`] and [`validate_services`].
     ///
+    /// envd starts them one at a time in list order: each has started and
+    /// passed its readiness check before the next is started.
+    ///
     /// Rejected when the effective persistence mode is `snapshot`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub services: Option<Vec<ServiceSpec>>,
@@ -1339,8 +1342,9 @@ pub struct ServiceSpec {
     pub user: Option<String>,
 
     /// Readiness check. Without one the service counts as ready once started.
-    /// envd reports ready only after every check passes, so a sandbox is never
-    /// handed out before, say, `/var/run/docker.sock` exists.
+    /// envd starts the next service only after this one is ready, and reports
+    /// ready only after every check passes, so a sandbox is never handed out
+    /// before, say, `/var/run/docker.sock` exists.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ready: Option<ServiceReady>,
 }

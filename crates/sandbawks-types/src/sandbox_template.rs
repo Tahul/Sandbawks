@@ -146,7 +146,8 @@ pub struct SandboxTemplateSpec {
 
     /// Background services envd starts at boot and supervises for every sandbox
     /// minted from this template (issue #64, epic #65): `dockerd` is the case
-    /// that motivates it. envd starts them before it accepts connections and
+    /// that motivates it. envd starts them before it accepts connections, one
+    /// at a time in list order (each ready before the next starts), and
     /// reports ready only after each readiness check passes, so the sandbox is
     /// not handed out before `/var/run/docker.sock` exists. Propagated into each
     /// minted Sandbox's [`crate::SandboxSpec::services`] at [`resolve_pod_inputs`]
