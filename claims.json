@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 355,
+  "next_claim_seq": 364,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "355a0bd38249736d0234e36c95de5fc2cff6442cd48d88771db3a1e66c70c0ab"
+    "mac": "7a5bb260ab55d61089a2778665e805d4af6752664a4ef9ef62124d1a2b2ad9cc"
   },
-  "next_evidence_seq": 496,
+  "next_evidence_seq": 511,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "36ea15b11b7a482d59e938c92cc750c0cd8df6c817f0da61557994ada89c2275"
+    "mac": "b9bd9e629982abbb245b7065b4717a25c0782a9292c1a4949333ca17fc012711"
   },
   "claims": [
     {
@@ -22099,6 +22099,28 @@
             "by": "server",
             "mac": "7c2b1197472d8e9aa08601a1bddfa2a85dc525ced0b711301340dea3c2a0e09d"
           }
+        },
+        {
+          "id": "EVD-0507",
+          "kind": "inspection",
+          "locator": "crates/envd/src/bin/envd.rs:787-860 @ 0478540",
+          "summary": "Services still start after populate and before serve(), where both listeners bind; the new cancel path only exits earlier.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/bin/envd.rs",
+              "lines": {
+                "start": 787,
+                "end": 860
+              },
+              "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+            }
+          },
+          "recorded_at": "2026-12-01T00:24:53.299510442Z",
+          "seal": {
+            "by": "server",
+            "mac": "666566524fbfe265b13599c44b2e0ec1d0307a632c76fe2c61bc8fb668100b49"
+          }
         }
       ],
       "verdicts": [
@@ -22127,13 +22149,26 @@
             "by": "server",
             "mac": "e21d20b2be3c4b09e22713afbbd2dcfa5f8d7f7ba39a5eca00d950db97524b95"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ordering unchanged at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0507"
+          ],
+          "recorded_at": "2026-12-01T00:25:11.624754757Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f79f32a4db2ea4cf9ec27d73dd76d9abe86b98efc51d80cf7a45cd64396c236"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-12-01T00:13:46.267725427Z",
+      "updated_at": "2026-12-01T00:25:11.624754757Z",
       "seal": {
         "by": "server",
-        "mac": "d7e49944a856ec3cd1c2543274896c1617cd8f0dc0bd67d5a72a2b069ab6d7ad"
+        "mac": "082ea455e0539d84a9b91cf69a12cdff78810a04056ae8cba19038d6c0e076e0"
       }
     },
     {
@@ -22312,6 +22347,28 @@
             "by": "server",
             "mac": "72b44fb3675cf4a3ffc7d376b260bb74da75de4f3f5763fb01cdc6a55ce24c26"
           }
+        },
+        {
+          "id": "EVD-0509",
+          "kind": "inspection",
+          "locator": "services.rs:356-390 @ 0478540",
+          "summary": "Probe semantics (connect to socket or 127.0.0.1 port) unchanged; wait_with only adds deadline enforcement. 60 s default and 600 cap unchanged by the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 330,
+                "end": 392
+              },
+              "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+            }
+          },
+          "recorded_at": "2026-12-01T00:24:53.356787880Z",
+          "seal": {
+            "by": "server",
+            "mac": "8938b16a5ff4e0ee38b1b0cfd185bf0c30611aea65f79d93915a4653525569e9"
+          }
         }
       ],
       "verdicts": [
@@ -22327,13 +22384,26 @@
             "by": "server",
             "mac": "aa820be86dcf767112c4d55188296244e5ddc9946046ebc398d237925a99b1a1"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Semantics unchanged; deadline now enforced.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0509"
+          ],
+          "recorded_at": "2026-12-01T00:25:11.669817239Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf161def702c0886b1d04c7ab2e1a096eb5f751555cfc42807fa82bd3a61c564"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:04.142339067Z",
+      "updated_at": "2026-12-01T00:25:11.669817239Z",
       "seal": {
         "by": "server",
-        "mac": "e120e51347a444b7b1d30861c2ad9cb4fd6b48ec17ef0300bd8e88cf315709af"
+        "mac": "719d9c34ce4c4821faf39abc82c80802da0aca6ec2ade218d938ade99669fe7f"
       }
     },
     {
@@ -22757,6 +22827,28 @@
             "by": "server",
             "mac": "a4a78a705514b8ef2803c394839ae5a3f5c64eb26f84f6750d3ef22a15fa519d"
           }
+        },
+        {
+          "id": "EVD-0508",
+          "kind": "inspection",
+          "locator": "crates/envd/src/bin/envd.rs:973-1041 @ 0478540",
+          "summary": "Normal-path services.stop() still precedes write_snapshot (stop at ~1036, snapshot after); unchanged by round 5 apart from line shifts.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/bin/envd.rs",
+              "lines": {
+                "start": 973,
+                "end": 1045
+              },
+              "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+            }
+          },
+          "recorded_at": "2026-12-01T00:24:53.326583979Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d65905ba611ca484e839a998aa38cd7ae45a8c90f6236b87b79d36c54353a5c"
+          }
         }
       ],
       "verdicts": [
@@ -22785,13 +22877,26 @@
             "by": "server",
             "mac": "e15d11481cd1a2491ac1a957bf0ebca15bc5d27d278c49e02ddb5784ef6e8490"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Stop before snapshot unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0508"
+          ],
+          "recorded_at": "2026-12-01T00:25:11.647395263Z",
+          "seal": {
+            "by": "server",
+            "mac": "6de1f05251c592cb2f730f933fea46ad236bb04da1f9d709658157b60a2a2f94"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-12-01T00:13:46.345612288Z",
+      "updated_at": "2026-12-01T00:25:11.647395263Z",
       "seal": {
         "by": "server",
-        "mac": "433b0d0d4d342db95aeef6adadcd57b144e066c4721b137d980e078a2a6981f6"
+        "mac": "282a797c099afd9e5cd8b5116fff1b980315cfef7d520f4a01191472caf02464"
       }
     },
     {
@@ -24090,6 +24195,28 @@
             "by": "server",
             "mac": "4131da72fb6bca123b289133ce662e0252fa7931cb56e2a3a195142a498d56ee"
           }
+        },
+        {
+          "id": "EVD-0506",
+          "kind": "test",
+          "locator": "services.rs:209-300 @ 0478540; r5-envd-lib.log",
+          "summary": "Spawn failure still returns ServiceError::Spawn after stop, NotReady after stop; a_missing_executable_fails_startup_without_a_ready_check and a_service_that_never_gets_ready_fails_startup_and_is_stopped pass at head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 209,
+                "end": 300
+              },
+              "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+            }
+          },
+          "recorded_at": "2026-12-01T00:24:53.271140940Z",
+          "seal": {
+            "by": "server",
+            "mac": "835479f00d6a588498b9a828b3f3cc27ad45e29a661e4079dc362455f6d506e9"
+          }
         }
       ],
       "verdicts": [
@@ -24105,13 +24232,26 @@
             "by": "server",
             "mac": "af25b2d5d1e7b523e43f1c2ee125853c57a0c7a0832cb54a849b1ea403b3195d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Tests pass at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0506"
+          ],
+          "recorded_at": "2026-12-01T00:25:11.601798479Z",
+          "seal": {
+            "by": "server",
+            "mac": "97bffea9554211a88166e965050d253cd4289a7a7a7f89e2c06716e382a36f0e"
+          }
         }
       ],
       "created_at": "2026-12-01T00:11:15.923649265Z",
-      "updated_at": "2026-12-01T00:12:12.874755924Z",
+      "updated_at": "2026-12-01T00:25:11.601798479Z",
       "seal": {
         "by": "server",
-        "mac": "6ded2b4502dc02ae7e6920f3b5f95a12ffe65e13acb22a846152cf870fbea7fd"
+        "mac": "d64dc1fc977a8dfb53417efe1469d1abd3380fefb99c342c82e1104ceffdb21f"
       }
     },
     {
@@ -24757,6 +24897,28 @@
             "by": "server",
             "mac": "ac71d92a5a70eb45add6efe09fd9be77c66fca27e5c0a0554827887fa33f4bdb"
           }
+        },
+        {
+          "id": "EVD-0505",
+          "kind": "inspection",
+          "locator": "crates/envd/src/bin/envd.rs:787-850, 973-1041 @ 0478540",
+          "summary": "Return paths re-enumerated: populate signal (no services yet), populate error (none yet), start Cancelled/error (start_until stops internally), serve return (stop at 843), serve error stop (~991), normal stop (~1036). Still every path. Panic/process::exit bypass remains.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/bin/envd.rs",
+              "lines": {
+                "start": 787,
+                "end": 850
+              },
+              "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+            }
+          },
+          "recorded_at": "2026-12-01T00:24:53.226904229Z",
+          "seal": {
+            "by": "server",
+            "mac": "c37f74a838db1b7c02848517de881ab9b181bdaf57bf82b81e809c210029225d"
+          }
         }
       ],
       "verdicts": [
@@ -24772,13 +24934,26 @@
             "by": "server",
             "mac": "abe47e84884793d79a19cba2095f8e677130646e0a447de0c18d178f322cda85"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All return paths still stop services.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0505"
+          ],
+          "recorded_at": "2026-12-01T00:25:11.580069096Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a4258f8146c2901b63cf7b5744e3aed943d9ec7e3f471c98be163e465c44f4a"
+          }
         }
       ],
       "created_at": "2026-12-01T00:11:15.923649265Z",
-      "updated_at": "2026-12-01T00:12:13.106960071Z",
+      "updated_at": "2026-12-01T00:25:11.580069096Z",
       "seal": {
         "by": "server",
-        "mac": "c87660fa393c629483cdad0c9df87bc03e3da9446071e8b2eaa9725edf4b9371"
+        "mac": "743e7ed3b52592f14b105b6e6672b0e8fd5a3bd168c5caab1a10bd2a475188d0"
       }
     },
     {
@@ -24992,6 +25167,647 @@
       "seal": {
         "by": "server",
         "mac": "274363743b0ad12ac3453253a2986928654fe43773ae299c509502fb5aebc875"
+      }
+    },
+    {
+      "id": "CLM-0355",
+      "statement": "envd installs its SIGTERM and SIGINT handlers (ShutdownSignals::install) at the top of run(), before the volume populate and before services start; a signal during populate returns Ok without starting services or binding listeners.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "inspection",
+      "source": "re-audit request, PR #71 head 0478540",
+      "source_anchor": {
+        "path": "crates/envd/src/bin/envd.rs",
+        "lines": {
+          "start": 787,
+          "end": 830
+        },
+        "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:64",
+        "round5"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0496",
+          "kind": "inspection",
+          "locator": "crates/envd/src/bin/envd.rs:787-830",
+          "summary": "ShutdownSignals::install at 795 precedes populate (select at ~806 with signals.recv() returning Ok(()) at 810-813) and the services start (822); signal streams hold a pending signal until recv. Subprocess test passes (r5-shutdown.log).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/bin/envd.rs",
+              "lines": {
+                "start": 787,
+                "end": 830
+              },
+              "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+            }
+          },
+          "recorded_at": "2026-12-01T00:24:40.263199630Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2759dde99b957514e77aae85e1f662ae6939e001f5e1b31c8f2c97c64d5d8fc"
+          }
+        },
+        {
+          "id": "EVD-0510",
+          "kind": "test",
+          "locator": "tests/services_shutdown.rs sigterm_while_a_service_is_not_ready_stops_it_and_exits (r5-shutdown.log)",
+          "summary": "Passes: SIGTERM during the services wait is handled (envd exits 0), proving the handler is live before the listeners. The signal-during-populate arm has no test (inspection only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/tests/services_shutdown.rs",
+              "lines": {
+                "start": 24,
+                "end": 103
+              },
+              "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+            }
+          },
+          "recorded_at": "2026-12-01T00:25:16.124448396Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc758a927bcb8aeac04c7550733f9f07a87e76a9f462804430ad6fc21a43f055"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Install precedes populate and services; subprocess test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0496"
+          ],
+          "recorded_at": "2026-12-01T00:25:11.367206128Z",
+          "seal": {
+            "by": "server",
+            "mac": "c44e076f34520d1673cccf1adbd48745716ede103b63dead2afafef33c1cc8dd"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Inspection plus subprocess test; populate-signal arm untested.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0496",
+            "EVD-0510"
+          ],
+          "recorded_at": "2026-12-01T00:25:19.809394269Z",
+          "seal": {
+            "by": "server",
+            "mac": "b442ee0c62989e2b394582b8dc3d8c0c8501c4f90bbe2ae95a4d08e87c624fb3"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:24:18.386424315Z",
+      "updated_at": "2026-12-01T00:25:19.809394269Z",
+      "seal": {
+        "by": "server",
+        "mac": "eb2893e4a9e1788540063dbb003fbe19488e164769bc2fc7a133894fe0b3d942"
+      }
+    },
+    {
+      "id": "CLM-0356",
+      "statement": "Services::start_until stops the services already started and returns ServiceError::Cancelled when its cancel future completes during the first-launch wait or a readiness wait; start_from_env_until passes it through and run() exits Ok(()) on Cancelled without binding listeners.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "crates/envd/src/services.rs",
+        "lines": {
+          "start": 209,
+          "end": 300
+        },
+        "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:64",
+        "round5"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0497",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib services:: (r5-envd-lib.log): cancelling_startup_stops_the_services_already_started ok; code services.rs:209-300",
+          "summary": "Both select! arms (first-launch at 270-278, readiness at 285-293) call services.stop() then return Cancelled; run() maps Cancelled to Ok(()) at envd.rs:824. Test cancels at 800 ms, asserts Cancelled, prompt return and the daemon pid gone. 34 passed, 0 failed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 209,
+                "end": 300
+              },
+              "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+            }
+          },
+          "recorded_at": "2026-12-01T00:24:40.289618644Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c62b35a6917759004166cdda2b4315c5a0bf91c484af2feda536ad77d5074ba"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both wait arms cancel and stop; unit test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0497"
+          ],
+          "recorded_at": "2026-12-01T00:25:11.401216303Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1007b54fc7681405930b906127b5493059edaa2a851ed10f37dd82114e03788"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:24:18.386424315Z",
+      "updated_at": "2026-12-01T00:25:11.401216303Z",
+      "seal": {
+        "by": "server",
+        "mac": "17aedcc37c06db862a1aa0540e77cc6fe201cbf0d48f93786e4fedd3f676c724"
+      }
+    },
+    {
+      "id": "CLM-0357",
+      "statement": "A SIGTERM sent to the real envd binary while a never-ready service runs stops the daemon, exits with status 0 and never binds the gRPC listener (subprocess test services_shutdown.rs).",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "crates/envd/tests/services_shutdown.rs",
+        "lines": {
+          "start": 24,
+          "end": 103
+        },
+        "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:64",
+        "round5"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0498",
+          "kind": "test",
+          "locator": "cargo test -p envd --test services_shutdown (target/i64-audit-logs/r5-shutdown.log)",
+          "summary": "sigterm_while_a_service_is_not_ready_stops_it_and_exits passed in 0.60 s: envd exits with success, the daemon pid is gone, the gRPC port refuses connections.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/tests/services_shutdown.rs",
+              "lines": {
+                "start": 24,
+                "end": 103
+              },
+              "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+            }
+          },
+          "recorded_at": "2026-12-01T00:24:40.312887014Z",
+          "seal": {
+            "by": "server",
+            "mac": "4df21600f1ec7966351ea3917ee578a0e3793828f1e6530c279ed0ee29debd3f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test run by me passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0498"
+          ],
+          "recorded_at": "2026-12-01T00:25:11.423394688Z",
+          "seal": {
+            "by": "server",
+            "mac": "f58fdd01f6f95e99c2bf3931cf885300283aabbc8a2602c3c6718a8acbe5c86d"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:24:18.386424315Z",
+      "updated_at": "2026-12-01T00:25:11.423394688Z",
+      "seal": {
+        "by": "server",
+        "mac": "befdc7e7800ce17933be619fd9b43d794b5ff6968dea8f46e3a2c5ddebf78ec7"
+      }
+    },
+    {
+      "id": "CLM-0358",
+      "statement": "main bounds the runtime teardown to 1 s (runtime.shutdown_timeout) so an abandoned spawn_blocking populate copy cannot hold the exit.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source_anchor": {
+        "path": "crates/envd/src/bin/envd.rs",
+        "lines": {
+          "start": 524,
+          "end": 552
+        },
+        "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:64",
+        "round5"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0499",
+          "kind": "inspection",
+          "locator": "crates/envd/src/bin/envd.rs:527-552",
+          "summary": "block_on result is captured, then runtime.shutdown_timeout(Duration::from_secs(1)) runs before returning the outcome. No test exercises an abandoned populate; inspection only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/bin/envd.rs",
+              "lines": {
+                "start": 524,
+                "end": 552
+              },
+              "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+            }
+          },
+          "recorded_at": "2026-12-01T00:24:40.335902474Z",
+          "seal": {
+            "by": "server",
+            "mac": "25a8fd6a958cc7ecbb1591377a53c027324bcfa3b1c62df328b1062a5f1367e8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code present; inspection only, no test of an abandoned populate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0499"
+          ],
+          "recorded_at": "2026-12-01T00:25:11.447168139Z",
+          "seal": {
+            "by": "server",
+            "mac": "15733b191824d01457065c4f17552b09f020913cd76ca1e2a83c1757885a78b9"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:24:18.386424315Z",
+      "updated_at": "2026-12-01T00:25:11.447168139Z",
+      "seal": {
+        "by": "server",
+        "mac": "393f32fc3c5067dcfb692f008ea952c746cf5e62502a81d587cc5a369e7d22e9"
+      }
+    },
+    {
+      "id": "CLM-0359",
+      "statement": "ReadyCheck::wait_with runs each probe under tokio::time::timeout(remaining deadline) and clamps the poll sleep to the remaining time, so a pending probe cannot overrun the readiness timeout.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "crates/envd/src/services.rs",
+        "lines": {
+          "start": 356,
+          "end": 390
+        },
+        "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:64",
+        "round5"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0500",
+          "kind": "test",
+          "locator": "services::tests::a_pending_probe_cannot_overrun_the_readiness_deadline (r5-envd-lib.log); services.rs:356-390",
+          "summary": "Code wraps probe() in timeout(remaining) and sleeps READY_POLL.min(remaining). Paused-time test with a never-completing probe returns NotReady within timeout+READY_POLL; passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 356,
+                "end": 390
+              },
+              "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+            }
+          },
+          "recorded_at": "2026-12-01T00:24:40.359895977Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ab3df983522633a7152c8d79d72aae677899b340662391bed261ede9589a435"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and paused-time test agree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0500"
+          ],
+          "recorded_at": "2026-12-01T00:25:11.469347644Z",
+          "seal": {
+            "by": "server",
+            "mac": "92afd6d44aebd3f4004565d28b1071b9e1cbf0c6ec631e670f703e0dca91a68b"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:24:18.386424315Z",
+      "updated_at": "2026-12-01T00:25:11.469347644Z",
+      "seal": {
+        "by": "server",
+        "mac": "be01133f5ad0959d6bd55a419184e71e123521953d702ebb529cf258bc707023"
+      }
+    },
+    {
+      "id": "CLM-0360",
+      "statement": "user::effective_request maps a request naming 'user' to None when the configured default is not 'user' and leaves every other name, and every request when the default is 'user', unchanged; resolve_for_request applies it, and that function is what process.rs and filesystem.rs call.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "crates/envd/src/user.rs",
+        "lines": {
+          "start": 209,
+          "end": 222
+        },
+        "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:64",
+        "round5"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0501",
+          "kind": "test",
+          "locator": "user.rs:209-222, 282; tests the_sdk_default_user_means_the_configured_default, an_explicit_other_user_still_wins..., with_no_configured_default_nothing_changes (r5-envd-lib.log)",
+          "summary": "effective_request returns None only for Some(\"user\") with a non-user default. resolve_for_request applies it (282); process.rs:1308 and filesystem.rs:381,675 are the only callers. Unit tests pass for dev, root, ghost, unset default and non-root. Tests use a helper that mirrors resolve_for_request rather than calling it (no test on the real function with env), minor.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 209,
+                "end": 222
+              },
+              "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+            }
+          },
+          "recorded_at": "2026-12-01T00:24:40.388253030Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2ab6979db92a31ee3dfaff45be59bd6bf3d0205430c58e2c0f3fa3776447d1f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Function, call site and tests agree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0501"
+          ],
+          "recorded_at": "2026-12-01T00:25:11.491167987Z",
+          "seal": {
+            "by": "server",
+            "mac": "53e90be5fad49a51c000b3ef3312731de5785ba5b617a0e87bd0ff90c264e4e6"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:24:18.386424315Z",
+      "updated_at": "2026-12-01T00:25:11.491167987Z",
+      "seal": {
+        "by": "server",
+        "mac": "aea765e60a53442cc7ba03a855252cec61a791aab578e215a3aca544fccadc4a"
+      }
+    },
+    {
+      "id": "CLM-0361",
+      "statement": "resolve_named_user (template service users) is not routed through effective_request, so a service naming 'user' still resolves that account.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source_anchor": {
+        "path": "crates/envd/src/user.rs",
+        "lines": {
+          "start": 286,
+          "end": 300
+        },
+        "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:64",
+        "round5"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0502",
+          "kind": "inspection",
+          "locator": "crates/envd/src/user.rs:294-305",
+          "summary": "resolve_named_user calls decide directly with Some(name) and default \"\", never effective_request, so 'user' resolves as an ordinary account.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 294,
+                "end": 305
+              },
+              "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+            }
+          },
+          "recorded_at": "2026-12-01T00:24:40.412068132Z",
+          "seal": {
+            "by": "server",
+            "mac": "642071f2a6c9f0c39aa55c4676a3369958ee3cddae641f6bd41a5fbfc335f983"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Direct decide call with default \"\".",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0502"
+          ],
+          "recorded_at": "2026-12-01T00:25:11.511837645Z",
+          "seal": {
+            "by": "server",
+            "mac": "44252215770a32057b1146ec7ea6e19c00bd1ae184d33282a85953600cfbd303"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:24:18.386424315Z",
+      "updated_at": "2026-12-01T00:25:11.511837645Z",
+      "seal": {
+        "by": "server",
+        "mac": "eff317de415fcd6cadbf8f897775e89541b18c71dc829411e44ce1de30977fe5"
+      }
+    },
+    {
+      "id": "CLM-0362",
+      "statement": "The round-2 docs (sandbox.md, sandboxtemplate.md, e2b-api.md, Kata how-to, CRD descriptions, changelog) describe the 'user' remapping and its edge case consistently with the code.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source_anchor": {
+        "path": "changelog/20261130T235134Z-issue-64-template-services.md",
+        "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:64",
+        "round5"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0503",
+          "kind": "inspection",
+          "locator": "git diff 5b88c0d..0478540 -- site changelog crates/sandbawks-types deploy/crds",
+          "summary": "sandbox.md, sandboxtemplate.md, e2b-api.md, Kata how-to, types doc comments, both CRD descriptions and the changelog all state: request naming 'user' runs as defaultUser, other names honoured, no defaultUser changes nothing, account named 'user' not selectable by name. All match effective_request.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T235134Z-issue-64-template-services.md",
+              "commit": "0478540c6ddc47b2bc261ff95ff65845bb2af71c"
+            }
+          },
+          "recorded_at": "2026-12-01T00:24:40.434932331Z",
+          "seal": {
+            "by": "server",
+            "mac": "3365511fcdfa7514d10a8b8a0710617489308ad65f70bf535eeff157f51dcaa1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff read; all docs consistent.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0503"
+          ],
+          "recorded_at": "2026-12-01T00:25:11.533339867Z",
+          "seal": {
+            "by": "server",
+            "mac": "720f2cde6f7a6ff2e56cd00171aee4ead70d26191a208a4c6ac155b3b17f5f73"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:24:18.386424315Z",
+      "updated_at": "2026-12-01T00:25:11.533339867Z",
+      "seal": {
+        "by": "server",
+        "mac": "0605c398421e9b6ca233bff4e7662a6918312325aaa8cf5ce866cf2af8a6b352"
+      }
+    },
+    {
+      "id": "CLM-0363",
+      "statement": "At head 0478540 just check passed with 1243 tests passed and 0 failed (check-gate-r2.log), up from 1235.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:64",
+        "round5"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0504",
+          "kind": "log",
+          "locator": "target/i64-logs/check-gate-r2.log (untracked)",
+          "summary": "Summing every 'test result' line gives 1243 passed, 0 failed; log ends exit=0. 1235 + 8 new tests (1 probe, 1 cancel, 5 user, 1 subprocess) = 1243.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:24:40.454254514Z",
+          "seal": {
+            "by": "server",
+            "mac": "891d8605e3b31e510120c97ae45b55e2a4cec41f77b6d57f46bb4171e874455d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log sums to 1243/0; the author's log, not re-run by me (I ran targeted tests only).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0504"
+          ],
+          "recorded_at": "2026-12-01T00:25:11.554648908Z",
+          "seal": {
+            "by": "server",
+            "mac": "19e4af2c3c586f3b34d97bb67923fe9fd1b4d83c618dba3bef6eda06ef7af71c"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:24:18.386424315Z",
+      "updated_at": "2026-12-01T00:25:11.554648908Z",
+      "seal": {
+        "by": "server",
+        "mac": "6aea72171a2e125a60360c28d9743f4f563a9f611a50d9d2cc14b135850d508d"
       }
     }
   ]
