@@ -200,14 +200,35 @@ fn populate_volume_as(
 /// non-root `runAsUser` wins), no default user is configured, or the image has
 /// no such account (a warning is logged and seeding proceeds as before).
 fn default_user_ids(entry: &PopulateEntry) -> Option<(u32, u32)> {
-    let is_root = Uid::effective().is_root();
-    if !is_root || explicit_non_root(entry.uid) {
+    let configured = std::env::var(crate::user::DEFAULT_USER_ENV).ok();
+    // Read the account database only when it can matter.
+    let passwd = if Uid::effective().is_root() {
+        std::fs::read_to_string("/etc/passwd").unwrap_or_default()
+    } else {
+        String::new()
+    };
+    default_user_ids_from(
+        Uid::effective().is_root(),
+        entry.uid,
+        configured.as_deref(),
+        &passwd,
+    )
+}
+
+/// [`default_user_ids`] with the process state passed in: whether envd is
+/// root, the pod's `runAsUser`, the configured default user and the text of the
+/// image's `/etc/passwd`.
+fn default_user_ids_from(
+    is_root: bool,
+    run_as_user: Option<u32>,
+    configured: Option<&str>,
+    passwd: &str,
+) -> Option<(u32, u32)> {
+    if !is_root || explicit_non_root(run_as_user) {
         return None;
     }
-    let configured = std::env::var(crate::user::DEFAULT_USER_ENV).ok();
-    let name = configured_default_user(configured.as_deref())?;
-    let passwd = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
-    let ids = lookup_ids(&name, &crate::user::parse_passwd(&passwd));
+    let name = configured_default_user(configured)?;
+    let ids = lookup_ids(&name, &crate::user::parse_passwd(passwd));
     if ids.is_none() {
         tracing::warn!(
             user = %name,
@@ -557,12 +578,77 @@ mod tests {
         assert_eq!(lookup_ids("ghost", &passwd), None);
     }
 
+    const PASSWD: &str = "root:x:0:0::/root:/bin/sh\ndev:x:1234:2345:d:/home/dev:/bin/sh\n";
+
     #[test]
-    fn explicit_non_root_run_as_user_beats_default_user() {
-        let mut e = entry(Path::new("/s"), Path::new("/v"));
+    fn default_user_ids_follow_the_precedence_rules() {
+        // Root, no runAsUser (or 0), default user present: its ids.
+        assert_eq!(
+            default_user_ids_from(true, None, Some("dev"), PASSWD),
+            Some((1234, 2345))
+        );
+        assert_eq!(
+            default_user_ids_from(true, Some(0), Some(" dev "), PASSWD),
+            Some((1234, 2345))
+        );
+        // An explicit non-root runAsUser wins even though the user exists.
+        assert_eq!(
+            default_user_ids_from(true, Some(1000), Some("dev"), PASSWD),
+            None
+        );
+        // A non-root envd is unchanged.
+        assert_eq!(
+            default_user_ids_from(false, None, Some("dev"), PASSWD),
+            None
+        );
+        // No defaultUser configured: no change.
+        assert_eq!(default_user_ids_from(true, None, None, PASSWD), None);
+        // Missing from the image: None (the warning path), not an error.
+        assert_eq!(
+            default_user_ids_from(true, None, Some("ghost"), PASSWD),
+            None
+        );
+        assert_eq!(default_user_ids_from(true, None, Some("dev"), ""), None);
+    }
+
+    #[test]
+    fn root_explicit_run_as_user_beats_present_default_user_when_seeding() {
+        if !Uid::effective().is_root() {
+            return; // chown to another account needs root
+        }
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let skel = make_skel(tmp.path());
+        let vol = tmp.path().join("vol");
+        fs::create_dir(&vol).expect("mkdir vol");
+        let mut e = entry(&skel, &vol);
         e.uid = Some(1000);
-        // `default_user_ids` short-circuits before any lookup for this entry.
-        assert_eq!(default_user_ids(&e), None);
+        e.gid = Some(2000);
+
+        populate_volume_as(&e, |e| {
+            default_user_ids_from(true, e.uid, Some("dev"), PASSWD)
+        })
+        .expect("populate");
+
+        for (path, uid, gid) in seeded_ids(&vol).into_iter().skip(1) {
+            assert_eq!((uid, gid), (1000, 2000), "{}", path.display());
+        }
+    }
+
+    #[test]
+    fn missing_default_user_still_seeds_and_writes_the_marker() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let skel = make_skel(tmp.path());
+        let vol = tmp.path().join("vol");
+        fs::create_dir(&vol).expect("mkdir vol");
+
+        // Pretend to be root with a default user the image lacks.
+        let outcome = populate_volume_as(&entry(&skel, &vol), |e| {
+            default_user_ids_from(true, e.uid, Some("ghost"), PASSWD)
+        })
+        .expect("populate");
+
+        assert!(matches!(outcome, Outcome::Populated { .. }));
+        assert!(vol.join(MARKER).exists());
     }
 
     /// chown needs root; skip cleanly otherwise (as the failure tests do).
@@ -628,19 +714,6 @@ mod tests {
         for (path, uid, gid) in seeded_ids(&vol).into_iter().skip(1) {
             assert_eq!((uid, gid), (1000, 2000), "{}", path.display());
         }
-    }
-
-    #[test]
-    fn missing_default_user_falls_back_to_today_behaviour() {
-        let tmp = tempfile::tempdir().expect("tempdir");
-        let skel = make_skel(tmp.path());
-        let vol = tmp.path().join("vol");
-        fs::create_dir(&vol).expect("mkdir vol");
-
-        let outcome = populate_volume_as(&entry(&skel, &vol), |_| None).expect("populate");
-
-        assert!(matches!(outcome, Outcome::Populated { .. }));
-        assert!(vol.join(MARKER).exists());
     }
 
     #[test]
