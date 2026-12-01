@@ -189,9 +189,25 @@ fn populate_volume_as(
     }
 
     let owner = Owner::resolve(entry.uid, entry.gid, default_ids(entry));
+    // The mount root too: a fresh volume root is root-owned, so without this the
+    // owner of the seeded files could not create anything new in its home. Only
+    // ownership changes; the mode stays whatever the volume has (kubelet's
+    // fsGroup handling makes it setgid and group-writable), not the source's.
+    chown_mount_root(mount, owner).map_err(io_err(mount))?;
     let created = copy_tree_no_clobber(source, mount, owner)?;
     write_marker(&marker, owner).map_err(io_err(&marker))?;
     Ok(Outcome::Populated { created })
+}
+
+/// Give the volume root to `owner`, keeping its permission bits (a chown can
+/// clear setuid/setgid on some filesystems).
+fn chown_mount_root(mount: &Path, owner: Option<Owner>) -> io::Result<()> {
+    if owner.is_none() {
+        return Ok(());
+    }
+    let mode = fs::metadata(mount)?.mode() & 0o7777;
+    Owner::apply(owner, mount)?;
+    fs::set_permissions(mount, fs::Permissions::from_mode(mode))
 }
 
 /// The uid and primary gid of the template's `defaultUser`, looked up in the
@@ -629,9 +645,11 @@ mod tests {
         })
         .expect("populate");
 
-        for (path, uid, gid) in seeded_ids(&vol).into_iter().skip(1) {
+        for (path, uid, gid) in seeded_ids(&vol) {
             assert_eq!((uid, gid), (1000, 2000), "{}", path.display());
         }
+        let root = fs::metadata(&vol).expect("root meta");
+        assert_eq!((root.uid(), root.gid()), (1000, 2000), "mount root");
     }
 
     #[test]
@@ -655,7 +673,6 @@ mod tests {
     fn seeded_ids(vol: &Path) -> Vec<(PathBuf, u32, u32)> {
         let mut out = Vec::new();
         for rel in [
-            "",
             ".bashrc",
             ".profile",
             "config",
@@ -680,15 +697,28 @@ mod tests {
         let vol = tmp.path().join("vol");
         fs::create_dir(&vol).expect("mkdir vol");
         // Pod gives root / fsGroup only; the default user (4242:4343) must win.
+        // A kubelet-style root: setgid and group-writable.
+        fs::set_permissions(&vol, fs::Permissions::from_mode(0o2775)).expect("chmod vol");
         let mut e = entry(&skel, &vol);
         e.uid = Some(0);
         e.gid = Some(7);
 
         populate_volume_as(&e, |_| Some((4242, 4343))).expect("populate");
 
-        for (path, uid, gid) in seeded_ids(&vol).into_iter().skip(1) {
+        for (path, uid, gid) in seeded_ids(&vol) {
             assert_eq!((uid, gid), (4242, 4343), "{}", path.display());
         }
+        let root = fs::metadata(&vol).expect("root meta");
+        assert_eq!((root.uid(), root.gid()), (4242, 4343), "mount root");
+        assert_eq!(
+            root.mode() & 0o7777,
+            0o2775,
+            "mount root mode kept, not the source's"
+        );
+        assert!(
+            root.mode() & 0o200 != 0,
+            "owner can create children in its home"
+        );
         // The symlink itself was chowned, and its target left alone.
         assert_eq!(
             fs::read_link(vol.join(".profile")).expect("link"),
@@ -711,9 +741,11 @@ mod tests {
 
         populate_volume_as(&e, |_| None).expect("populate");
 
-        for (path, uid, gid) in seeded_ids(&vol).into_iter().skip(1) {
+        for (path, uid, gid) in seeded_ids(&vol) {
             assert_eq!((uid, gid), (1000, 2000), "{}", path.display());
         }
+        let root = fs::metadata(&vol).expect("root meta");
+        assert_eq!((root.uid(), root.gid()), (1000, 2000), "mount root");
     }
 
     #[test]

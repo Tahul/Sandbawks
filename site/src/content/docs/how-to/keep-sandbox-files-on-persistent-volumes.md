@@ -164,7 +164,7 @@ Add the `sandbawks.dev/populate-from` annotation, next to
 Before the sandbox starts serving, envd copies `/etc/skel` into `/home/user`,
 keeping file modes, symlinks and modification times. It never overwrites a file
 that is already on the volume. If envd runs as root, it chooses the owner of the
-copied files, directories, symlinks and the marker as follows:
+copied files, directories, symlinks and the marker, and of the volume root itself (its permission bits are left as they are), as follows:
 
 1. A non-root `runAsUser` on the pod wins: the files go to that uid and the
    pod's `runAsGroup` or `fsGroup`.
