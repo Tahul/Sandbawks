@@ -46,6 +46,8 @@ while running. The controller drives the Pod and snapshot lifecycle from the
 | `securityContext` | object | No | null | Pod-level security context for the sandbox Pod. When null, the template's `securityContext` applies. See [Security context](#security-context). |
 | `containerSecurityContext` | object | No | null | Security context of the workload container: `privileged`, `capabilities`, `allowPrivilegeEscalation`. When null, the template's value applies. `privileged` and extra capabilities are Kata-only. See [Container security context](#container-security-context). |
 | `volumes` | array[object] | No | null | Extra `emptyDir` volumes mounted in the workload container, including memory-backed ones. When null, the template's `volumes` apply. See [Volumes](#volumes). |
+| `services` | array[object] | No | null | Background daemons envd starts at boot and supervises, such as `dockerd`. When null, the template's `services` apply. Not allowed with `Snapshot` persistence. See [Services](#services). |
+| `defaultUser` | string | No | null | User that SDK commands and file operations run as. A request naming `user` (what the SDK always sends) runs as this user. When null, the template's `defaultUser` applies, then envd's default, `user`. See [Services](#default-user). |
 | `persistenceMode` | string (enum) | No | null | How the sandbox's writable state survives a pause. When null, the template's value applies, then the inferred default. See [Persistence](#persistence). |
 | `volumeClaimTemplates` | array[object] | No | null | PersistentVolumeClaims the sandbox owns. Merged with the template's claims under the template's `volumeClaimTemplatesPolicy`. See [Volume claim templates](#volume-claim-templates). |
 | `restoreFrom` | string | No | null | Creates this sandbox from the saved state of another sandbox instead of cold-booting. See [Restore from](#restore-from). |
@@ -236,6 +238,86 @@ Two things to plan for:
   the workload.
 - An `emptyDir` lives as long as the Pod. In `Filesystem` persistence a pause
   deletes the Pod, so the volume's contents are gone after a resume.
+
+### Services
+
+`spec.services` lists background daemons that envd starts when the sandbox boots
+and keeps running. When it is null, the template's `services` apply; a list on
+the `Sandbox`, even an empty one, replaces the template's list.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `name` | string | Yes | Unique lowercase DNS-1123 label. Names the log file. |
+| `command` | string | Yes | Executable, looked up in `PATH` unless it contains a `/`. |
+| `args` | array[string] | No | Arguments. |
+| `env` | map[string]string | No | Extra environment variables, on top of envd's. |
+| `user` | string | No | User to run as. Unset runs as envd itself. A user other than envd's own needs envd to run as root and the user must exist in the image, otherwise envd fails to start. |
+| `ready.unixSocket` | string | One of | Absolute path of a Unix socket that must accept a connection. |
+| `ready.tcpPort` | integer | One of | Loopback TCP port that must accept a connection. |
+| `ready.timeoutSeconds` | integer | No | How long to wait for the check, 1 to 600. Default 60. |
+
+How envd runs them:
+
+- envd starts the services one at a time, in list order, before it opens its
+  gRPC port. It starts a service, waits for its readiness check to pass, and
+  only then starts the next one, so a service can depend on one listed before
+  it. Startup can therefore take up to the sum of the services' timeouts. The
+  pod's readiness probe is on the gRPC port, so the sandbox is not `Running`
+  until every check has passed. A service with no `ready` counts as ready once
+  its first start succeeded; if it can't start (the executable is missing,
+  say), envd fails to start and the services after it are never started. If a check times out, envd exits and the
+  sandbox's Pod fails (its restart policy is `Never`). A sandbox with no services starts exactly as before.
+- A service that exits, with any status, is started again after a delay of 1 s,
+  doubling to at most 30 s. The delay resets after a run of 30 s or more. When a
+  service's main process exits, envd kills any process it left in its process
+  group, so a helper holding the output pipes can't stall the restart.
+- Output goes to envd's log, with a `service` field, and to
+  `/var/tmp/envd/run/services/<name>.log` (truncated when envd starts, not
+  rotated).
+- When envd shuts down it sends `SIGTERM`, last service first, and `SIGKILL` to
+  the service's process group after 10 s, before it writes its state file. A Pod
+  with services gets `terminationGracePeriodSeconds` of 30 plus 11 per service,
+  so every service can use its full grace; Pods without services keep the
+  default.
+- A service runs as its `user`, or as envd when `user` is unset;
+  `defaultUser` never applies to services. When envd runs as root and `user`
+  is set (`root` included), the service gets that account's uid, gid and
+  supplementary groups, `HOME`, `USER` and `LOGNAME` set for that account, and
+  starts in its home directory if that directory exists. Otherwise (no `user`,
+  or a non-root envd naming its own account) it inherits envd's environment and
+  working directory. The service's `env` is applied last, so it can override
+  `HOME`, `USER` and `LOGNAME`.
+
+`SANDBAWKS_ENVD_SERVICES` and `SANDBAWKS_ENVD_DEFAULT_USER` are reserved: the
+controller drops a `spec.env` entry with either name and sets them only from
+`services` and `defaultUser`.
+
+The API gateway returns the error code `invalid_services` for a malformed list,
+and the controller refuses to create the Pod for a `Sandbox` applied directly.
+
+`services` can't be combined with `Snapshot` persistence (the effective mode,
+including the default). A gVisor checkpoint captures the daemons' process state,
+but the pause-time check of the root filesystem assumes nothing is writing to it,
+and a daemon like `dockerd` does. With `Filesystem` persistence, which declaring
+`volumeClaimTemplates` also selects, a pause deletes the Pod and the resumed Pod
+boots envd again, which starts the services from scratch. In-memory daemon state
+does not survive a pause.
+
+#### Default user
+
+`spec.defaultUser` is passed to envd as `SANDBAWKS_ENVD_DEFAULT_USER`. The E2B
+SDK sends the username `user` on every request, whether or not the caller chose
+a user, so envd cannot tell the two apart. When `defaultUser` is set to
+anything other than `user`, envd therefore treats a request naming `user` as
+naming nobody and runs it as `defaultUser`. A request naming any other user
+(`root`, say) still runs as that user. For a Docker sandbox, use the image's
+non-root user, which belongs to the `docker` group. envd switches users only
+when it runs as root. If the default user is missing from the image, work runs
+as envd itself.
+
+With no `defaultUser` the default stays `user` and nothing changes. One
+consequence: on a sandbox whose `defaultUser` is not `user`, a request cannot
+select an account literally named `user` by name, even if the image has one.
 
 ### Persistence
 

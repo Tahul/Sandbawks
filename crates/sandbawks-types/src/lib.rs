@@ -32,18 +32,20 @@ pub use labels::{
 pub use net::host_port;
 pub use resources::{ResourceQuantity, ResourceRequests};
 pub use runtime::{
-    noop_sink, noop_source, PodReadiness, PodRef, PodTerminationCause, RestorePlacement,
-    RuntimeAdapter, RuntimeError, SnapshotManifest, VolumePopulate, ENVD_BIN_DIR, ENVD_BIN_VOLUME,
-    ENVD_POPULATE_ENV, ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV, ENVD_RUN_DIR,
-    POPULATED_MARKER, POPULATE_FROM_ANNOTATION, VCT_MOUNT_PATH_ANNOTATION,
+    noop_sink, noop_source, service_termination_grace_seconds, PodReadiness, PodRef,
+    PodTerminationCause, RestorePlacement, RuntimeAdapter, RuntimeError, SnapshotManifest,
+    VolumePopulate, ENVD_BIN_DIR, ENVD_BIN_VOLUME, ENVD_DEFAULT_USER_ENV, ENVD_POPULATE_ENV,
+    ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV, ENVD_RUN_DIR, ENVD_SERVICES_ENV,
+    POPULATED_MARKER, POPULATE_FROM_ANNOTATION, SERVICE_STOP_GRACE_SECS, VCT_MOUNT_PATH_ANNOTATION,
 };
 pub use sandbox::{
     canonical_capability_name, clone_needs_guest_identity_reset, is_dns1123_label,
     is_kata_runtime_class, merge_egress_policies, merge_volume_claim_templates,
-    resolve_effective_persistence_mode, validate_volumes, vct_mount_path, ContainerCapabilities,
-    ContainerSecurityContext, EmptyDirMedium, EmptyDirSource, EmptyDirVolume, InvalidVolumes,
-    NetworkPolicy, PersistenceMode, PodSecurityContext, PodStatusSummary, RestoreSource, Sandbox,
-    SandboxCondition, SandboxPhase, SandboxSpec, SandboxStatus, Toleration,
+    resolve_effective_persistence_mode, validate_services, validate_volumes, vct_mount_path,
+    ContainerCapabilities, ContainerSecurityContext, EmptyDirMedium, EmptyDirSource,
+    EmptyDirVolume, InvalidServices, InvalidVolumes, NetworkPolicy, PersistenceMode,
+    PodSecurityContext, PodStatusSummary, RestoreSource, Sandbox, SandboxCondition, SandboxPhase,
+    SandboxSpec, SandboxStatus, ServiceReady, ServiceSpec, Toleration,
     UnsupportedContainerSecurityContext, UnsupportedPersistenceMode, VctMergeOutcome,
     VctSuppression, VctSuppressionReason, VolumeClaimSpec, VolumeClaimTemplate,
     VolumeClaimTemplateMetadata, VolumeClaimTemplatesPolicy,

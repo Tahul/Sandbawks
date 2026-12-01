@@ -154,6 +154,8 @@ async fn signed_download_resolves_in_the_tokens_namespace() {
         security_context: None,
         container_security_context: None,
         volumes: None,
+        services: None,
+        default_user: None,
         persistence_mode: None,
         volume_claim_templates: None,
         restore_from: None,

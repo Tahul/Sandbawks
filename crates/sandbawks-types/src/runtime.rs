@@ -84,6 +84,30 @@ pub const POPULATE_FROM_ANNOTATION: &str = "sandbawks.dev/populate-from";
 /// test in `crates/envd` pins the two together.
 pub const ENVD_POPULATE_ENV: &str = "SANDBAWKS_ENVD_POPULATE";
 
+/// Env var on the envd container carrying the template's background services:
+/// a JSON array of [`crate::ServiceSpec`] (#64). Omitted when there are none.
+/// envd mirrors this name; a test in `crates/envd` pins the two together.
+pub const ENVD_SERVICES_ENV: &str = "SANDBAWKS_ENVD_SERVICES";
+
+/// Seconds envd gives each template service to exit after `SIGTERM` before it
+/// is killed (#64). envd mirrors this value as `services::STOP_GRACE`; a test in
+/// `crates/envd` pins the two together.
+pub const SERVICE_STOP_GRACE_SECS: i64 = 10;
+
+/// `terminationGracePeriodSeconds` for a sandbox Pod with `count` template
+/// services (#64): the kubelet default (30 s, which covers envd's own server
+/// drain) plus, for each service, its stop grace and the 1 s envd allows its log
+/// pipes to drain, since envd stops services one after another.
+pub fn service_termination_grace_seconds(count: usize) -> i64 {
+    30 + (count as i64) * (SERVICE_STOP_GRACE_SECS + 1)
+}
+
+/// Env var on the envd container naming the user SDK work runs as (#63, set
+/// from the template's `defaultUser` by #64). A request naming the SDK's own
+/// default, `user`, runs as this user too; see `envd::user::effective_request`.
+/// envd mirrors this name; a test in `crates/envd` pins the two together.
+pub const ENVD_DEFAULT_USER_ENV: &str = "SANDBAWKS_ENVD_DEFAULT_USER";
+
 /// File envd writes at a volume's root once seeding finished, so a resume, pod
 /// restart or retained-PVC reuse never re-seeds it (#56).
 pub const POPULATED_MARKER: &str = ".sandbawks-populated";

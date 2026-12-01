@@ -814,6 +814,8 @@ fn body_to_sandbox(body: CreateSandboxBody) -> Sandbox {
             security_context: None,
             container_security_context: None,
             volumes: None,
+            services: None,
+            default_user: None,
             persistence_mode: None,
             volume_claim_templates: None,
             // Clone-from-snapshot source, threaded verbatim onto the CR; the
@@ -1041,6 +1043,35 @@ fn admit_volumes(
         .map_err(|e| AppError::bad_request("invalid_volumes", e.to_string()))
 }
 
+/// Reject a template's background services at admission when envd cannot run
+/// them (issue #64): a malformed service, or the effective persistence mode is
+/// `snapshot` (a daemon keeps writing to the rootfs the pause fingerprint must
+/// see quiescent).
+///
+/// # Errors
+///
+/// Returns [`AppError::bad_request`] with code `invalid_services`.
+fn admit_services(
+    services: Option<&[sandbawks_types::ServiceSpec]>,
+    has_claims: bool,
+    per_create_mode: Option<PersistenceMode>,
+    template_mode: Option<PersistenceMode>,
+) -> Result<(), AppError> {
+    let Some(services) = services else {
+        return Ok(());
+    };
+    sandbawks_types::validate_services(services)
+        .and_then(|()| {
+            sandbawks_types::resolve_effective_persistence_mode(
+                per_create_mode,
+                template_mode,
+                has_claims,
+            )
+            .validate_services(!services.is_empty())
+        })
+        .map_err(|e| AppError::bad_request("invalid_services", e.to_string()))
+}
+
 #[tracing::instrument(skip_all, name = "handler:sandboxes::create_sandbox")]
 async fn create_sandbox(
     State(state): State<AppState>,
@@ -1139,6 +1170,17 @@ async fn create_sandbox(
             admit_volumes(
                 template.spec.volumes.as_deref(),
                 template.spec.volume_claim_templates.as_deref(),
+                sandbox.spec.persistence_mode,
+                template.spec.persistence_mode,
+            )?;
+            // And the template's background services (issue #64).
+            admit_services(
+                template.spec.services.as_deref(),
+                template
+                    .spec
+                    .volume_claim_templates
+                    .as_deref()
+                    .is_some_and(|vcts| !vcts.is_empty()),
                 sandbox.spec.persistence_mode,
                 template.spec.persistence_mode,
             )?;
@@ -1681,6 +1723,31 @@ mod tests {
         assert!(admit_container_security_context(Some(&privileged), None).is_err());
         assert!(admit_container_security_context(Some(&privileged), Some("kata-qemu")).is_ok());
         assert!(admit_container_security_context(None, Some("gvisor")).is_ok());
+    }
+
+    #[test]
+    fn services_admission_rejects_bad_specs_and_snapshot_mode() {
+        use sandbawks_types::ServiceSpec;
+        let svc = |name: &str| ServiceSpec {
+            name: name.into(),
+            command: "dockerd".into(),
+            args: vec![],
+            env: Default::default(),
+            user: None,
+            ready: None,
+        };
+        let fs = Some(PersistenceMode::Filesystem);
+        match admit_services(Some(&[svc("Bad_Name")]), false, fs, None).unwrap_err() {
+            AppError::BadRequest { code, .. } => assert_eq!(code, "invalid_services"),
+            other => panic!("expected BadRequest, got {other:?}"),
+        }
+        let ok = [svc("dockerd")];
+        assert!(admit_services(Some(&ok), false, fs, None).is_ok());
+        assert!(admit_services(None, false, None, None).is_ok());
+        // Snapshot is the default without claims; claims imply filesystem.
+        assert!(admit_services(Some(&ok), false, None, None).is_err());
+        assert!(admit_services(Some(&ok), true, None, None).is_ok());
+        assert!(admit_services(Some(&[]), false, None, None).is_ok());
     }
 
     #[test]

@@ -46,9 +46,9 @@ use sandbawks_types::{
     canonical_capability_name, is_dns1123_label, vct_mount_path, PodReadiness, PodRef,
     PodStatusSummary, PodTerminationCause, RestorePlacement, RestoreSource, RuntimeAdapter,
     RuntimeError, Sandbox, SnapshotManifest, SnapshotSink, SnapshotSource, VolumeClaimTemplate,
-    VolumePopulate, ENVD_BIN_DIR, ENVD_BIN_VOLUME, ENVD_POPULATE_ENV, ENVD_RELOCATE_TARGET,
-    ENVD_RELOCATE_TARGET_ENV, ENVD_STAGED_LABEL, POPULATE_FROM_ANNOTATION, RUNSC_VERSION_LABEL,
-    SANDBOX_NAME_LABEL,
+    VolumePopulate, ENVD_BIN_DIR, ENVD_BIN_VOLUME, ENVD_DEFAULT_USER_ENV, ENVD_POPULATE_ENV,
+    ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV, ENVD_SERVICES_ENV, ENVD_STAGED_LABEL,
+    POPULATE_FROM_ANNOTATION, RUNSC_VERSION_LABEL, SANDBOX_NAME_LABEL,
 };
 
 /// envd's well-known gRPC port. Matches `DEFAULT_LISTEN` in
@@ -1817,6 +1817,39 @@ impl PodAdapter {
             });
         }
 
+        // #64: background services envd starts and supervises at boot, and the
+        // default user for SDK work. Both omitted when unset, so existing
+        // PodSpecs are byte-identical, and neither is customer-overridable (a
+        // `spec.env` pin of the same key is dropped). On a restore Pod they are
+        // inert, as with populate, and `snapshot` mode rejects services anyway.
+        // Strip the reserved names unconditionally: a pin in `spec.env` would
+        // otherwise survive when the structured field is unset or empty, and
+        // envd would run it without admission ever having validated it.
+        env.retain(|e| e.name != ENVD_SERVICES_ENV && e.name != ENVD_DEFAULT_USER_ENV);
+        if let Some(services) = sandbox.spec.services.as_deref().filter(|s| !s.is_empty()) {
+            env.push(EnvVar {
+                name: ENVD_SERVICES_ENV.into(),
+                value: Some(
+                    serde_json::to_string(services)
+                        .expect("a list of plain strings and integers serializes to JSON"),
+                ),
+                value_from: None,
+            });
+        }
+        if let Some(user) = sandbox
+            .spec
+            .default_user
+            .as_deref()
+            .map(str::trim)
+            .filter(|u| !u.is_empty())
+        {
+            env.push(EnvVar {
+                name: ENVD_DEFAULT_USER_ENV.into(),
+                value: Some(user.to_owned()),
+                value_from: None,
+            });
+        }
+
         // A restore Pod must run under a runtime class whose containerd
         // handler routes to a restore-capable shim. Unlike the old design
         // it is *not* pinned to a node — the scheduler places it (epic
@@ -2194,6 +2227,15 @@ impl PodAdapter {
                 // unchanged.
                 security_context,
                 restart_policy: Some("Never".into()),
+                // #64: envd stops its services one after another on SIGTERM,
+                // so a Pod with services needs longer than the 30 s default.
+                // Unset otherwise, so other Pods are unchanged.
+                termination_grace_period_seconds: sandbox
+                    .spec
+                    .services
+                    .as_deref()
+                    .filter(|s| !s.is_empty())
+                    .map(|s| sandbawks_types::service_termination_grace_seconds(s.len())),
                 volumes: Some(volumes),
                 // No init container on either shape (epic #484): the restore's
                 // wait-for-staging gate lives in the shim, not the Pod, because
@@ -3448,6 +3490,8 @@ mod tests {
                 security_context: None,
                 container_security_context: None,
                 volumes: None,
+                services: None,
+                default_user: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,
@@ -3593,6 +3637,162 @@ mod tests {
             .expect("securityContext stamped");
         assert_eq!(sc.fs_group, Some(42));
         assert_eq!(sc.supplemental_groups, None);
+    }
+
+    /// Issue #64: services and the default user reach envd as env vars, and are
+    /// absent (so the PodSpec is unchanged) when unset or blank.
+    #[test]
+    fn envd_gets_services_and_default_user_env() {
+        use sandbawks_types::{ServiceReady, ServiceSpec};
+
+        let env_of = |sb: &Sandbox, key: &str| {
+            PodAdapter::pod_spec_for(sb, "img:latest", None)
+                .spec
+                .unwrap()
+                .containers[0]
+                .env
+                .iter()
+                .flatten()
+                .find(|e| e.name == key)
+                .and_then(|e| e.value.clone())
+        };
+
+        let mut sandbox = minimal_sandbox("sbx-svc");
+        assert_eq!(env_of(&sandbox, ENVD_SERVICES_ENV), None);
+        assert_eq!(env_of(&sandbox, ENVD_DEFAULT_USER_ENV), None);
+
+        sandbox.spec.services = Some(vec![ServiceSpec {
+            name: "dockerd".into(),
+            command: "dockerd".into(),
+            args: vec!["--group=docker".into()],
+            env: Default::default(),
+            user: Some("root".into()),
+            ready: Some(ServiceReady {
+                unix_socket: Some("/var/run/docker.sock".into()),
+                ..Default::default()
+            }),
+        }]);
+        sandbox.spec.default_user = Some(" dev ".into());
+        let json = env_of(&sandbox, ENVD_SERVICES_ENV).expect("services env");
+        let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(parsed[0]["name"], "dockerd");
+        assert_eq!(parsed[0]["ready"]["unixSocket"], "/var/run/docker.sock");
+        assert_eq!(
+            env_of(&sandbox, ENVD_DEFAULT_USER_ENV).as_deref(),
+            Some("dev"),
+            "trimmed"
+        );
+
+        // An empty list and a blank user leave the Pod untouched.
+        sandbox.spec.services = Some(Vec::new());
+        sandbox.spec.default_user = Some("  ".into());
+        assert_eq!(env_of(&sandbox, ENVD_SERVICES_ENV), None);
+        assert_eq!(env_of(&sandbox, ENVD_DEFAULT_USER_ENV), None);
+
+        // A customer env pin of the same key does not survive.
+        sandbox
+            .spec
+            .env
+            .insert(ENVD_DEFAULT_USER_ENV.into(), "root".into());
+        sandbox.spec.default_user = Some("dev".into());
+        assert_eq!(
+            env_of(&sandbox, ENVD_DEFAULT_USER_ENV).as_deref(),
+            Some("dev")
+        );
+    }
+
+    /// Issue #64 review: a customer `spec.env` entry (Secret-backed in the Pod)
+    /// named like a reserved envd variable never reaches envd, whether the
+    /// structured field is unset, empty, blank or set, so it cannot bypass the
+    /// admission checks on services and the default user.
+    #[test]
+    fn reserved_envd_env_pins_are_always_stripped() {
+        use sandbawks_types::ServiceSpec;
+
+        let names = |sb: &Sandbox| -> Vec<String> {
+            PodAdapter::pod_spec_for(sb, "img:latest", None)
+                .spec
+                .unwrap()
+                .containers[0]
+                .env
+                .iter()
+                .flatten()
+                .map(|e| e.name.clone())
+                .collect()
+        };
+        let pinned = |name: &str| {
+            let mut sb = minimal_sandbox(name);
+            sb.spec.env.insert(ENVD_SERVICES_ENV.into(), "[]".into());
+            sb.spec
+                .env
+                .insert(ENVD_DEFAULT_USER_ENV.into(), "root".into());
+            sb.spec.env.insert("KEEP_ME".into(), "1".into());
+            sb
+        };
+        let svc = ServiceSpec {
+            name: "a".into(),
+            command: "a".into(),
+            args: vec![],
+            env: Default::default(),
+            user: None,
+            ready: None,
+        };
+
+        let unset = pinned("sbx-pin-unset");
+        let mut empty = pinned("sbx-pin-empty");
+        empty.spec.services = Some(Vec::new());
+        empty.spec.default_user = Some("  ".into());
+        for sb in [&unset, &empty] {
+            let n = names(sb);
+            assert!(!n.iter().any(|x| x == ENVD_SERVICES_ENV), "{n:?}");
+            assert!(!n.iter().any(|x| x == ENVD_DEFAULT_USER_ENV), "{n:?}");
+            assert!(n.iter().any(|x| x == "KEEP_ME"), "other pins survive");
+        }
+
+        // With structured values set, exactly one entry each, from the field.
+        let mut set = pinned("sbx-pin-set");
+        set.spec.services = Some(vec![svc]);
+        set.spec.default_user = Some("dev".into());
+        let envs = PodAdapter::pod_spec_for(&set, "img:latest", None)
+            .spec
+            .unwrap()
+            .containers[0]
+            .env
+            .clone()
+            .unwrap();
+        for key in [ENVD_SERVICES_ENV, ENVD_DEFAULT_USER_ENV] {
+            let hits: Vec<_> = envs.iter().filter(|e| e.name == key).collect();
+            assert_eq!(hits.len(), 1, "{key}");
+            assert!(hits[0].value_from.is_none(), "{key} is not Secret-backed");
+        }
+    }
+
+    /// Issue #64 review: a Pod with services gets a termination grace long
+    /// enough for envd to stop them one by one; without services it is unset.
+    #[test]
+    fn pod_with_services_gets_a_longer_termination_grace() {
+        use sandbawks_types::ServiceSpec;
+
+        let grace = |sb: &Sandbox| {
+            PodAdapter::pod_spec_for(sb, "img:latest", None)
+                .spec
+                .unwrap()
+                .termination_grace_period_seconds
+        };
+        let svc = |n: &str| ServiceSpec {
+            name: n.into(),
+            command: "a".into(),
+            args: vec![],
+            env: Default::default(),
+            user: None,
+            ready: None,
+        };
+        let mut sb = minimal_sandbox("sbx-grace");
+        assert_eq!(grace(&sb), None);
+        sb.spec.services = Some(Vec::new());
+        assert_eq!(grace(&sb), None);
+        sb.spec.services = Some(vec![svc("a"), svc("b")]);
+        assert_eq!(grace(&sb), Some(30 + 2 * 11));
     }
 
     /// Issue #62: extra emptyDir volumes become Pod volumes plus workload mounts,
@@ -3744,6 +3944,8 @@ mod tests {
                 security_context: None,
                 container_security_context: None,
                 volumes: None,
+                services: None,
+                default_user: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,
@@ -4973,6 +5175,8 @@ mod tests {
                 security_context: None,
                 container_security_context: None,
                 volumes: None,
+                services: None,
+                default_user: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,

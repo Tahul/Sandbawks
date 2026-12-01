@@ -238,6 +238,31 @@ pub struct SandboxSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub volumes: Option<Vec<EmptyDirVolume>>,
 
+    /// Background services envd starts at boot and supervises (issue #64, epic
+    /// #65), for example `dockerd`. Resolved from the template's
+    /// [`crate::SandboxTemplateSpec::services`] with the same precedence as
+    /// [`Self::volumes`]: an explicit CR value (even an empty list) replaces the
+    /// template's list wholesale. See [`ServiceSpec`] and [`validate_services`].
+    ///
+    /// envd starts them one at a time in list order: each has started and
+    /// passed its readiness check before the next is started.
+    ///
+    /// Rejected when the effective persistence mode is `snapshot`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub services: Option<Vec<ServiceSpec>>,
+
+    /// The user SDK commands and file operations run as (issue #64, epic #65).
+    /// The SDK sends the username `user` on every request, so envd treats a
+    /// request naming `user` as naming nobody and runs it as this user; any
+    /// other name is honoured as requested (an account literally named `user`
+    /// cannot be asked for by name once this is set to something else).
+    /// Resolved from the template's
+    /// [`crate::SandboxTemplateSpec::default_user`] (the CR value wins) and
+    /// handed to envd as `SANDBAWKS_ENVD_DEFAULT_USER`. `None` leaves envd's own
+    /// default (`user`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_user: Option<String>,
+
     /// How this sandbox's writable state survives a pause/resume cycle
     /// (epic #603). `None` inherits the template's
     /// [`crate::SandboxTemplateSpec::persistence_mode`] at the controller's
@@ -1263,6 +1288,183 @@ pub fn validate_volumes(
     Ok(())
 }
 
+/// How envd decides a [`ServiceSpec`] is ready (issue #64). Exactly one of
+/// `unixSocket` and `tcpPort` is set.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceReady {
+    /// Absolute path of a Unix socket the service listens on. Ready once a
+    /// connection to it succeeds (a stale socket file does not count).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unix_socket: Option<String>,
+
+    /// TCP port the service listens on at `127.0.0.1`. Ready once a connection
+    /// succeeds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = 1, max = 65535))]
+    pub tcp_port: Option<u16>,
+
+    /// How long envd waits for the check to pass before it fails startup.
+    /// Defaults to 60, at most 600.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = 1, max = 600))]
+    pub timeout_seconds: Option<u32>,
+}
+
+/// A background daemon envd starts at boot, before it accepts connections, and
+/// restarts with backoff when it exits (issue #64).
+///
+/// envd stops it with `SIGTERM` (then `SIGKILL` after a grace period) when it
+/// shuts down. Its output goes to envd's log and to
+/// `/var/tmp/envd/run/services/<name>.log`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceSpec {
+    /// Unique DNS-1123 label; names the log file.
+    #[schemars(regex(pattern = r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"), length(max = 63))]
+    pub name: String,
+
+    /// Executable, resolved through `PATH` unless it contains a `/`.
+    pub command: String,
+
+    /// Arguments.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub args: Vec<String>,
+
+    /// Extra environment variables, on top of envd's own.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub env: BTreeMap<String, String>,
+
+    /// User to run as. Unset runs as envd itself (root in the Docker case).
+    /// Naming a user other than envd's own needs envd to be root, and the user
+    /// must exist in the image. When a root envd switches to the user, the
+    /// service gets that account's `HOME`, `USER` and `LOGNAME` and starts in
+    /// its home directory; `env` can override those variables.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user: Option<String>,
+
+    /// Readiness check. Without one the service counts as ready once started.
+    /// envd starts the next service only after this one is ready, and reports
+    /// ready only after every check passes, so a sandbox is never handed out
+    /// before, say, `/var/run/docker.sock` exists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ready: Option<ServiceReady>,
+}
+
+/// Most services one sandbox may declare.
+pub const MAX_SERVICES: usize = 16;
+
+/// Longest `timeoutSeconds` of a readiness check.
+pub const MAX_SERVICE_READY_TIMEOUT_SECS: u32 = 600;
+
+/// A set of [`ServiceSpec`]s envd cannot run (issue #64).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("invalid services: {0}")]
+pub struct InvalidServices(pub String);
+
+impl PersistenceMode {
+    /// Reject `services` in `snapshot` mode (issue #64). A gVisor checkpoint
+    /// captures the daemons' process state, but the pause-time rootfs
+    /// fingerprint (#236) assumes a quiescent filesystem, and a daemon such as
+    /// dockerd keeps writing to it. In `filesystem` mode the Pod is deleted on
+    /// pause and envd starts the services again on resume, which is well
+    /// defined.
+    ///
+    /// # Errors
+    ///
+    /// [`InvalidServices`] when `has_services` and `self` is `Snapshot`.
+    pub fn validate_services(self, has_services: bool) -> Result<(), InvalidServices> {
+        if has_services && self == PersistenceMode::Snapshot {
+            return Err(InvalidServices(
+                "services are not allowed with persistenceMode 'snapshot': a daemon keeps \
+                 writing to the rootfs the pause-time fingerprint must see quiescent. Set \
+                 persistenceMode 'filesystem' (or declare volumeClaimTemplates, which implies \
+                 it); envd then restarts the services on every resume."
+                    .into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Validate a sandbox's [`ServiceSpec`]s (issue #64): at most [`MAX_SERVICES`];
+/// unique DNS-1123 names; a non-empty `command` and `user`; no NUL in any
+/// string; environment names that are non-empty and have no `=`; a readiness
+/// check with exactly one of an absolute `unixSocket` and a non-zero `tcpPort`,
+/// and a `timeoutSeconds` of 1 to [`MAX_SERVICE_READY_TIMEOUT_SECS`]. The gateway
+/// at create and the controller at pod-input resolution both call it.
+///
+/// # Errors
+///
+/// [`InvalidServices`] naming the first offending service.
+pub fn validate_services(services: &[ServiceSpec]) -> Result<(), InvalidServices> {
+    let err = |m: String| Err(InvalidServices(m));
+    if services.len() > MAX_SERVICES {
+        return err(format!(
+            "at most {MAX_SERVICES} services, got {}",
+            services.len()
+        ));
+    }
+    let mut seen: Vec<&str> = Vec::with_capacity(services.len());
+    for s in services {
+        let name = s.name.as_str();
+        if !is_dns1123_label(name) {
+            return err(format!(
+                "service name {name:?} is not a lowercase DNS-1123 label"
+            ));
+        }
+        if seen.contains(&name) {
+            return err(format!("service name {name:?} is used twice"));
+        }
+        seen.push(name);
+        if s.command.trim().is_empty() {
+            return err(format!("service {name:?}: command is empty"));
+        }
+        let strings = std::iter::once(s.command.as_str())
+            .chain(s.args.iter().map(String::as_str))
+            .chain(s.user.as_deref())
+            .chain(s.env.iter().flat_map(|(k, v)| [k.as_str(), v.as_str()]));
+        if strings.into_iter().any(|t| t.contains('\0')) {
+            return err(format!("service {name:?}: a NUL byte is not allowed"));
+        }
+        if s.env.keys().any(|k| k.is_empty() || k.contains('=')) {
+            return err(format!(
+                "service {name:?}: environment names must be non-empty and have no '='"
+            ));
+        }
+        if s.user.as_deref().is_some_and(|u| u.trim().is_empty()) {
+            return err(format!("service {name:?}: user is empty"));
+        }
+        if let Some(r) = &s.ready {
+            match (&r.unix_socket, r.tcp_port) {
+                (Some(_), Some(_)) | (None, None) => {
+                    return err(format!(
+                        "service {name:?}: ready needs exactly one of unixSocket and tcpPort"
+                    ))
+                }
+                (Some(p), None) if !p.starts_with('/') => {
+                    return err(format!(
+                        "service {name:?}: ready.unixSocket {p:?} must be an absolute path"
+                    ))
+                }
+                (None, Some(0)) => {
+                    return err(format!("service {name:?}: ready.tcpPort must not be 0"))
+                }
+                _ => {}
+            }
+            if r.timeout_seconds
+                .is_some_and(|t| t == 0 || t > MAX_SERVICE_READY_TIMEOUT_SECS)
+            {
+                return err(format!(
+                    "service {name:?}: ready.timeoutSeconds must be 1 to \
+                     {MAX_SERVICE_READY_TIMEOUT_SECS}"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Platform-owner control over whether a tenant-authored `Sandbox` may
 /// contribute its own [`VolumeClaimTemplate`]s on top of the ones its
 /// `SandboxTemplate` defines (epic #603 Phase 5 / issue #608).
@@ -1730,6 +1932,8 @@ mod tests {
         UnsupportedPersistenceMode, VctSuppressionReason, VolumeClaimSpec, VolumeClaimTemplate,
         VolumeClaimTemplateMetadata, VolumeClaimTemplatesPolicy,
     };
+    use super::{validate_services, ServiceReady, ServiceSpec, MAX_SERVICES};
+    use std::collections::BTreeMap;
 
     /// Build a minimal claim with `name` and a `storage` size, so tests can
     /// assert the merge picked the *template's* vs the *tenant's* spec by size.
@@ -1880,6 +2084,99 @@ mod tests {
         assert_eq!(names(&overrides.effective), ["cache"]);
         assert_eq!(overrides.effective[0].spec.storage.as_str(), "2Gi");
         assert!(overrides.suppressed.is_empty());
+    }
+
+    fn svc(name: &str) -> ServiceSpec {
+        ServiceSpec {
+            name: name.into(),
+            command: "dockerd".into(),
+            args: vec![],
+            env: BTreeMap::new(),
+            user: None,
+            ready: None,
+        }
+    }
+
+    #[test]
+    fn services_validation() {
+        let sock = |p: &str| ServiceReady {
+            unix_socket: Some(p.into()),
+            ..Default::default()
+        };
+        let mut ok = svc("dockerd");
+        ok.user = Some("root".into());
+        ok.ready = Some(sock("/var/run/docker.sock"));
+        assert!(validate_services(&[ok.clone(), svc("other")]).is_ok());
+        assert!(validate_services(&[]).is_ok());
+
+        let bad = |f: &dyn Fn(&mut ServiceSpec)| {
+            let mut s = ok.clone();
+            f(&mut s);
+            validate_services(&[s]).unwrap_err().to_string()
+        };
+        assert!(bad(&|s| s.name = "Docker_D".into()).contains("DNS-1123"));
+        assert!(bad(&|s| s.command = "  ".into()).contains("command"));
+        assert!(bad(&|s| s.args = vec!["a\0b".into()]).contains("NUL"));
+        assert!(bad(&|s| {
+            s.env.insert("A=B".into(), "x".into());
+        })
+        .contains("environment"));
+        assert!(bad(&|s| s.user = Some(" ".into())).contains("user"));
+        assert!(bad(&|s| s.ready = Some(ServiceReady::default())).contains("exactly one"));
+        assert!(bad(&|s| {
+            s.ready = Some(ServiceReady {
+                tcp_port: Some(80),
+                ..sock("/x")
+            })
+        })
+        .contains("exactly one"));
+        assert!(bad(&|s| s.ready = Some(sock("relative.sock"))).contains("absolute"));
+        assert!(bad(&|s| {
+            s.ready = Some(ServiceReady {
+                tcp_port: Some(0),
+                ..Default::default()
+            })
+        })
+        .contains("tcpPort"));
+        assert!(bad(&|s| {
+            s.ready = Some(ServiceReady {
+                timeout_seconds: Some(601),
+                ..sock("/x")
+            })
+        })
+        .contains("timeoutSeconds"));
+        let dup = validate_services(&[svc("a"), svc("a")]).unwrap_err();
+        assert!(dup.to_string().contains("twice"));
+        let many: Vec<_> = (0..=MAX_SERVICES).map(|i| svc(&format!("s{i}"))).collect();
+        assert!(validate_services(&many).is_err());
+    }
+
+    #[test]
+    fn services_need_filesystem_persistence() {
+        use PersistenceMode::{Filesystem, Snapshot};
+        assert!(Snapshot.validate_services(true).is_err());
+        assert!(Snapshot.validate_services(false).is_ok());
+        assert!(Filesystem.validate_services(true).is_ok());
+    }
+
+    #[test]
+    fn services_serialize_camel_case_and_omit_empty() {
+        let mut s = svc("dockerd");
+        s.ready = Some(ServiceReady {
+            unix_socket: Some("/var/run/docker.sock".into()),
+            tcp_port: None,
+            timeout_seconds: Some(30),
+        });
+        let v = serde_json::to_value(&s).unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!({
+                "name": "dockerd",
+                "command": "dockerd",
+                "ready": {"unixSocket": "/var/run/docker.sock", "timeoutSeconds": 30}
+            })
+        );
+        assert_eq!(serde_json::from_value::<ServiceSpec>(v).unwrap(), s);
     }
 
     #[test]

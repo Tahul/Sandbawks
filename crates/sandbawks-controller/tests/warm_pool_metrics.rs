@@ -53,6 +53,8 @@ fn member(name: &str, pool: &str, phase: SandboxPhase) -> Sandbox {
             security_context: None,
             container_security_context: None,
             volumes: None,
+            services: None,
+            default_user: None,
             persistence_mode: None,
             volume_claim_templates: None,
             restore_from: None,
