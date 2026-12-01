@@ -1337,7 +1337,9 @@ pub struct ServiceSpec {
 
     /// User to run as. Unset runs as envd itself (root in the Docker case).
     /// Naming a user other than envd's own needs envd to be root, and the user
-    /// must exist in the image.
+    /// must exist in the image. When a root envd switches to the user, the
+    /// service gets that account's `HOME`, `USER` and `LOGNAME` and starts in
+    /// its home directory; `env` can override those variables.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub user: Option<String>,
 

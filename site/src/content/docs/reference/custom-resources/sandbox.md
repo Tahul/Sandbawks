@@ -279,8 +279,14 @@ How envd runs them:
   with services gets `terminationGracePeriodSeconds` of 30 plus 11 per service,
   so every service can use its full grace; Pods without services keep the
   default.
-- Services run as `user` or as envd; they don't get the default user or the
-  user-specific `HOME`.
+- A service runs as its `user`, or as envd when `user` is unset;
+  `defaultUser` never applies to services. When envd runs as root and `user`
+  is set (`root` included), the service gets that account's uid, gid and
+  supplementary groups, `HOME`, `USER` and `LOGNAME` set for that account, and
+  starts in its home directory if that directory exists. Otherwise (no `user`,
+  or a non-root envd naming its own account) it inherits envd's environment and
+  working directory. The service's `env` is applied last, so it can override
+  `HOME`, `USER` and `LOGNAME`.
 
 `SANDBAWKS_ENVD_SERVICES` and `SANDBAWKS_ENVD_DEFAULT_USER` are reserved: the
 controller drops a `spec.env` entry with either name and sets them only from

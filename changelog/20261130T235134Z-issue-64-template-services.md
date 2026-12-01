@@ -122,3 +122,21 @@ Date: 2026-12-01T00:42:13Z (review 6122995417).
 - Tests: `a_later_service_starts_only_after_the_earlier_one_is_ready` and
   `a_failed_readiness_check_keeps_later_services_from_starting` (both fail on
   the round-2 code), `an_already_cancelled_startup_launches_nothing`.
+
+## Review round 4 (PR #71)
+
+Date: 2026-12-01T00:59:59Z (review 6123214750).
+
+- The Sandbox reference said services don't get a user-specific `HOME`. They
+  do: when a root envd runs a service as a named `user`, `apply_to_command`
+  sets that account's `HOME`, `USER` and `LOGNAME` and starts it in its home
+  directory; the service's `env` is applied afterwards and can override them.
+  The reference and the `user` field's CRD description now say so.
+- The forced-stop path is tested: `Services` takes the `SIGTERM` grace as a
+  parameter internally (`start_with_grace`, `STOP_GRACE` outside tests), and
+  `a_service_ignoring_sigterm_is_killed_with_its_group_after_the_grace` runs a
+  service that ignores `SIGTERM` with a child in its group, stops it with a
+  0.5 s grace, and checks that `stop()` waited out the grace, returned within
+  a bound, and that both processes are gone. It fails if the group `SIGKILL`
+  escalation is removed.
+

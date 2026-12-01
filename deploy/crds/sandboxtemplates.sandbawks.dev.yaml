@@ -225,7 +225,7 @@ spec:
                           type: string
                       type: object
                     user:
-                      description: User to run as. Unset runs as envd itself (root in the Docker case). Naming a user other than envd's own needs envd to be root, and the user must exist in the image.
+                      description: User to run as. Unset runs as envd itself (root in the Docker case). Naming a user other than envd's own needs envd to be root, and the user must exist in the image. When a root envd switches to the user, the service gets that account's `HOME`, `USER` and `LOGNAME` and starts in its home directory; `env` can override those variables.
                       nullable: true
                       type: string
                   required:
