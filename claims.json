@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "260320406d05f7a2cb6a95fa579aa18c3f1a79b596e3addbcb23cc074f335676"
   },
-  "next_evidence_seq": 540,
+  "next_evidence_seq": 552,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "3f3d28644e1e8f7d37199005da37441ff6c2aedfdd4be93ba80838b544a0b2b7"
+    "mac": "67639faeabf31113faeac02f996d8ab61f150e3908da086dd2115f9479002b53"
   },
   "claims": [
     {
@@ -21929,6 +21929,18 @@
             "by": "server",
             "mac": "048d320f10b6abcc2a77ab0b757ea4ed735ee5ba2c08ea202f348b5a1f53d13d"
           }
+        },
+        {
+          "id": "EVD-0551",
+          "kind": "analysis",
+          "locator": "children of CLM-0316",
+          "summary": "At HEAD e730c06 the audit_report gaps list no active child of CLM-0316 as refuted, not_enough_info or unverified (its refuted ids stop at CLM-0187 and not_enough_info at CLM-0252, all pre-existing and not children). The 42 listed children, including round-4 CLM-0373 and CLM-0374, are supported. CLM-0370, 0363 and 0354 were retired as superseded gate counts. The new forced-stop test closes the old gap that the SIGKILL fallback was untested.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T01:02:48.181491127Z",
+          "seal": {
+            "by": "server",
+            "mac": "621df6351e7dc07072d7c1efa596723ceb7601e589a48d1cf3e20bc71f621afc"
+          }
         }
       ],
       "verdicts": [
@@ -22009,13 +22021,26 @@
             "by": "server",
             "mac": "dad1671bf600e1d07b135c8b603c3bb8ae7e6f1e737648e77f9d4184e8773d45"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At HEAD e730c06 every active child is supported, none refuted, not_enough_info or unverified. Caveat: CLM-0334 (kind-smoke) rests on CI for 6b23734, so confirm CI on the pushed head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0551"
+          ],
+          "recorded_at": "2026-12-01T01:02:51.455414345Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d8339f6f31b6ad8c4bc72bbaf96c70f735b23b6125828df571a9cd8a391c51c"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-12-01T00:48:25.441445156Z",
+      "updated_at": "2026-12-01T01:02:51.455414345Z",
       "seal": {
         "by": "server",
-        "mac": "0ea9fee64be6b2e67d143abd6a7f6711097d5ffbd699e4f660fa2487d8e8cdaf"
+        "mac": "0d492d2b3cf4c0f5b7d6515de60a8e98c387ec1d36f4aae3fe34fff7e617fbcd"
       }
     },
     {
@@ -23245,6 +23270,28 @@
             "by": "server",
             "mac": "03c0e0433e66cdef72c2221b34e85c46ca39ad5cf523e12291f73b99968bd38d"
           }
+        },
+        {
+          "id": "EVD-0545",
+          "kind": "test",
+          "locator": "services.rs:331-342, 565-600; services::tests::a_service_ignoring_sigterm_is_killed_with_its_group_after_the_grace x8 and mutant run",
+          "summary": "stop() still iterates running in reverse; terminate sends SIGTERM, waits `grace` (STOP_GRACE = 10 s in production), then SIGKILLs the group (-pid). The SIGKILL fallback, previously untested, is now exercised: the test passes 8/8 and fails when the group-kill line is deleted. Reverse order is still by code reading only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 565,
+                "end": 600
+              },
+              "commit": "e730c06af4ed92bd0cea4386afd8dfc6d01fbf7d"
+            }
+          },
+          "recorded_at": "2026-12-01T01:02:16.560434800Z",
+          "seal": {
+            "by": "server",
+            "mac": "c148edce58a6c0ddbcedefb5609a4cb047da60e5974f49622a2a39e9b53b33b4"
+          }
         }
       ],
       "verdicts": [
@@ -23286,13 +23333,26 @@
             "by": "server",
             "mac": "4b0fbeee94c317c34632ccd94c7d0ad98bd8f0abac0c5ae563f50fb615ac3295"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Reverse order and SIGTERM then group SIGKILL after the grace are unchanged in production (10 s), and the SIGKILL fallback is now covered by a mutant-sensitive test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0545"
+          ],
+          "recorded_at": "2026-12-01T01:02:37.945912651Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9114527aa0fa744450b44f1cd129f67eed7e6b9e61622a07dd1b87d4e9361c9"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-12-01T00:46:55.428858652Z",
+      "updated_at": "2026-12-01T01:02:37.945912651Z",
       "seal": {
         "by": "server",
-        "mac": "7ca97ed2c920d8993ddb3e853d13d7f3b5420a8d85b4434333b0f701d90237f5"
+        "mac": "0926bc864c932004cc9a96804348174ff1d41be3c9474cd4789914e3c823127b"
       }
     },
     {
@@ -23405,6 +23465,28 @@
             "by": "server",
             "mac": "84d2dd29763bf94ebfac1abd99cd5a80b6c839585c6ebd443ed676e74ff2c104"
           }
+        },
+        {
+          "id": "EVD-0546",
+          "kind": "test",
+          "locator": "services::tests::an_unknown_user_fails_before_anything_starts (audit-r4-services-1..8.log); user.rs:178-208,294-305; services.rs:475-483",
+          "summary": "Unchanged code path: unknown user returns ServiceError::User during the validation pass before any launch; passes 8/8. resolve_named_user uses an empty default, a missing user entry is an error, and a service with no user is launched with no apply_to_command, so it runs as envd. Round 4 changed only docs here.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 294,
+                "end": 305
+              },
+              "commit": "e730c06af4ed92bd0cea4386afd8dfc6d01fbf7d"
+            }
+          },
+          "recorded_at": "2026-12-01T01:02:16.589280509Z",
+          "seal": {
+            "by": "server",
+            "mac": "32f161ca693fbf8a948d72d8ff279871c1acf2b1a5066824fc652bc57ba4115c"
+          }
         }
       ],
       "verdicts": [
@@ -23420,13 +23502,26 @@
             "by": "server",
             "mac": "637175ae88bf6224cda09584f145fe89165d02a324f426091d6d319ef2cc5c87"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: strict resolution, pre-launch failure and no-user-means-envd are unchanged; test passes 8/8 and the new docs match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0546"
+          ],
+          "recorded_at": "2026-12-01T01:02:37.968064603Z",
+          "seal": {
+            "by": "server",
+            "mac": "db125c7ea4a0b52ceaf488598a374275c7db9f347c069ebf6d1baab8f1bf3d98"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:04.314994539Z",
+      "updated_at": "2026-12-01T01:02:37.968064603Z",
       "seal": {
         "by": "server",
-        "mac": "e0400f0010493e1a1f3c06ed1f4225e3464629312915a31a2d88e4f698d50f86"
+        "mac": "cf4400921bb831f732026b233d532193f59b3b6f4507a44db8bfaac31a696ec5"
       }
     },
     {
@@ -24539,6 +24634,28 @@
             "by": "server",
             "mac": "2f598320b8a1f8119c2f1b906b9471b174a63722a6807c90e25ab945bb922051"
           }
+        },
+        {
+          "id": "EVD-0547",
+          "kind": "inspection",
+          "locator": "git diff 1b21623 e730c06 -- site changelog",
+          "summary": "Changelog, sandbox.md, sandboxtemplate.md and the Kata how-to still document services and defaultUser. Round 4 only rewrote the sandbox.md services-user bullet (now accurate, see the docs claim) and added a changelog round-4 section; nothing was removed that the claim needs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T235134Z-issue-64-template-services.md",
+              "lines": {
+                "start": 125,
+                "end": 142
+              },
+              "commit": "e730c06af4ed92bd0cea4386afd8dfc6d01fbf7d"
+            }
+          },
+          "recorded_at": "2026-12-01T01:02:16.619005442Z",
+          "seal": {
+            "by": "server",
+            "mac": "eada2a939c5a92ee4564cd3acc78044de46e9bc3d81f7046ca7b8fb6ca6fa79a"
+          }
         }
       ],
       "verdicts": [
@@ -24567,13 +24684,26 @@
             "by": "server",
             "mac": "1a0d74ab0a3ad182dc2906d931bcc973e50c6a39a501639b9c17b6819d925fd4"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: all four documents still cover services and defaultUser, and round 4 corrected the services-user text.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0547"
+          ],
+          "recorded_at": "2026-12-01T01:02:37.989768343Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1ab43d8856e5740af504c8cfdaf2aba6b78d032d54487393faacfdbdc74c535"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-12-01T00:46:55.640583701Z",
+      "updated_at": "2026-12-01T01:02:37.989768343Z",
       "seal": {
         "by": "server",
-        "mac": "ca1f367539a2d786727f2e114624b4d7338a8e3c9b2c34794bc63d64bb04349b"
+        "mac": "4d5f5c25099ab25eaa008e498d9da482ada8b8824fb962c63c2e7b0c343f8697"
       }
     },
     {
@@ -25222,6 +25352,28 @@
             "by": "server",
             "mac": "908208f60bf6b0cec7df8212181fa19a5be7d07d49c7a5006aace2fce861e500"
           }
+        },
+        {
+          "id": "EVD-0548",
+          "kind": "test",
+          "locator": "services::tests::stop_grace_matches_the_controllers_pod_grace (audit-r4-services-1..8.log); services.rs:76,687-694",
+          "summary": "STOP_GRACE is still `Duration::from_secs(10)` (line 76) and the test still asserts it equals SERVICE_STOP_GRACE_SECS; it passed in all 8 runs at HEAD. The injectable grace is private and tests use their own value, so the pin still guards the production constant that start_until passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 687,
+                "end": 694
+              },
+              "commit": "e730c06af4ed92bd0cea4386afd8dfc6d01fbf7d"
+            }
+          },
+          "recorded_at": "2026-12-01T01:02:16.645622202Z",
+          "seal": {
+            "by": "server",
+            "mac": "2fefb31376e454c173ec397feaff2923f1f6abbfa689ca7bc533c4d199176f92"
+          }
         }
       ],
       "verdicts": [
@@ -25237,13 +25389,26 @@
             "by": "server",
             "mac": "f4dd5a683c26bc3f732c8e84d151882bf17bce7c417117639893cbd3f051e22e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The STOP_GRACE pin test still exists and passes 8/8; the new injectable grace is private so the pinned constant is still what production uses.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0548"
+          ],
+          "recorded_at": "2026-12-01T01:02:38.012043235Z",
+          "seal": {
+            "by": "server",
+            "mac": "44ba6f18fcacb3d23c13cf4de41f9174dee6009e334479b385f72b84b948a42e"
+          }
         }
       ],
       "created_at": "2026-12-01T00:11:15.923649265Z",
-      "updated_at": "2026-12-01T00:12:13.066534063Z",
+      "updated_at": "2026-12-01T01:02:38.012043235Z",
       "seal": {
         "by": "server",
-        "mac": "94f49c0ebf830fbf7fa42959da349ed71383a5c4acd1ea5e0444b2f69537b824"
+        "mac": "61b28cc51ade7ead59ec7deb9c5f6f18bbe01311d88697a77951ecf346569f44"
       }
     },
     {
@@ -25333,6 +25498,28 @@
             "by": "server",
             "mac": "8f226be9fbabfaff42d33b8c54a63a142972c04933ef284eb18a59d0a215911e"
           }
+        },
+        {
+          "id": "EVD-0549",
+          "kind": "analysis",
+          "locator": "services.rs:565-600, 602-615; runtime.rs:93-103; forced-stop test",
+          "summary": "Round 4 only parameterises the SIGTERM wait; production grace stays 10 s, then SIGKILL, await exit, drain at most 1 s (shared deadline), so per-service worst case remains 11 s. The new test measures the forced path with a 0.5 s grace and bounds stop() by grace + READER_DRAIN + 5 s, consistent with grace + drain, though it does not run the real 10 s.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/runtime.rs",
+              "lines": {
+                "start": 92,
+                "end": 103
+              },
+              "commit": "e730c06af4ed92bd0cea4386afd8dfc6d01fbf7d"
+            }
+          },
+          "recorded_at": "2026-12-01T01:02:16.675095704Z",
+          "seal": {
+            "by": "server",
+            "mac": "8511c2f1515ad4e336f608255e97819c6dd209d0dbd3ab758e285c9dc5b2098f"
+          }
         }
       ],
       "verdicts": [
@@ -25374,13 +25561,26 @@
             "by": "server",
             "mac": "db594510894f36d80cce08b83df57bcbe6f645de8cedaa656217337b4c3d05d6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Production worst case stays 10 s grace plus at most 1 s drain per service; round 4 does not change it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0549"
+          ],
+          "recorded_at": "2026-12-01T01:02:38.034519377Z",
+          "seal": {
+            "by": "server",
+            "mac": "df5d3c857fffe88e40d38ff93a1c4e73def9d50afa8d3d06176f85abb50b1397"
+          }
         }
       ],
       "created_at": "2026-12-01T00:11:15.923649265Z",
-      "updated_at": "2026-12-01T00:46:55.608559902Z",
+      "updated_at": "2026-12-01T01:02:38.034519377Z",
       "seal": {
         "by": "server",
-        "mac": "93d9fee02edbc2e53a436ebea3f21798b12f53425175b913c8c5ee9ca147bfda"
+        "mac": "38d542e80ec21bac7411d856536327cd0ed41ac288b986675b3c946c3590dc35"
       }
     },
     {
@@ -25634,7 +25834,9 @@
         "round3"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Point-in-time gate count at 5bcfc3d (1235); superseded by CLM-0374 (1247 at 4406732).",
+        "retired_at": "2026-12-01T01:02:38.134027399Z"
       },
       "evidence": [
         {
@@ -25691,10 +25893,10 @@
         }
       ],
       "created_at": "2026-12-01T00:13:21.537927950Z",
-      "updated_at": "2026-12-01T00:15:19.406148599Z",
+      "updated_at": "2026-12-01T01:02:38.134027399Z",
       "seal": {
         "by": "server",
-        "mac": "274363743b0ad12ac3453253a2986928654fe43773ae299c509502fb5aebc875"
+        "mac": "6d4d26d7eaedc8e634dc71e38b303aea9ea41e9b660c7967a23f61651af99a4c"
       }
     },
     {
@@ -26337,7 +26539,9 @@
         "round5"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Point-in-time gate count at 0478540 (1243); superseded by CLM-0374 (1247 at 4406732).",
+        "retired_at": "2026-12-01T01:02:38.110602142Z"
       },
       "evidence": [
         {
@@ -26369,10 +26573,10 @@
         }
       ],
       "created_at": "2026-12-01T00:24:18.386424315Z",
-      "updated_at": "2026-12-01T00:25:11.554648908Z",
+      "updated_at": "2026-12-01T01:02:38.110602142Z",
       "seal": {
         "by": "server",
-        "mac": "6aea72171a2e125a60360c28d9743f4f563a9f611a50d9d2cc14b135850d508d"
+        "mac": "d762d62643059b752222732e2e26b47eab51e579a53b41776a7886e038b52270"
       }
     },
     {
@@ -26884,6 +27088,28 @@
             "by": "server",
             "mac": "fe1f3f21b91d106383c65eb6abeeb22f92e23dfb577ad8cb1fd2eb7c9d57cc73"
           }
+        },
+        {
+          "id": "EVD-0550",
+          "kind": "inspection",
+          "locator": "git diff 1b21623 e730c06 -- site changelog crates/sandbawks-types deploy/crds",
+          "summary": "The start-order statements (one at a time, list order, ready before next, sum of timeouts) are untouched by round 4. Round 4 changed the sandbox.md user bullet, the ServiceSpec.user doc and the matching CRD description lines, and appended a changelog section; crdgen is clean so docs and CRDs stay in sync.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+              "lines": {
+                "start": 260,
+                "end": 272
+              },
+              "commit": "e730c06af4ed92bd0cea4386afd8dfc6d01fbf7d"
+            }
+          },
+          "recorded_at": "2026-12-01T01:02:16.703984453Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf546326bbb53febfb1c78ca1ae9038e6614bf0b31cdbd4175427cc8dcd810d2"
+          }
         }
       ],
       "verdicts": [
@@ -26899,13 +27125,26 @@
             "by": "server",
             "mac": "05c581af6cf45648ff81ca3cf0efa6cbdac58fd70fb81c9acdc052228ff85755"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD: start-order wording is unchanged in docs, CRDs and changelog, and crdgen stays clean after round 4.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0550"
+          ],
+          "recorded_at": "2026-12-01T01:02:38.063117486Z",
+          "seal": {
+            "by": "server",
+            "mac": "5678c745f10c2292d8934ae31ff90037e8f66090955d98d2646dbe70f5f9e2d9"
+          }
         }
       ],
       "created_at": "2026-12-01T00:43:04.498428792Z",
-      "updated_at": "2026-12-01T00:46:55.083857626Z",
+      "updated_at": "2026-12-01T01:02:38.063117486Z",
       "seal": {
         "by": "server",
-        "mac": "dc9665bccf1e27fdd10a0bf2f3257309117aa74beb710abd9004c1fa229133fd"
+        "mac": "f312c55b8459fe6237c24befaf6b019cccf5a5033a62055dcc5ed6109256ab26"
       }
     },
     {
@@ -26926,7 +27165,9 @@
         "review-round-3"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Point-in-time gate count at 346645c (1246); superseded by CLM-0374 (1247 at 4406732, round 4).",
+        "retired_at": "2026-12-01T01:02:38.085929810Z"
       },
       "evidence": [
         {
@@ -26977,10 +27218,10 @@
         }
       ],
       "created_at": "2026-12-01T00:43:04.498428792Z",
-      "updated_at": "2026-12-01T00:46:55.124281836Z",
+      "updated_at": "2026-12-01T01:02:38.085929810Z",
       "seal": {
         "by": "server",
-        "mac": "45dd44a65394d121ff8722e9a69857d5b1046249a0fa00e42726a4798f8881c2"
+        "mac": "fd1aa9465c5717d95a0ffabbfc65dd4c7a3308e0fb6806a8c27991446677c173"
       }
     },
     {
@@ -27013,13 +27254,73 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-0540",
+          "kind": "test",
+          "locator": "flock ... cargo test -p envd --lib --jobs 4 services:: x8 (target/i64-logs/audit-r4-services-1..8.log)",
+          "summary": "At HEAD e730c06 (services.rs unchanged since 4406732) 8 consecutive runs each exited 0 with 17 passed, 0 failed, and each shows a_service_ignoring_sigterm_is_killed_with_its_group_after_the_grace ... ok. The test (services.rs:919-985) uses `trap '' TERM; sleep 3600 &`, asserts the child's pgid is the leader's, wraps stop() in a timeout of GRACE+READER_DRAIN+5 s, asserts took >= 0.5 s grace, then polls (5 s) that leader and child are gone (zombie counts as gone).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 919,
+                "end": 985
+              },
+              "commit": "e730c06af4ed92bd0cea4386afd8dfc6d01fbf7d"
+            }
+          },
+          "recorded_at": "2026-12-01T01:02:16.388568369Z",
+          "seal": {
+            "by": "server",
+            "mac": "bac46990cf75262f3d0de739eef1833090d9032a7396750d391fcde2b71908af"
+          }
+        },
+        {
+          "id": "EVD-0541",
+          "kind": "test",
+          "locator": "own mutant: delete `let _ = kill(Pid::from_raw(-(run.pid as i32)), Signal::SIGKILL);` in terminate(), run services::tests::a_service_ignoring (target/i64-logs/audit-r4-mutant-no-sigkill.log)",
+          "summary": "With the one SIGKILL line (services.rs:587) removed the test fails: exit 101, panicked at the stop-is-bounded assertion with 'stop is bounded by the grace: Elapsed(())' after 6.55 s (matches the author's log). I then restored services.rs from a saved copy of HEAD; git status --short is empty and git diff HEAD on the file is empty.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 580,
+                "end": 592
+              },
+              "commit": "e730c06af4ed92bd0cea4386afd8dfc6d01fbf7d"
+            }
+          },
+          "recorded_at": "2026-12-01T01:02:16.418701284Z",
+          "seal": {
+            "by": "server",
+            "mac": "951186a9fa69b3bbcbf621cb76b230cb3f5f79d9a8321ff5675590771dd55458"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Passed 8 of 8 runs at HEAD, and my own mutant (deleting the group SIGKILL line) makes it fail with a bounded-stop timeout; file restored and clean. The assertions match the claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0540",
+            "EVD-0541"
+          ],
+          "recorded_at": "2026-12-01T01:02:37.850906969Z",
+          "seal": {
+            "by": "server",
+            "mac": "4d89d8d99152fb2241d0053929d54df557d536e907be6bb203c890894de455d2"
+          }
+        }
+      ],
       "created_at": "2026-12-01T01:00:40.759945817Z",
-      "updated_at": "2026-12-01T01:00:40.759945817Z",
+      "updated_at": "2026-12-01T01:02:37.850906969Z",
       "seal": {
         "by": "server",
-        "mac": "8e7b33183c82feed59ea5ac1041712bb7014b1c0e18b21a268813e40d9baf5d9"
+        "mac": "366326d548f5879e30305895443c9078f3a4c442f021f87d23a7c70828f80025"
       }
     },
     {
@@ -27050,13 +27351,50 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-0542",
+          "kind": "inspection",
+          "locator": "crates/envd/src/services.rs:236-250, 565-600",
+          "summary": "start_until now only calls Self::start_with_grace(entries, log_dir, cancel, STOP_GRACE) (line 243); start_with_grace is a private `async fn` (no pub) and its body is the former start_until body, with `grace` passed only to supervise, which passes it to terminate, where `tokio::time::timeout(grace, &mut run.exit)` replaced `timeout(STOP_GRACE, ...)`. start and start_from_env(_until) go through start_until (lines 212, 226), so production passes STOP_GRACE = 10 s. The only other caller of start_with_grace is the new test. stop_grace_matches_the_controllers_pod_grace passes. No other crate references start_with_grace or terminate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 236,
+                "end": 250
+              },
+              "commit": "e730c06af4ed92bd0cea4386afd8dfc6d01fbf7d"
+            }
+          },
+          "recorded_at": "2026-12-01T01:02:16.446517939Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e30d3a87a86c64dc6a095eaa208e576901c10d71594fd7b76dba15cbd0511fe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "start_until delegates to a private start_with_grace with STOP_GRACE, the grace reaches only terminate's SIGTERM wait, and all production entry points go through start_until.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0542"
+          ],
+          "recorded_at": "2026-12-01T01:02:37.873784773Z",
+          "seal": {
+            "by": "server",
+            "mac": "1513e4cdadc2f834cf065a95850bf5a2fc5e1b24fbab8d6e94f19b7f618e5a74"
+          }
+        }
+      ],
       "created_at": "2026-12-01T01:00:40.759945817Z",
-      "updated_at": "2026-12-01T01:00:40.759945817Z",
+      "updated_at": "2026-12-01T01:02:37.873784773Z",
       "seal": {
         "by": "server",
-        "mac": "ac1b2920d3f4fca8f65704bebf7cfbda1e8eb6214ffe6892bf74b9d098ab20f0"
+        "mac": "6c4dfc9acbd60159400eb279f5dcfb40c73867f4b13ac3a6a7ff6aa70c20b710"
       }
     },
     {
@@ -27092,13 +27430,50 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-0543",
+          "kind": "inspection",
+          "locator": "sandbox.md:279-290; sandbox.rs ServiceSpec.user doc; deploy/crds/*.yaml user description; changelog Review round 4; vs user.rs:178-208,294-336 and services.rs:475-491",
+          "summary": "Code: decide() with euid 0 resolves the named user from passwd (root included) and returns Some(ResolvedUser); resolve_named_user passes an empty default, so defaultUser leniency never applies, and a ServiceEntry with no user maps to None. With non-root euid, naming the own account returns Ok(None) (a different one is CannotSwitch). apply_to_command sets HOME, USER, LOGNAME, current_dir(home) only if it is a directory, and installs setgroups/setgid/setuid. launch() calls apply_to_command first and then .envs(entry.env), so the service env overrides HOME/USER/LOGNAME. Docs: sandbox.md says exactly this (uid, gid, supplementary groups, HOME/USER/LOGNAME, home directory if it exists, otherwise inherits envd's environment and cwd, env applied last, defaultUser never applies). The ServiceSpec.user doc and both CRD descriptions say a root envd switching to the user gives HOME/USER/LOGNAME and the home directory and that env can override; they omit uid/gid/groups, which the claim lists only for sandbox.md. The two CRD yamls match the Rust doc (crdgen clean). The changelog round-4 bullet states the same. The old sentence 'don't get the user-specific HOME' is gone.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+              "lines": {
+                "start": 279,
+                "end": 290
+              },
+              "commit": "e730c06af4ed92bd0cea4386afd8dfc6d01fbf7d"
+            }
+          },
+          "recorded_at": "2026-12-01T01:02:16.473429270Z",
+          "seal": {
+            "by": "server",
+            "mac": "3057ee55729d8f65979a85d604676569f5e1bd1187e46d5ec17dda8843052d7d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "sandbox.md, the field doc, both CRD descriptions and the changelog all agree with decide, apply_to_command and launch (env applied after, defaultUser not applied). The CRD description and changelog are shorter than sandbox.md (no uid/gid/groups mention) but do not contradict the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0543"
+          ],
+          "recorded_at": "2026-12-01T01:02:37.899665390Z",
+          "seal": {
+            "by": "server",
+            "mac": "bab1b0bf1f42049af4d603ff297d3db34b80d29fa9389de48a2693bba554bcac"
+          }
+        }
+      ],
       "created_at": "2026-12-01T01:00:40.759945817Z",
-      "updated_at": "2026-12-01T01:00:40.759945817Z",
+      "updated_at": "2026-12-01T01:02:37.899665390Z",
       "seal": {
         "by": "server",
-        "mac": "046187971813928dc295b9c7379f3ec6b6bf85785c37e793c266a3fd9771211f"
+        "mac": "696e1ec81c2fc20ff0303e992cf5878151a7b4ecb9353316d398cd9362da6c34"
       }
     },
     {
@@ -27121,13 +27496,46 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-0544",
+          "kind": "log",
+          "locator": "target/i64-logs/r4-check.log (sum of 'test result:' lines; last line exit=0); crdgen rerun",
+          "summary": "The log starts with cargo fmt --check then clippy -D warnings (only a non-fatal unused-workspace-dependency warning), has no FAILED, its 'test result:' lines sum to 1247 passed and 0 failed (awk), and ends with exit=0. HEAD e730c06 differs from the logged 4406732 only in claims.json. My crdgen rerun exited 0 and git status --short deploy/crds is empty.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "deploy/crds/sandboxtemplates.sandbawks.dev.yaml",
+              "commit": "e730c06af4ed92bd0cea4386afd8dfc6d01fbf7d"
+            }
+          },
+          "recorded_at": "2026-12-01T01:02:16.507263500Z",
+          "seal": {
+            "by": "server",
+            "mac": "e05298517c2b16ed9d69170c3b56521bb2acbb6a51938adb58db1f92d6cf59a1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Gate log sums to 1247 passed, 0 failed, exit=0 (fmt and clippy first); HEAD differs from the logged commit only in claims.json; crdgen rerun leaves deploy/crds clean.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0544"
+          ],
+          "recorded_at": "2026-12-01T01:02:37.922803766Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae8c029e4216b5ad0d6bf69a3bcdfc013b9ea8b41855fcfd2153b4a616753f35"
+          }
+        }
+      ],
       "created_at": "2026-12-01T01:00:40.759945817Z",
-      "updated_at": "2026-12-01T01:00:40.759945817Z",
+      "updated_at": "2026-12-01T01:02:37.922803766Z",
       "seal": {
         "by": "server",
-        "mac": "2e845e494ec5795078880a0a365091bf17667d78572410f5a97bcf97ba1ec95e"
+        "mac": "9fe774147c1bf8853d5c4d4568a12190c198c47eacc7ab7add3e48952361ebba"
       }
     }
   ]
