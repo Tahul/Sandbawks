@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 371,
+  "next_claim_seq": 375,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "f977156395929389be041903a2e01fb4400977ab2afba54555a89636cabe96aa"
+    "mac": "260320406d05f7a2cb6a95fa579aa18c3f1a79b596e3addbcb23cc074f335676"
   },
   "next_evidence_seq": 540,
   "next_evidence_seq_seal": {
@@ -26981,6 +26981,153 @@
       "seal": {
         "by": "server",
         "mac": "45dd44a65394d121ff8722e9a69857d5b1046249a0fa00e42726a4798f8881c2"
+      }
+    },
+    {
+      "id": "CLM-0371",
+      "statement": "The test a_service_ignoring_sigterm_is_killed_with_its_group_after_the_grace starts a service whose shell ignores SIGTERM and has a background child in its process group, stops it with a 0.5 s grace via start_with_grace, and asserts that stop() took at least the grace, returned within grace + READER_DRAIN + 5 s, and that both the leader and the child are gone; it passes on 8 consecutive runs and fails when the group SIGKILL escalation in terminate() is removed.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "PR #71 review 6123214750, comment 4747684108",
+      "source_anchor": {
+        "path": "crates/envd/src/services.rs",
+        "lines": {
+          "start": 918,
+          "end": 995
+        },
+        "commit": "4406732e2f2d239d4b24b3de031610ba656475db"
+      },
+      "derived_from": [
+        "CLM-0327"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs",
+        "target/i64-logs/r4-services-repeat.log",
+        "target/i64-logs/r4-mutant-no-sigkill.log"
+      ],
+      "tags": [
+        "issue-64",
+        "review-round-4"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-01T01:00:40.759945817Z",
+      "updated_at": "2026-12-01T01:00:40.759945817Z",
+      "seal": {
+        "by": "server",
+        "mac": "8e7b33183c82feed59ea5ac1041712bb7014b1c0e18b21a268813e40d9baf5d9"
+      }
+    },
+    {
+      "id": "CLM-0372",
+      "statement": "Production behaviour is unchanged by the injectable grace: start_until (and so start, start_from_env and start_from_env_until) passes STOP_GRACE (10 s) to start_with_grace, which is private, and terminate() uses that grace for the SIGTERM wait before the group SIGKILL.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "inspection",
+      "source": "Round-4 change",
+      "source_anchor": {
+        "path": "crates/envd/src/services.rs",
+        "lines": {
+          "start": 238,
+          "end": 260
+        },
+        "commit": "4406732e2f2d239d4b24b3de031610ba656475db"
+      },
+      "derived_from": [
+        "CLM-0327"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "issue-64",
+        "review-round-4"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-01T01:00:40.759945817Z",
+      "updated_at": "2026-12-01T01:00:40.759945817Z",
+      "seal": {
+        "by": "server",
+        "mac": "ac1b2920d3f4fca8f65704bebf7cfbda1e8eb6214ffe6892bf74b9d098ab20f0"
+      }
+    },
+    {
+      "id": "CLM-0373",
+      "statement": "The Sandbox reference (sandbox.md), the ServiceSpec.user CRD description and the changelog describe a service's identity as the code does: with a root envd and `user` set, the service gets that account's uid, gid, groups, HOME, USER and LOGNAME and starts in its home directory if it exists; with no user, or a non-root envd naming its own account, it inherits envd's environment and working directory; the service's env is applied after and can override HOME, USER and LOGNAME; defaultUser never applies to services.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "PR #71 review 6123214750, comment 4747684101",
+      "source_anchor": {
+        "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+        "lines": {
+          "start": 282,
+          "end": 289
+        },
+        "commit": "4406732e2f2d239d4b24b3de031610ba656475db"
+      },
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/custom-resources/sandbox.md",
+        "crates/sandbawks-types/src/sandbox.rs",
+        "deploy/crds",
+        "changelog/20261130T235134Z-issue-64-template-services.md",
+        "crates/envd/src/user.rs",
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "issue-64",
+        "review-round-4"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-01T01:00:40.759945817Z",
+      "updated_at": "2026-12-01T01:00:40.759945817Z",
+      "seal": {
+        "by": "server",
+        "mac": "046187971813928dc295b9c7379f3ec6b6bf85785c37e793c266a3fd9771211f"
+      }
+    },
+    {
+      "id": "CLM-0374",
+      "statement": "At head 4406732 `just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) exited 0 with 1247 tests passed and 0 failed (target/i64-logs/r4-check.log), and crdgen leaves deploy/crds unchanged.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "Round-4 gate",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "target/i64-logs/r4-check.log"
+      ],
+      "tags": [
+        "issue-64",
+        "review-round-4"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-01T01:00:40.759945817Z",
+      "updated_at": "2026-12-01T01:00:40.759945817Z",
+      "seal": {
+        "by": "server",
+        "mac": "2e845e494ec5795078880a0a365091bf17667d78572410f5a97bcf97ba1ec95e"
       }
     }
   ]
