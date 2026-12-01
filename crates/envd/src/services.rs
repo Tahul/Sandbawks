@@ -506,9 +506,15 @@ fn kill_group(pgid: u32) {
 /// Wait up to [`READER_DRAIN`] for the log readers to reach EOF, then abort
 /// them, so a descendant holding a pipe cannot stall restart or shutdown.
 async fn drain_readers(readers: Vec<JoinHandle<()>>) {
-    for mut r in readers {
-        if tokio::time::timeout(READER_DRAIN, &mut r).await.is_err() {
-            r.abort();
+    // One shared deadline for both readers, so the drain is at most
+    // READER_DRAIN whatever the number of pipes.
+    let aborts: Vec<_> = readers.iter().map(JoinHandle::abort_handle).collect();
+    if tokio::time::timeout(READER_DRAIN, futures::future::join_all(readers))
+        .await
+        .is_err()
+    {
+        for a in aborts {
+            a.abort();
         }
     }
 }

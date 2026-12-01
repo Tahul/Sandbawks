@@ -2,17 +2,12 @@
 //!
 //! `envd` runs inside the per-sandbox template image as PID 1 (or close
 //! to it) and exposes the filesystem, process-execution, and PTY surface
-//! area that the controller and end-users drive over gRPC. The full
-//! agent is built up across Plan 03's tasks; this crate's job at T1 is
-//! to land the workspace scaffolding so subsequent tasks (proto
-//! vendoring, codegen wiring, per-RPC implementations) can plug into a
-//! stable module layout.
+//! area that the controller and end-users drive over gRPC.
 //!
 //! # Module map
 //!
 //! The modules below are declared here so the public layout of the
-//! crate is visible from a single file. They are filled in across the
-//! Plan 03 tasks:
+//! crate is visible from a single file:
 //!
 //! - [`mod@proto`] — `tonic-build`-generated gRPC stubs from the
 //!   vendored E2B-compatible `.proto` files. Wired up at T2 (#55).
@@ -39,9 +34,7 @@
 
 /// Stable crate-name string used by smoke tests to confirm linking.
 ///
-/// This exists so downstream crates and the integration test under
-/// `tests/smoke.rs` have something concrete to depend on while the
-/// real surface area is still empty.
+/// Smoke tests (`tests/smoke.rs`) use it to confirm the crate links.
 pub const CRATE_NAME: &str = "envd";
 
 pub mod filesystem;
