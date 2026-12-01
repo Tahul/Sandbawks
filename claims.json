@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 316,
+  "next_claim_seq": 342,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "42e77c3f7f3bc2495eb21cb4b5d8b7c7954c54777fba9291f4f7556ef2e1cbf3"
+    "mac": "1dcd54e556c0e9e75792601647002ec34e2cc387045e396034b2cedc5f24e0a8"
   },
-  "next_evidence_seq": 430,
+  "next_evidence_seq": 465,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "06ba60b4dda4044028cfd1993c61b52d78d3c812a9fa672857b77cc3d0f113f0"
+    "mac": "7124118471f689c3b466a385bfd321e1d618f631c18ed288db0eecf1ac5fb45c"
   },
   "claims": [
     {
@@ -13835,6 +13835,28 @@
             "by": "server",
             "mac": "793ff3681b1da62964d9adae019936b88a14a77b09ac49c4eaac114279b001dd"
           }
+        },
+        {
+          "id": "EVD-0456",
+          "kind": "inspection",
+          "locator": "crates/envd/src/bin/envd.rs:786-837 at 3e44536",
+          "summary": "Re-audit on head after #64 inserted Services::start_from_env: populate_volumes (790-793, errors propagated with ?) still runs before the HTTP bind (825) and gRPC bind (836); the services start sits between them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/bin/envd.rs",
+              "lines": {
+                "start": 786,
+                "end": 837
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:33.794030158Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d8db3cb3605c95f6386c9c4efbbf402b2018ca1fd091b526dfa4877be2acad1"
+          }
         }
       ],
       "verdicts": [
@@ -13850,13 +13872,26 @@
             "by": "server",
             "mac": "34fe0ed3fe6aacb34668fa3b19e32567ed0b2802a44ab9f6091c8687ec190c2b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head 3e44536 after #64 touched envd.rs: populate still precedes both binds and its errors still abort run().",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0456"
+          ],
+          "recorded_at": "2026-11-30T23:59:29.250404112Z",
+          "seal": {
+            "by": "server",
+            "mac": "6fd8cd85b240cbbfe558c3dd8628d39761227cb73d836b3ff55506b7e28fd6ed"
+          }
         }
       ],
       "created_at": "2026-11-30T12:55:58.164342931Z",
-      "updated_at": "2026-11-30T12:57:19.148939732Z",
+      "updated_at": "2026-11-30T23:59:29.250404112Z",
       "seal": {
         "by": "server",
-        "mac": "f6ff480d2d69debfa759f6b297b42985d6a8391faf29af44612c1d143195d73b"
+        "mac": "4dc1eeb9254ad07a269052dfab9502deb99b89a0b9366a146451f74e15758c1c"
       }
     },
     {
@@ -15938,6 +15973,28 @@
             "by": "server",
             "mac": "f87e68beff896647a050170e25ab9fb9ccc0ab915af7959bf712a0c727ecf7b3"
           }
+        },
+        {
+          "id": "EVD-0457",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib user:: --jobs 4 (16 passed, 0 failed) on 3e44536",
+          "summary": "Re-run after #64 added resolve_named_user to user.rs (additive, user.rs:255-274); the user parsing and decide tests pass (16, up from 13 because of tests added by later issues); is_root() skip guard still at user.rs:478.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/user.rs",
+              "lines": {
+                "start": 255,
+                "end": 274
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:33.818031326Z",
+          "seal": {
+            "by": "server",
+            "mac": "310cf55f16366eca84d692a4aa2b8e6762f951f371091e310a877be8a9d2456d"
+          }
         }
       ],
       "verdicts": [
@@ -15953,13 +16010,26 @@
             "by": "server",
             "mac": "68087dbaa32a84009d55be81843a4f30024e99a58297e84567fe99854997d737"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: user:: tests pass (16) with is_root skip guards intact.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0457"
+          ],
+          "recorded_at": "2026-11-30T23:59:29.270906961Z",
+          "seal": {
+            "by": "server",
+            "mac": "506b4c859edcf0973ed7a076d4f1bee92613c2527cb2f4ff27f050369122f560"
+          }
         }
       ],
       "created_at": "2026-11-30T21:42:38.962744205Z",
-      "updated_at": "2026-11-30T21:44:15.216902991Z",
+      "updated_at": "2026-11-30T23:59:29.270906961Z",
       "seal": {
         "by": "server",
-        "mac": "5a6e459f9bce1371d3bd14fc2641fc759599674725ade98dd8e7d181ae6f5434"
+        "mac": "2145b5b2ce5723129fcb616a02137db3c1fcff00ab4616214a4df681e2be40b4"
       }
     },
     {
@@ -16856,6 +16926,28 @@
             "by": "server",
             "mac": "ed6b04e467667eacb8a23cc224b27c640d4cef25a58b03dffdf12fa3f7b722d3"
           }
+        },
+        {
+          "id": "EVD-0458",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-types --lib container_security_context --jobs 4 (2 passed) on 3e44536",
+          "summary": "Re-run after #64 added services fields to sandbox.rs and sandbox_template.rs; container_security_context_serializes_camel_case_and_omits_empty (sandbox.rs:2317) still passes and the field is still declared in both specs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox_template.rs",
+              "lines": {
+                "start": 126,
+                "end": 129
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:33.840102824Z",
+          "seal": {
+            "by": "server",
+            "mac": "ecda30be7f0025ad82febc7767c31a4792ca799a6fdc66285b4eaf6be3421679"
+          }
         }
       ],
       "verdicts": [
@@ -16884,13 +16976,26 @@
             "by": "server",
             "mac": "b5f1e1f539cee5b512b6495de24d1d80e02e613802861a7ba46a5ee2a6c374ae"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: container_security_context tests pass and fields remain declared.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0458"
+          ],
+          "recorded_at": "2026-11-30T23:59:29.292032932Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1a080574db1a3a4af387199743e73407d37127ae58307f6896e6a7954dee7c3"
+          }
         }
       ],
       "created_at": "2026-11-30T22:08:49.546177741Z",
-      "updated_at": "2026-11-30T23:13:45.592327142Z",
+      "updated_at": "2026-11-30T23:59:29.292032932Z",
       "seal": {
         "by": "server",
-        "mac": "2b364335daa6c371929b314684c348cc599d347229b058c7aeb7c786c0268f08"
+        "mac": "babb1b1b4a6a588c1ab54b682ea39c92563076a84fd8b9863abbc4283c6ade0a"
       }
     },
     {
@@ -20283,6 +20388,28 @@
             "by": "server",
             "mac": "ef08e4f369036956c562e1568f551176a78916a6c5f0c254b7b192df34680fef"
           }
+        },
+        {
+          "id": "EVD-0459",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-types --lib volumes --jobs 4 (3 passed) on 3e44536",
+          "summary": "Re-run after #64 shifted sandbox.rs; volumes_reject_bad_names_and_paths (sandbox.rs:2267) still passes, and #64 hunks in sandbox.rs only add services types and tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 2267,
+                "end": 2280
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:33.861639379Z",
+          "seal": {
+            "by": "server",
+            "mac": "e628aa5406999b09578f0ecdc64cb228913e42b78ddae59d42d4e8f6831d4421"
+          }
         }
       ],
       "verdicts": [
@@ -20311,13 +20438,26 @@
             "by": "server",
             "mac": "06e058ede350fd3514c56490b3fa0415ba5c472d73947e9bcc50ea504f83e3aa"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: volumes_reject_bad_names_and_paths still passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0459"
+          ],
+          "recorded_at": "2026-11-30T23:59:29.313939137Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d3e1ad692a4414027abd5d793afb4c0319c9d0825947dc75b9d1d023266138d"
+          }
         }
       ],
       "created_at": "2026-11-30T23:11:22.912088571Z",
-      "updated_at": "2026-11-30T23:34:01.378342560Z",
+      "updated_at": "2026-11-30T23:59:29.313939137Z",
       "seal": {
         "by": "server",
-        "mac": "4faa2f25d8a91442a50099d4d059987b6bd481b15704d9432fcf9a9e47653260"
+        "mac": "58a6138f0008ebebfd279e67f9020ce656b81b1986dc2c949402b7181b02b1c8"
       }
     },
     {
@@ -20851,6 +20991,28 @@
             "by": "server",
             "mac": "deca41cbdf6639cf47d7ef940fd01fadf9c4379f319f08854e2f096c2536332f"
           }
+        },
+        {
+          "id": "EVD-0460",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller --lib resolve_pod_inputs_inherits --jobs 4 (3 passed, incl. resolve_pod_inputs_inherits_and_validates_volumes) on 3e44536",
+          "summary": "Re-run after #64 added fill_services/fill_default_user next to fill_volumes in reconcile.rs; fill_volumes is unchanged (reconcile.rs:2818) and the volumes inherit/explicit/empty test still passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2816,
+                "end": 2822
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:33.887733438Z",
+          "seal": {
+            "by": "server",
+            "mac": "80d1f0cad6cd1f32b7adb859894409b53ec9765ffe20e1aadb126303e8e31994"
+          }
         }
       ],
       "verdicts": [
@@ -20866,13 +21028,26 @@
             "by": "server",
             "mac": "c15de9164264d309bc1619a84b885bc4271221dc03cf3908bb199c5daf8cc40b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: fill_volumes unchanged and the volumes inheritance test still passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0460"
+          ],
+          "recorded_at": "2026-11-30T23:59:29.334559216Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf5550171dbcab1e96bd426e54fd94d96dfafe5c50f679022801482dec74cbc4"
+          }
         }
       ],
       "created_at": "2026-11-30T23:11:22.912088571Z",
-      "updated_at": "2026-11-30T23:13:11.112211178Z",
+      "updated_at": "2026-11-30T23:59:29.334559216Z",
       "seal": {
         "by": "server",
-        "mac": "6bf68da1c666a2cef906d6d079aaa3b17319c73c7daf8e90636953745fd8e3f2"
+        "mac": "331ee3f0210c981eb7793a441127fb3d734e0aa0d0ef367d077335dbb1841202"
       }
     },
     {
@@ -21557,6 +21732,1825 @@
       "seal": {
         "by": "server",
         "mac": "06ce5f4a4a89050f6e77cb1e35d3d1590e3ddacd1753452903badc24dbbb8a59"
+      }
+    },
+    {
+      "id": "CLM-0316",
+      "statement": "The change delivers issue #64: template services (and defaultUser) that envd starts, gates readiness on, supervises and stops, without changing sandboxes that declare none.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #64 hypotheosis/Sandbawks 'Template services: start and supervise background daemons (e.g. dockerd) at sandbox boot'",
+      "derived_from": [],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0461",
+          "kind": "analysis",
+          "locator": "children of CLM-0316",
+          "summary": "All functional children are supported (services spec, startup ordering, readiness gating, restart, logs, stop ordering, defaultUser, snapshot/filesystem handling, no-services unchanged), except: CLM-0340 is refuted (flaky runs_logs_and_stops_a_service, which also makes the PR's '0 failed' claim unverifiable); CLM-0334 (kind-smoke) and CLM-0339 (workspace test counts) are not_enough_info.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T23:59:33.443709750Z",
+          "seal": {
+            "by": "server",
+            "mac": "dfd12eb4b4f0e21115be47bdb2eb24773dcdee6563c2567a461af5d812c5eee4"
+          }
+        },
+        {
+          "id": "EVD-0464",
+          "kind": "analysis",
+          "locator": "children of CLM-0316",
+          "summary": "After the fix on 90a0af9, every child is supported except CLM-0334 (CI kind-smoke end to end), which is not_enough_info because nobody has run it. The earlier refuting child CLM-0340 is now supported.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T00:01:19.707914958Z",
+          "seal": {
+            "by": "server",
+            "mac": "995d6f269988803ae846ac6a1bcff828d8899c250687b8cefa5712da9a57a067"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The feature works as specified per its supported children, but a refuted child (an intermittently failing new test) blocks the roll-up. Fix: make runs_logs_and_stops_a_service deterministic (poll for the log line before stop()), rerun the workspace gate, then re-audit CLM-0340 and CLM-0339.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0461"
+          ],
+          "recorded_at": "2026-11-30T23:59:37.677244369Z",
+          "seal": {
+            "by": "server",
+            "mac": "db82c1b76e54765e8ef25f5aaf1d816cc6f4290c675d43dc07090f1119b29dd6"
+          }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "All children are supported except the end-to-end kind-smoke claim, which nobody has run; the no-regression half of the parent therefore rests on code and unit-test evidence only. Fix: let CI's kind-smoke workflow run on the PR head (or run it on a kind cluster) and record the pass in CLM-0334.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0464"
+          ],
+          "recorded_at": "2026-12-01T00:01:24.105526560Z",
+          "seal": {
+            "by": "server",
+            "mac": "08d4bf7aeee8a9ce02ecb269b1936bd38b41234a9c1ba8c99c38d50fb138f7fd"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-12-01T00:01:24.105526560Z",
+      "seal": {
+        "by": "server",
+        "mac": "98923f08f4c6fa8b30f1fabb4ff55d1a92505d4c94a7c323bc492683213c04e5"
+      }
+    },
+    {
+      "id": "CLM-0317",
+      "statement": "SandboxTemplateSpec and SandboxSpec have an optional `services` list whose entries carry name, command, args, env, user and an optional `ready` check naming exactly one of unixSocket or tcpPort.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #64: 'Add template `services` (name, command, args, env, user, optional readiness check such as a Unix socket path or TCP port)'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs",
+        "crates/sandbawks-types/src/sandbox_template.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0430",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-types --lib services --jobs 4 (3 passed); log target/i64-audit-logs/types-services.log",
+          "summary": "services_serialize_camel_case_and_omit_empty round-trips a ServiceSpec with name, command, ready.unixSocket, timeoutSeconds; services_validation asserts neither/both of unixSocket and tcpPort is rejected ('exactly one'). Fields declared on SandboxSpec (sandbox.rs:249) and SandboxTemplateSpec (sandbox_template.rs:158); ServiceSpec has name, command, args, env, user, ready (sandbox.rs:1315).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 1285,
+                "end": 1346
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:24.965415973Z",
+          "seal": {
+            "by": "server",
+            "mac": "856a8c33a676bcbb07b033b888652c45ef35f23031db864858393b35dd8c6863"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Fields exist on both specs and round-trip/validation tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0430"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.042180942Z",
+          "seal": {
+            "by": "server",
+            "mac": "f97f37eeec4167038f25020190a0c5fbd7b8f2e1a8b3009efebdcfbe91d21db2"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.042180942Z",
+      "seal": {
+        "by": "server",
+        "mac": "359db9947d44002617aaee1d16d743720f33f5f8edb69273909d08e891e1d27a"
+      }
+    },
+    {
+      "id": "CLM-0318",
+      "statement": "envd's run() starts the template services and waits for every readiness check before it binds either the HTTP /__state listener or the gRPC listener, and a service failure aborts startup.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #64: 'started by envd at boot before it reports ready'; PR body: 'It runs after volume populate and before any listener is bound'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/bin/envd.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0431",
+          "kind": "inspection",
+          "locator": "crates/envd/src/bin/envd.rs:795-837",
+          "summary": "Services::start_from_env().await.context(...)? at 800-802 precedes the HTTP TcpListener::bind (825) and the gRPC std TcpListener::bind (836); Services::start awaits every ReadyCheck::wait (services.rs:222-229) and returns Err on timeout, so run() returns Err before any bind. The only later bind (envd.rs:1097) is the supervisor's rebind after the gRPC listener already exists.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/bin/envd.rs",
+              "lines": {
+                "start": 793,
+                "end": 838
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:25.014618409Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd0e76874d9cc9fc203ab018129bfadce0c54e9aea10078a553a296a9d6b730c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code order and ? propagation put services start and every readiness wait before both binds; failure returns Err from run().",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0431"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.071504598Z",
+          "seal": {
+            "by": "server",
+            "mac": "70484cb4430962f8719333372206ba4fe66074638254a5557f27e49443d61f21"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.071504598Z",
+      "seal": {
+        "by": "server",
+        "mac": "5ebe70d66f0ba0124f728ce1e2fd3d16a442854ae593e8e36497393cdd0772cc"
+      }
+    },
+    {
+      "id": "CLM-0319",
+      "statement": "The sandbox Pod's readiness probe is a TCP check on envd's gRPC port, so the Pod cannot become Ready before envd has bound that port.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #64: 'The readiness probe already waits on envd'; PR body: 'the kubelet probe is a TCP check on the gRPC port'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/pod_adapter.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0432",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/pod_adapter.rs:2169-2176, 2265",
+          "summary": "readiness_probe is Probe{tcp_socket: TCPSocketAction{port: IntOrString::String(ENVD_PORT_NAME)}} (the gRPC port by name), attached as the envd container's readiness_probe at 2265. Probe code is not touched by this diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 2169,
+                "end": 2176
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:25.041060833Z",
+          "seal": {
+            "by": "server",
+            "mac": "7cb84ec72a184ab6c5e263bd1c2ecbef71357eebb798a18ba4f6e6f7dbe80bf9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The probe is a TCP socket check on the named gRPC port.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0432"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.095898299Z",
+          "seal": {
+            "by": "server",
+            "mac": "2644027b459c869085512aec50a72135c6fb730e3da54b70a5169d1de19fd0d6"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.095898299Z",
+      "seal": {
+        "by": "server",
+        "mac": "c87944ca0b25388b6017aab9a48af5e43fef03a1cf7d63b2096d092dc8c4a86b"
+      }
+    },
+    {
+      "id": "CLM-0320",
+      "statement": "A service whose readiness check never passes makes Services::start fail with NotReady after its timeout and stops the service it started.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #64: 'Gate envd's readiness on the services' readiness checks'; PR body: 'A timeout fails envd startup'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0433",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib services --jobs 4: a_service_that_never_gets_ready_fails_startup_and_is_stopped ... ok (log target/i64-audit-logs/envd-services.log)",
+          "summary": "Service with ready.unixSocket never created and timeoutSeconds=1: Services::start returns ServiceError::NotReady, and the child pid recorded by the script is gone within 5 s (killed via stop()). Code path services.rs:222-228.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 600,
+                "end": 628
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:25.067198266Z",
+          "seal": {
+            "by": "server",
+            "mac": "fc4d4c731b044e06175735639aaa9816069dd468b2dd3ea01a36aefaa3f39f25"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts NotReady and that the child is gone.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0433"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.121596766Z",
+          "seal": {
+            "by": "server",
+            "mac": "f919c564631c84a6ab921d00bf110aa37e2b9344b5cdcf295307be670d248613"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.121596766Z",
+      "seal": {
+        "by": "server",
+        "mac": "e281dd6fc6bd2dbf0636ddcda16c930b959b9d95db1c6ba9137a06154eb4e3b5"
+      }
+    },
+    {
+      "id": "CLM-0321",
+      "statement": "A readiness check passes only when a connection to its Unix socket or its 127.0.0.1 TCP port succeeds; the timeout defaults to 60 s and validation and the CRD cap it at 600.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'Readiness check connects to a Unix socket or loopback TCP port; timeout default 60 s, max 600.'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs",
+        "crates/sandbawks-types/src/sandbox.rs",
+        "deploy/crds/sandboxtemplates.sandbawks.dev.yaml"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0434",
+          "kind": "test",
+          "locator": "services.rs:264-306 (probe/wait), services.rs:60-61, sandbox.rs:1348,1446, crds timeoutSeconds min 1 max 600; tests ready_check_needs_exactly_one_target, services_validation (601 rejected) pass",
+          "summary": "ReadyCheck::probe is UnixStream::connect(path).is_ok() or TcpStream::connect(127.0.0.1, port).is_ok() (a stale socket file fails), DEFAULT_READY_TIMEOUT = 60 s; validate_services rejects timeoutSeconds 0 or >600 (test asserts 601 rejected); committed CRD has minimum 1, maximum 600. No test exercises a successful TCP connect, and the unix path is exercised by runs_logs_and_stops_a_service.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 264,
+                "end": 306
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:25.095167111Z",
+          "seal": {
+            "by": "server",
+            "mac": "72b44fb3675cf4a3ffc7d376b260bb74da75de4f3f5763fb01cdc6a55ce24c26"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Probe code connects (not file-exists), default 60 s, validation and CRD cap at 600 with a test for 601.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0434"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.142339067Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa820be86dcf767112c4d55188296244e5ddc9946046ebc398d237925a99b1a1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.142339067Z",
+      "seal": {
+        "by": "server",
+        "mac": "e120e51347a444b7b1d30861c2ad9cb4fd6b48ec17ef0300bd8e88cf315709af"
+      }
+    },
+    {
+      "id": "CLM-0322",
+      "statement": "A failed envd startup (a readiness timeout) exits envd with an error, and sandbox Pods use restartPolicy Never, so the Pod fails.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: 'A timeout fails envd startup and, with `restartPolicy: Never`, the Pod.'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/bin/envd.rs",
+        "crates/sandbawks-controller/src/pod_adapter.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0435",
+          "kind": "inspection",
+          "locator": "crates/envd/src/bin/envd.rs:537-548; crates/sandbawks-controller/src/pod_adapter.rs:2227",
+          "summary": "main's runtime block logs the error from run() and returns `result` (Err propagates through main() -> Result, nonzero exit); NotReady propagates from start_from_env via `?` at envd.rs:800-802. The Pod spec sets restart_policy: Some(\"Never\").",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/bin/envd.rs",
+              "lines": {
+                "start": 537,
+                "end": 548
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:25.125162900Z",
+          "seal": {
+            "by": "server",
+            "mac": "735845271f60c10b91ea0587dc835a7e6f29d92341504cf09dd5638ec9aa63f0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Error from start_from_env propagates out of run() and main; restart policy is Never.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0435"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.164022312Z",
+          "seal": {
+            "by": "server",
+            "mac": "a037c114b9646d666e417f3d0b8dda14b62ebd4c6976ec828968d54b8a61d48d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.164022312Z",
+      "seal": {
+        "by": "server",
+        "mac": "564201f6598944021b0ad6a2d1b99547de8ecfd637daee13a8927528ad8fb1f4"
+      }
+    },
+    {
+      "id": "CLM-0323",
+      "statement": "envd restarts a service that exits.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #64: 'envd supervises them: restart with backoff'; PR body: 'Restart always'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0436",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib services --jobs 4: restarts_an_exited_service ... ok",
+          "summary": "A service whose script appends a line to a counter file and exits is observed to run at least twice within 10 s; supervise loop at services.rs:406-446 relaunches after backoff regardless of exit status.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 581,
+                "end": 598
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:25.152661961Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea32b7d2663eb20d07819ab41da76b5007128d946455a6e181d69b1bd34cdd7d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test observes a second run of an exited service.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0436"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.189202027Z",
+          "seal": {
+            "by": "server",
+            "mac": "ccbde4fcd8a65d960fe17292e6ab844532e767edc8b1afcb39001b5e798f747d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.189202027Z",
+      "seal": {
+        "by": "server",
+        "mac": "da6ee840a6942404a31e28b55ed2a2c07a900f05b7f05270c6865cc5cc771ef3"
+      }
+    },
+    {
+      "id": "CLM-0324",
+      "statement": "The restart delay starts at 1 s, doubles up to 30 s, and resets to 1 s after a run of at least 30 s.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: 'backoff 1 s doubling to 30 s, reset after a 30 s run'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0437",
+          "kind": "analysis",
+          "locator": "crates/envd/src/services.rs:66-69, 406-446",
+          "summary": "BACKOFF_MIN=1s, BACKOFF_MAX=30s, HEALTHY_RUN=30s; after each exit, if started.elapsed() >= HEALTHY_RUN backoff resets to MIN, then sleeps backoff, then backoff=(backoff*2).min(MAX). Sequence 1,2,4,8,16,30. No test covers the schedule (the restart test runs the first 1 s delay only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 406,
+                "end": 446
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:25.177916999Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e99bcef149b7f3e5421910750223dfb11dce7c1e4bb61e21042231df07f4937"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Constants and loop implement exactly the stated schedule (analysis; no test of the schedule beyond the first restart).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0437"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.211544536Z",
+          "seal": {
+            "by": "server",
+            "mac": "9bb4795ec3fce24b2bab5633043a3f9fa828ad1c2214b43505ae6bb517558315"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.211544536Z",
+      "seal": {
+        "by": "server",
+        "mac": "a3cb22683c7cf58f7db6e1471efa0bdb98a5c256d8ca65374fde828705857467"
+      }
+    },
+    {
+      "id": "CLM-0325",
+      "statement": "Each line a service writes to stdout or stderr goes to envd's log (with a service field) and is appended to /var/tmp/envd/run/services/<name>.log, truncated at start.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #64: 'logs to a file and to envd's log stream'; PR body: 'envd's log plus `/var/tmp/envd/run/services/<name>.log` (truncated at start, not rotated)'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0438",
+          "kind": "inspection",
+          "locator": "crates/envd/src/services.rs:311-351, 363-403",
+          "summary": "open_log opens <dir>/<name>.log with create+write+truncate; spawn_log_reader reads stdout and stderr line by line, emits tracing::info!(service=%name, stream, \\\"{line}\\\") and writeln!(f, \\\"[{stream}] {line}\\\") to the shared file. launch() pipes both streams. Log dir const LOG_DIR=/var/tmp/envd/run/services (line 58).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 311,
+                "end": 351
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:46.546082066Z",
+          "seal": {
+            "by": "server",
+            "mac": "8bec6fcc43ace5cb350c5f70f41bb52657ff59058a87eb0fa910ccd106b9b8c9"
+          }
+        },
+        {
+          "id": "EVD-0439",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib services::tests::runs_logs --jobs 4 (run 3 times: 1 ok, 2 FAILED at services.rs:578)",
+          "summary": "The only test of the log file (runs_logs_and_stops_a_service) asserts the file contains '[stdout] hello-from-service' and fails intermittently (empty log), so it is not reliable evidence either way; see the separate flakiness claim.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 562,
+                "end": 579
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:46.591865817Z",
+          "seal": {
+            "by": "server",
+            "mac": "92e1055168a65d5a92ddc00c66a3eff066d7a7d1042d29dfd3894953ef983ee9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading shows both sinks and truncate-on-open; the only test of it is flaky (neutral, tracked in a separate refuted claim), so support rests on inspection, adequate at integrity level 2.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0438"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.232370628Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d9407e75d172d015fb41f35995f2ba2454d7aed593da955e6015b753aeb82cb"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.232370628Z",
+      "seal": {
+        "by": "server",
+        "mac": "a6556e1751aed30b5888500b43183aa9f971b0c502c9b45c46ca413386f0d98f"
+      }
+    },
+    {
+      "id": "CLM-0326",
+      "statement": "On shutdown envd calls Services::stop, after the servers drain and before write_snapshot writes the state file, on the normal path and on the serve-error path.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #64: 'stop on shutdown before the pause snapshot is taken'; PR body: 'before the state file is written'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/bin/envd.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0440",
+          "kind": "inspection",
+          "locator": "crates/envd/src/bin/envd.rs:934-940, 975-983",
+          "summary": "Serve-error path: services.stop().await at 937 precedes `write_snapshot` at 938. Normal path: after drain and drop(signal_tx), services.stop().await (980) precedes write_snapshot(&snapshot,&state_file) (982). Neutral note: the Pod sets no terminationGracePeriodSeconds (grep of pod_adapter.rs finds none), so the kubelet default 30 s bounds the sum of up to 16 sequential 10 s SIGTERM grace periods.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/bin/envd.rs",
+              "lines": {
+                "start": 934,
+                "end": 983
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:46.618461227Z",
+          "seal": {
+            "by": "server",
+            "mac": "55001f42a993dc7b04f466a322e432d55dfdc0cc4d2a00f6a4048f3023b734e4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both exit paths call services.stop() before write_snapshot. Note recorded in evidence: no terminationGracePeriodSeconds set, so the default 30 s bounds many sequential stops.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0440"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.252922677Z",
+          "seal": {
+            "by": "server",
+            "mac": "db815b4b1b9c05ba84a885d29c879f533e4cc3855d7311bfc712a926649cad90"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.252922677Z",
+      "seal": {
+        "by": "server",
+        "mac": "357b9e13df7701832087308094ed10b71ebf756a0b9ddaf777866ece6ef35968"
+      }
+    },
+    {
+      "id": "CLM-0327",
+      "statement": "Services::stop stops services in reverse start order, sending SIGTERM and then SIGKILL to the service's process group after 10 s if it has not exited.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: 'Stop is SIGTERM in reverse order, SIGKILL to the group after 10 s'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0441",
+          "kind": "inspection",
+          "locator": "crates/envd/src/services.rs:233-243, 448-466; STOP_GRACE line 64",
+          "summary": "stop() iterates running.into_iter().rev(), signals the supervisor which calls terminate(): kill(pid, SIGTERM), timeout(STOP_GRACE=10s, exit); on timeout kill(-pid, SIGKILL) to the group. SIGTERM goes to the leader pid only, not the group. The SIGKILL fallback has no test (the tests' children exit on SIGTERM).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 448,
+                "end": 466
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:46.644471564Z",
+          "seal": {
+            "by": "server",
+            "mac": "099c750f40a0da83dbb09a1d63170b634ef24b559fb2e1ab5d2f6066a3be8f7f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "stop() and terminate() implement reverse order, SIGTERM, then group SIGKILL after STOP_GRACE=10 s (analysis; the SIGKILL fallback is untested).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0441"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.273591478Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad8677869f3a18575d28b308f744282ccb60c34db33f82d00a1d4918526d523f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.273591478Z",
+      "seal": {
+        "by": "server",
+        "mac": "821b75b08f8f940d3cdb53795485cb764fc69ed8a3703d5bb45a23d23cbb2d1b"
+      }
+    },
+    {
+      "id": "CLM-0328",
+      "statement": "Services are spawned through the process-global orphan reaper (process::spawn_reaped), each in its own process group.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: 'children are spawned through the process-global orphan reaper'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs",
+        "crates/envd/src/process.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0442",
+          "kind": "inspection",
+          "locator": "crates/envd/src/services.rs:363-403; crates/envd/src/process.rs:694-709",
+          "summary": "launch() calls cmd.process_group(0) and crate::process::spawn_reaped(&mut cmd), which is global_reaper().spawn_registered(cmd); the Child is held (_child) and never waited on.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 363,
+                "end": 403
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:46.670462961Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d94bf40c124a917e0faf8d405d54ba9cc4b2e5332bfd2cddd18e7e9c3f6f0ff"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "launch() uses spawn_reaped and process_group(0).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0442"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.294757201Z",
+          "seal": {
+            "by": "server",
+            "mac": "711021c990898f146ab6cee97ce7405a464b8c94fa7b17526d489e867305b768"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.294757201Z",
+      "seal": {
+        "by": "server",
+        "mac": "c48fb8cdef45a3f504edca2712f8a396a1451ecbef3d7ccd0b5a3b61cc37d488"
+      }
+    },
+    {
+      "id": "CLM-0329",
+      "statement": "A service's user is resolved strictly at startup: an unknown user fails Services::start before any service starts, and with no user the service runs as envd.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'A service's `user` is resolved strictly at startup; with no `user` it runs as envd'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs",
+        "crates/envd/src/user.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0443",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib services --jobs 4: an_unknown_user_fails_before_anything_starts ... ok; user::tests (16 passed, log envd-user.log)",
+          "summary": "An entry with user no-such-user-xyz makes Services::start return ServiceError::User (resolve_named_user passes an empty default so decide() has no default-user leniency, user.rs:255-274); entries with user None map to None (services.rs:194-201) and run as envd. Test environment runs as non-root so it exercises the CannotSwitch/Unknown error path via decide, not a root-only switch.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 630,
+                "end": 639
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:46.700817471Z",
+          "seal": {
+            "by": "server",
+            "mac": "84d2dd29763bf94ebfac1abd99cd5a80b6c839585c6ebd443ed676e74ff2c104"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Unknown user errors before any spawn (test passes) and None means envd's identity.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0443"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.314994539Z",
+          "seal": {
+            "by": "server",
+            "mac": "637175ae88bf6224cda09584f145fe89165d02a324f426091d6d319ef2cc5c87"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.314994539Z",
+      "seal": {
+        "by": "server",
+        "mac": "e0400f0010493e1a1f3c06ed1f4225e3464629312915a31a2d88e4f698d50f86"
+      }
+    },
+    {
+      "id": "CLM-0330",
+      "statement": "The issue's dockerd example (user root, command dockerd, args --host=unix:///var/run/docker.sock --group=docker, ready.unixSocket /var/run/docker.sock) passes validate_services, is placed in SANDBAWKS_ENVD_SERVICES by the controller, and parses in envd.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #64: 'Example: {name: dockerd, user: root, command: dockerd, args: [\"--host=unix:///var/run/docker.sock\",\"--group=docker\"], ready: {unixSocket: /var/run/docker.sock}}'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/pod_adapter.rs",
+        "crates/envd/src/services.rs",
+        "crates/sandbawks-types/src/sandbox.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0444",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller --lib envd_gets_services_and_default_user_env (1 passed); cargo test -p envd --lib services (matches_the_controllers_definitions ok)",
+          "summary": "Controller test builds exactly {dockerd, args [--group=docker], user root, ready.unixSocket /var/run/docker.sock}, asserts the env JSON has name and ready.unixSocket; envd test serializes a ServiceSpec of the same shape and parses it with parse_entries (user root, unixSocket path, args). Neither test uses the issue's full args pair verbatim (--host=unix:///var/run/docker.sock is in envd's parses_the_controller_json test) and validate_services is exercised with this shape in services_validation.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 3631,
+                "end": 3691
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:57:46.730516108Z",
+          "seal": {
+            "by": "server",
+            "mac": "afa85df264b9cdb50269ed4d160922cf982d48ec7d0ce54c8712d447e7943092"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The example shape goes through validation, the controller env and envd's parser in passing tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0444"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.335127386Z",
+          "seal": {
+            "by": "server",
+            "mac": "962b7fe23bffe957d4acb268364ab3166d9752abe74ecf60825c5e97c3deff25"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.335127386Z",
+      "seal": {
+        "by": "server",
+        "mac": "6e795ecfcfc2ef0b56881b641117bbe61c83f5a43f5835eada4d334f4970c7e6"
+      }
+    },
+    {
+      "id": "CLM-0331",
+      "statement": "The template field defaultUser is inherited by the Sandbox (an explicit Sandbox value wins) and the controller passes it to envd as env var SANDBAWKS_ENVD_DEFAULT_USER, which is the name envd reads.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #64 scope comment: 'the issue also adds the template field `defaultUser`, which the controller passes to envd as env var SANDBAWKS_ENVD_DEFAULT_USER'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/pod_adapter.rs",
+        "crates/sandbawks-controller/src/reconcile.rs",
+        "crates/envd/src/user.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0445",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller --lib envd_gets_services_and_default_user_env; resolve_pod_inputs_inherits_and_validates_services (each 1 passed); envd services::matches_the_controllers_definitions",
+          "summary": "pod test: default_user ' dev ' yields env SANDBAWKS_ENVD_DEFAULT_USER='dev' on envd container (pod_adapter.rs:1836-1849). reconcile test: template defaultUser 'dev' inherited, explicit 'agent' wins. envd test asserts crate::user::DEFAULT_USER_ENV == sandbawks_types::ENVD_DEFAULT_USER_ENV, and user.rs:196 reads it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 1820,
+                "end": 1850
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:09.981515420Z",
+          "seal": {
+            "by": "server",
+            "mac": "f67bfdefa32ddc995bd46a7ba4bfc8c2ec3f16644cc7f6b2207e5d3dcc89fd59"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests show inheritance, override and the env var, and a pinned test ties the constant to envd's.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0445"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.356242599Z",
+          "seal": {
+            "by": "server",
+            "mac": "97203b1c89f15ddc23c9a10763a4cee6abc84d4d9375fc67781def814774a18e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.356242599Z",
+      "seal": {
+        "by": "server",
+        "mac": "10793bf24fe0baf2afaa3140107d4d73ec2a895a14ec3ecc3acefdb524d60ef8"
+      }
+    },
+    {
+      "id": "CLM-0332",
+      "statement": "For a Sandbox with no services and no defaultUser (or an empty list or blank user), pod_spec_for adds neither SANDBAWKS_ENVD_SERVICES nor SANDBAWKS_ENVD_DEFAULT_USER, so the Pod is unchanged.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #64: 'sandboxes without services must boot exactly as before'; PR body: 'only when set, so existing Pods are unchanged'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/pod_adapter.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0446",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller --lib envd_gets_services_and_default_user_env (1 passed; log ctl-podadapter.log)",
+          "summary": "Test asserts both env vars are None for a minimal Sandbox, and still None after services=Some([]) and default_user=Some(\\\"  \\\"). Code (pod_adapter.rs:1825-1849) pushes each env var only inside `if let Some(..).filter(non-empty)`. The only other non-test change in pod_spec_for is these two blocks; the diff does not alter probes, restart policy, volumes or containers.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 3634,
+                "end": 3691
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:10.024433849Z",
+          "seal": {
+            "by": "server",
+            "mac": "a93fb4d80df03344f569647c7d691114601d202888a7b8f8848f14d27fc8e377"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts the env vars are absent for unset, empty and blank inputs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0446"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.378654808Z",
+          "seal": {
+            "by": "server",
+            "mac": "0880bdff6d6782e320f78ab09e1377924128591833eadb55ca95719fd5486b20"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.378654808Z",
+      "seal": {
+        "by": "server",
+        "mac": "d673150dc6c60f388a68963d9bc53cc523d90b397b4a8e516422ae29f83aad50"
+      }
+    },
+    {
+      "id": "CLM-0333",
+      "statement": "envd with no services configured does nothing at boot: an unset or empty SANDBAWKS_ENVD_SERVICES parses to an empty list and Services::start with an empty list returns at once with no services running.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #64: 'sandboxes without services must boot exactly as before'; PR body: 'an empty list returns at once'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs",
+        "crates/envd/src/bin/envd.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0447",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib services --jobs 4: no_services_is_a_no_op ... ok; parses_the_controller_json ... ok",
+          "summary": "parse_entries(None) and parse_entries(\\\"\\\") return empty lists; Services::start(Vec::new()) returns at once (services.rs:187-189) with names() empty and stop() a no-op. The envd.rs change adds only this call plus two stop() calls that do nothing on an empty list.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 185,
+                "end": 190
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:10.047037940Z",
+          "seal": {
+            "by": "server",
+            "mac": "a46fbabe2463bf61e22938e165cee564fa6d2c400f2156425d2d84274a9e49fe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests show empty/unset parse to nothing and start() on an empty list is a no-op.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0447"
+          ],
+          "recorded_at": "2026-11-30T23:59:04.399609110Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6c27888d7615c4ebd37787ed7b0a899bc0a6360cf055358874a9575d8aed657"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:04.399609110Z",
+      "seal": {
+        "by": "server",
+        "mac": "e89c1474d6becf7f931d8686cf792e2df32149f1a510c359e42a81331181409d"
+      }
+    },
+    {
+      "id": "CLM-0334",
+      "statement": "The CI kind-smoke job (E2B SDK end to end) still passes with this change.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "demonstration",
+      "source": "Issue #64: 'CI kind-smoke runs the E2B SDK end to end'; PR body: 'kind-smoke not run locally (CI nightly)'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        ".github/workflows/kind-smoke.yaml"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0448",
+          "kind": "analysis",
+          "locator": ".github/workflows/kind-smoke.yaml (not run here); PR body 'kind-smoke not run locally'",
+          "summary": "kind-smoke was not run by the author and cannot be run in this audit (cluster, shared lock and CPU limits). Code analysis suggests no-services sandboxes are unchanged (see the no-services claims), but that is not an end-to-end run.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T23:58:10.068941737Z",
+          "seal": {
+            "by": "server",
+            "mac": "3fa7d02dda18d643b909d1fa4f6cd62ba4118e19f92ebf9af190d95f2fa04b60"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "kind-smoke was not run by the author and cannot be run here; code analysis only shows no-services Pods keep the same env and envd boot path. Fix: let CI's kind-smoke workflow run on the PR head (or run it on a kind cluster) and record its passing result.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0448"
+          ],
+          "recorded_at": "2026-11-30T23:59:29.047992552Z",
+          "seal": {
+            "by": "server",
+            "mac": "c46209c34a0183e93d3bed32847a7eb3f3e4eb4103dbaa167becdc41c2eaeb78"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:29.047992552Z",
+      "seal": {
+        "by": "server",
+        "mac": "0b60f06180f3edf1a0e8548885e353850bdf5a86944925078a961633330cd874"
+      }
+    },
+    {
+      "id": "CLM-0335",
+      "statement": "services are rejected when the effective persistence mode is snapshot: PersistenceMode::validate_services errors for Snapshot, and both the gateway (400 invalid_services) and the controller's resolve_pod_inputs call it.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #64: 'the interaction of services with snapshot pause/restore (gVisor) vs filesystem-mode cold boot must be addressed'; PR body: '`services` is rejected when the effective persistence mode is `snapshot` (gateway `invalid_services`, controller error)'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs",
+        "crates/sandbawks-api/src/routes/sandboxes.rs",
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0449",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-types --lib services (services_need_filesystem_persistence ok); cargo test -p sandbawks-api --lib services_admission (1 passed)",
+          "summary": "Snapshot.validate_services(true) is Err, Filesystem Ok. The gateway admit_services test asserts: default mode without claims (snapshot) with services is an error, with claims (implies filesystem) is Ok, and a bad name yields BadRequest code invalid_services; admit_services is wired into create_sandbox at sandboxes.rs:1177 using the template's services. Controller guard at reconcile.rs:3005-3010 calls effective_persistence.validate_services; no controller test feeds a snapshot-mode Sandbox with services to resolve_pod_inputs (the new controller test only covers a bad name).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 3005,
+                "end": 3010
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:10.092943585Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d0bf005dc50e4988accb5c559732db3cd528fbfc309e34cf92342686a55baa2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Type, gateway and controller all call the snapshot guard; type and gateway tests pass. The controller call site is untested directly (noted in evidence) but is a two-line call on the same tested function.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0449"
+          ],
+          "recorded_at": "2026-11-30T23:59:29.085677692Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab7ba872c3aeedef7e4b46a1243512d0d6f6f3889f91a7ea0e4d32a49366ce3b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:29.085677692Z",
+      "seal": {
+        "by": "server",
+        "mac": "d3c1bfbbf59aee625dfb53399cef5c68e34bae8ef8910db4b5364da15feb6896"
+      }
+    },
+    {
+      "id": "CLM-0336",
+      "statement": "In filesystem mode both Pod-creation paths (initial create and resume) resolve the Sandbox through resolve_pod_inputs and build the Pod with pod_spec_for, so a resumed Pod carries SANDBAWKS_ENVD_SERVICES and its envd starts the services again at boot.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: 'In `filesystem` mode the Pod is deleted on pause and the resumed envd starts the services again (cold boot).'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs",
+        "crates/sandbawks-controller/src/pod_adapter.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0450",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-controller/src/state_machine.rs:403-410, 522; reconcile.rs:3790; pod_adapter.rs:2810",
+          "summary": "resume_action(Filesystem) = Action::CreatePod and (Paused, ResumeRequested) => (Resuming, resume_action(mode)); Action::CreatePod calls resolve_pod_inputs (reconcile.rs:3790) and adapter.create_pod -> pod_spec_for (pod_adapter.rs:2810), which sets SANDBAWKS_ENVD_SERVICES from the resolved spec. envd reads it on every boot (envd.rs:800). No test drives a filesystem pause/resume with services end to end.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/state_machine.rs",
+              "lines": {
+                "start": 403,
+                "end": 410
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:10.114673291Z",
+          "seal": {
+            "by": "server",
+            "mac": "bdf0fd67453a033746e687d42484282bd2d39a364b9c0504f4c25838bd70962a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Filesystem resume maps to Action::CreatePod, which goes through resolve_pod_inputs and pod_spec_for, so the env is set and envd starts services on every boot. Analysis only, no end-to-end test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0450"
+          ],
+          "recorded_at": "2026-11-30T23:59:29.108987464Z",
+          "seal": {
+            "by": "server",
+            "mac": "71532afbc68bedd989b8beb9e47fb78e193f3d2cfbc3be8ae257edbfe75a0f40"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:29.108987464Z",
+      "seal": {
+        "by": "server",
+        "mac": "15d48aaa8175901c855126b9cef4090e5cfc6fc4fa6758d07e1ac6e1ac7597f8"
+      }
+    },
+    {
+      "id": "CLM-0337",
+      "statement": "The Sandbox's services and defaultUser override the template's, and resolve_pod_inputs rejects a malformed service.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'The Sandbox value wins over the template's, as for `volumes`.'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0451",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller --lib resolve_pod_inputs_inherits_and_validates_services (1 passed)",
+          "summary": "Test: absent Sandbox slots inherit services ['dockerd'] and default_user 'dev'; explicit Some([]) services and 'agent' win; a template service named Bad_Name errors with 'DNS-1123'. Code reconcile.rs:2820-2822, 2917-2922 (fill_* only when Sandbox slot is None).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 6340,
+                "end": 6370
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:10.135974885Z",
+          "seal": {
+            "by": "server",
+            "mac": "156e36f81d2cf7da39ddc01370e26abc215560a68370f4c7cf8527a8224442b1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test covers inherit, explicit override (including empty list) and rejection of a malformed service.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0451"
+          ],
+          "recorded_at": "2026-11-30T23:59:29.140767686Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff3aea1acf7a61e20bab67faab8cd606c5c7a8208293723eda33cf62fb449c6e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:29.140767686Z",
+      "seal": {
+        "by": "server",
+        "mac": "40f3c55c9130208d42527ed9cca89aabd7c07b21edf43593b0d074df6e59bf1e"
+      }
+    },
+    {
+      "id": "CLM-0338",
+      "statement": "Regenerating the CRDs with crdgen produces output identical to the committed deploy/crds.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "PR body: 'crdgen run; the diff is committed and a rerun is clean.'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "deploy/crds/sandboxes.sandbawks.dev.yaml",
+        "deploy/crds/sandboxtemplates.sandbawks.dev.yaml"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0452",
+          "kind": "demonstration",
+          "locator": "cargo run -p sandbawks-types --bin crdgen -- /tmp/claude-1000/crds-i64 && diff -ru deploy/crds /tmp/claude-1000/crds-i64 (exit 0, empty diff; target/i64-audit-logs/crdgen.diff)",
+          "summary": "Same command CI runs (ci.yml:240-241); the diff is empty, so the committed CRDs match the generator at HEAD.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": ".github/workflows/ci.yml",
+              "lines": {
+                "start": 239,
+                "end": 241
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:10.162450627Z",
+          "seal": {
+            "by": "server",
+            "mac": "abb950d74b1abbbda4698cec5ea9395499eef16a41aa6123a35c09bfa5b23e1a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The CI crdgen command was rerun and diff is empty.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0452"
+          ],
+          "recorded_at": "2026-11-30T23:59:29.162151979Z",
+          "seal": {
+            "by": "server",
+            "mac": "be72e96914ef8b19ef5a01ba7b557936105dc7eadff2475dec2abd11ff74ab85"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:29.162151979Z",
+      "seal": {
+        "by": "server",
+        "mac": "0519d8415cc8443b1206fa02fd444ad18f2dc53588601d2842640390ddc6d527"
+      }
+    },
+    {
+      "id": "CLM-0339",
+      "statement": "`just check` passes with cargo test --workspace --all-targets: 1230 passed, 0 failed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'fmt-check, clippy -D warnings, `cargo test --workspace --all-targets`: 1230 passed, 0 failed.'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0454",
+          "kind": "test",
+          "locator": "not rerun: the full workspace suite is barred in this audit; targeted runs on head are in target/i64-audit-logs/",
+          "summary": "Targeted reruns of the new tests passed except runs_logs_and_stops_a_service, which fails intermittently (about 3 of 4 runs here), so the claimed 0 failures is not reproducible for the envd crate. The 1230 count and fmt/clippy results were not rechecked.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 562,
+                "end": 579
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:21.383327646Z",
+          "seal": {
+            "by": "server",
+            "mac": "f57b77a462688fdc3fa22212ef489cfd1fa8bf642568279a69ee7a330f6c777f"
+          }
+        },
+        {
+          "id": "EVD-0463",
+          "kind": "log",
+          "locator": "target/i64-logs/check-gate2.log (author's `just check` run, read not rerun): exit=0, 72 'test result: ok' lines summing to 1230 passed, 0 failed; own rerun: cargo test -p envd --jobs 4 (148 passed, 0 failed)",
+          "summary": "I summed the passed/failed counts in the author's raw gate log (1230 / 0, exit 0), which matches the PR text, and confirmed the previously failing envd crate is green in my own run. I could not rerun the workspace suite (barred), and did not recheck fmt or clippy.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:01:11.941391606Z",
+          "seal": {
+            "by": "server",
+            "mac": "36ccb5c6924dfede76907390631464400c56e2da2155e53e66385f7b4a47d7db"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The workspace suite may not be rerun in this audit, and a targeted rerun found an intermittently failing envd test, which makes '0 failed' doubtful but is not a workspace run. Fix: fix the flaky runs_logs_and_stops_a_service test, rerun `flock -o /tmp/sandbawks-epic65-gate.lock just check` on the final head and update the PR description with the counts it prints.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0454"
+          ],
+          "recorded_at": "2026-11-30T23:59:29.184402236Z",
+          "seal": {
+            "by": "server",
+            "mac": "a3b0fe9458b011a5534017603aba48d44c8b7127e4cd650a0dcd9b895d29164b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The raw gate log shows exit 0 and 1230 passed, 0 failed, matching the PR, and the envd crate that had the failing test is green in my own run. The workspace run itself is the author's log, not mine.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0463"
+          ],
+          "recorded_at": "2026-12-01T00:01:19.687021756Z",
+          "seal": {
+            "by": "server",
+            "mac": "30fc79d1e4cbd5db1b6dcc06dd45091b0de92313eafde70469e46b2206925e53"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-12-01T00:01:19.687021756Z",
+      "seal": {
+        "by": "server",
+        "mac": "79da47e3fc1bd3eed3c893b7121fec25a06f6fc8257107453ed7fe783ec40b9e"
+      }
+    },
+    {
+      "id": "CLM-0340",
+      "statement": "The envd unit test runs_logs_and_stops_a_service passes on every run.",
+      "kind": "non_functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: '1230 passed, 0 failed' implies a deterministic suite",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0453",
+          "kind": "test",
+          "locator": "flock -o /tmp/sandbawks-epic65-gate.lock nice -n 19 cargo test -p envd --lib services::tests::runs_logs --jobs 4, repeated 3 times: 1 passed, 2 failed (panic at crates/envd/src/services.rs:578); also failed in the full 'services' filter run (7 passed, 1 failed), log target/i64-audit-logs/envd-services.log",
+          "summary": "The test pre-binds the readiness socket, so the service is 'ready' immediately; it then calls stop() (SIGTERM) without waiting for the shell to run `echo hello-from-service`. When SIGTERM wins the race the log file is empty and the assertion at line 578 fails with an empty message. 3 of 4 runs failed overall.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 562,
+                "end": 579
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:21.350983733Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4ce00d52a2aad15868089da8d65073de1348e469838b99bb3dc821656cf6996"
+          }
+        },
+        {
+          "id": "EVD-0462",
+          "kind": "test",
+          "locator": "5 x `flock -o /tmp/sandbawks-epic65-gate.lock nice -n 19 cargo test -p envd --lib services:: --jobs 4` on 90a0af9 (8 passed, 0 failed each); then `cargo test -p envd --jobs 4` whole crate (148 passed, 0 failed); logs target/i64-audit-logs/envd-services-rerun.log, envd-full.log",
+          "summary": "Commit 90a0af9 changes runs_logs_and_stops_a_service to poll up to 10 s for '[stdout] hello-from-service' in sock.log before s.stop(), removing the race. Previously 3 of 4 runs failed; now 5 of 5 runs pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 562,
+                "end": 589
+              },
+              "commit": "90a0af94863f1425f199ef1f8c4295ce975993cb"
+            }
+          },
+          "recorded_at": "2026-12-01T00:01:11.899619993Z",
+          "seal": {
+            "by": "server",
+            "mac": "19ae581359057d8b8ad3c5a7a421847842a9075a3cdc7c49033d46d2aab8845b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The test fails in 3 of 4 runs here: it marks the service ready via a pre-bound socket, then stops it immediately, racing the shell's echo, so the log file is sometimes empty. Fix: in runs_logs_and_stops_a_service (crates/envd/src/services.rs:562-579) wait, with a deadline, until the log file contains 'hello-from-service' (or have the script create a marker the test polls) before calling s.stop(), then assert.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0453"
+          ],
+          "recorded_at": "2026-11-30T23:59:29.207450536Z",
+          "seal": {
+            "by": "server",
+            "mac": "20dcaccb9aeb7529326562434ec85fbb50f8fcb518bc45f52f952f761f4fddab"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 90a0af9: the test now waits for the log line before stop(), and passed 5 of 5 runs here (previously 3 of 4 failed).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0462"
+          ],
+          "recorded_at": "2026-12-01T00:01:19.664298161Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c04b6bac9a0919b4b96361a6a819e012c7fd9aaf313f2f09acf1308fd1d692c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-12-01T00:01:19.664298161Z",
+      "seal": {
+        "by": "server",
+        "mac": "5345e114e89f1caa8c3ebd84937755543fd9fafd8b89d684948d4dbef24aaa95"
+      }
+    },
+    {
+      "id": "CLM-0341",
+      "statement": "The changelog note, the Sandbox and SandboxTemplate reference pages and the Kata how-to document services and defaultUser.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'reference and Kata how-to docs, changelog note'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/custom-resources/sandbox.md",
+        "site/src/content/docs/reference/custom-resources/sandboxtemplate.md",
+        "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md",
+        "changelog/20261130T235134Z-issue-64-template-services.md"
+      ],
+      "tags": [
+        "from-issue:64"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0455",
+          "kind": "inspection",
+          "locator": "git diff origin/milestone/65-docker-in-sandbox..HEAD -- changelog site/",
+          "summary": "changelog/20261130T235134Z-issue-64-template-services.md (52 lines), sandbox.md (+56: services table, supervision, snapshot rule, default user), sandboxtemplate.md (services and defaultUser rows and inheritance rows) and run-sandboxes-on-kata-containers.md (+25: dockerd example with defaultUser) were added. Their stated behavior (1-30 s backoff, 10 s SIGKILL, log path, snapshot rejection) matches services.rs and sandbox.rs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+              "lines": {
+                "start": 1,
+                "end": 5
+              },
+              "commit": "3e445361fd336edfb9e191d6e68393898299f236"
+            }
+          },
+          "recorded_at": "2026-11-30T23:58:21.407589465Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe68e596e6d0f510423fa513557ff563fac8610a827778bd3df11a0f39aa070b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four documents exist in the diff and describe the behavior the code implements.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0455"
+          ],
+          "recorded_at": "2026-11-30T23:59:29.228822699Z",
+          "seal": {
+            "by": "server",
+            "mac": "56a8695c9677a98149c1997fb960ab10dacffa3a7ae3c291d0a00d46c3055f35"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:56:52.066146544Z",
+      "updated_at": "2026-11-30T23:59:29.228822699Z",
+      "seal": {
+        "by": "server",
+        "mac": "e32bb508e2ec8ace542e15523fdb669dd89f0d89b380027180e5495704383b6a"
       }
     }
   ]
