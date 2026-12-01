@@ -573,9 +573,19 @@ mod tests {
         });
         let s = Services::start(vec![e], dir.path()).await.expect("ready");
         assert_eq!(s.names(), ["sock"]);
+        // The service is ready as soon as the stand-in socket accepts, so wait
+        // for the shell to have printed before stopping it.
+        let path = dir.path().join("sock.log");
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            let log = std::fs::read_to_string(&path).unwrap_or_default();
+            if log.contains("[stdout] hello-from-service") {
+                break;
+            }
+            assert!(Instant::now() < deadline, "no service output: {log:?}");
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
         s.stop().await;
-        let log = std::fs::read_to_string(dir.path().join("sock.log")).expect("log");
-        assert!(log.contains("[stdout] hello-from-service"), "{log}");
     }
 
     #[tokio::test(flavor = "multi_thread")]
