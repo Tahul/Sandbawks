@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 375,
+  "next_claim_seq": 398,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "260320406d05f7a2cb6a95fa579aa18c3f1a79b596e3addbcb23cc074f335676"
+    "mac": "3b083222a416b0c887e1f2cac0e4f235780dbf332fb5f2cba1a9d98f87a0ec62"
   },
-  "next_evidence_seq": 552,
+  "next_evidence_seq": 592,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "67639faeabf31113faeac02f996d8ab61f150e3908da086dd2115f9479002b53"
+    "mac": "9605d91f7be358f13483ab5abaa1dd305f80ac76559748898bb27debf906e309"
   },
   "claims": [
     {
@@ -14041,6 +14041,28 @@
             "by": "server",
             "mac": "f104fbcaa1c7ab10fbe01a2e945a6fc5cfe1f0f23a908da5d8286573c6fae202"
           }
+        },
+        {
+          "id": "EVD-0575",
+          "kind": "inspection",
+          "locator": "crates/envd/src/populate.rs:254-280",
+          "summary": "At head Owner::resolve still returns None unless Uid::effective().is_root() and, after the default-user substitution, a uid or gid is Some; chown still uses the no-follow path. The default user's ids now count as supplied ids (broadened source, same gate).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 254,
+                "end": 280
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:30:30.387164539Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d2e6c39430152392dfb2f812b545efa5287a27559bb7d4ddda095af77afc8f6"
+          }
         }
       ],
       "verdicts": [
@@ -14056,13 +14078,26 @@
             "by": "server",
             "mac": "f17e99161e3828eb52ada707910420e96b9a4db6c662e3d82f2e7398bbe1215f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head after the diff touched Owner::resolve; root gate and no-follow chown unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0575"
+          ],
+          "recorded_at": "2026-12-01T01:30:37.404499430Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e0aff670197cfd7addc50714d835922840443d37e9324a1ab21040fba0b4b61"
+          }
         }
       ],
       "created_at": "2026-11-30T12:55:58.164342931Z",
-      "updated_at": "2026-11-30T12:57:20.879221953Z",
+      "updated_at": "2026-12-01T01:30:37.404499430Z",
       "seal": {
         "by": "server",
-        "mac": "f78284ffbed490c7b1e408d145f82bb4a0b674b5640959e5307ee49430956d28"
+        "mac": "fc565dfb5fb4565f51268e323c75cdb6596071bf2211ca9a4c6aba432a51107c"
       }
     },
     {
@@ -14436,6 +14471,28 @@
             "by": "server",
             "mac": "2472c76424508334f145307b98c95b36a6892b54d6aa366db13cae60fc08815e"
           }
+        },
+        {
+          "id": "EVD-0578",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/how-to/keep-sandbox-files-on-persistent-volumes.md:140-200; sandbox.md:368-373",
+          "summary": "The populate-from how-to section and the sandbox.md reference entry still exist at head with expanded ownership text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/how-to/keep-sandbox-files-on-persistent-volumes.md",
+              "lines": {
+                "start": 140,
+                "end": 200
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:30:30.600693965Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b826ba21e600e8abb495991635638d8d429186e598a34a1b435ce6be3a76676"
+          }
         }
       ],
       "verdicts": [
@@ -14464,13 +14521,26 @@
             "by": "server",
             "mac": "61a598e9c5b49a9f7bcd6d0892876942a21ee1f39d124427d39875627dc7fc46"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: sections remain.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0578"
+          ],
+          "recorded_at": "2026-12-01T01:30:37.503703618Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c133ebe94d51113d9825b4765b64f4f524979ab08da47387269af53192b6e2d"
+          }
         }
       ],
       "created_at": "2026-11-30T12:55:58.164342931Z",
-      "updated_at": "2026-11-30T13:31:42.988349125Z",
+      "updated_at": "2026-12-01T01:30:37.503703618Z",
       "seal": {
         "by": "server",
-        "mac": "99b0e81af0dc376f8e5411ab6c34032b27790a1072cb2c97507e9f35b8c42e85"
+        "mac": "3e59ea15262e06f316aeb985f5be0fc6127b0d79372e8874db0467c421b503c6"
       }
     },
     {
@@ -14907,6 +14977,28 @@
             "by": "server",
             "mac": "a6c1a864d445a7312f8e45384109047f3154375f2dfdadb25eecd8b14817abd0"
           }
+        },
+        {
+          "id": "EVD-0577",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/how-to/keep-sandbox-files-on-persistent-volumes.md:164-200 at 7177965",
+          "summary": "This PR changed only the ownership paragraph (around lines 163-177); the error-naming sentence about envd and the controller is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/how-to/keep-sandbox-files-on-persistent-volumes.md",
+              "lines": {
+                "start": 164,
+                "end": 200
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:30:30.529346139Z",
+          "seal": {
+            "by": "server",
+            "mac": "be6d4bb5361205d316cbe4199f828d5410ac570a297ad3d5a003ab03b03e862c"
+          }
         }
       ],
       "verdicts": [
@@ -14935,13 +15027,26 @@
             "by": "server",
             "mac": "4b0889fc646bc5598c00eba783ac4bb666677a028b2fafaf51352fb1b144e11b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: the sentence is untouched by this PR.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0577"
+          ],
+          "recorded_at": "2026-12-01T01:30:37.476025697Z",
+          "seal": {
+            "by": "server",
+            "mac": "71d4a8b414bcaab12ea4d2520691669f292e09220d1763611862d972e4cafbc1"
+          }
         }
       ],
       "created_at": "2026-11-30T12:59:16.899987026Z",
-      "updated_at": "2026-11-30T13:31:44.454908433Z",
+      "updated_at": "2026-12-01T01:30:37.476025697Z",
       "seal": {
         "by": "server",
-        "mac": "7170f6634a69bf4f67bb390e7f4c51af42ceeaf116abcc5a8db2557bd6e939ae"
+        "mac": "0ca8bcb1d74b9e20cc806df7770dfeb3eadf423af0f02943311039c23eda9cea"
       }
     },
     {
@@ -15044,6 +15149,28 @@
             "by": "server",
             "mac": "ce99741087fe820e51c9846464e1546aea35096141c309706a747fbcd3baab98"
           }
+        },
+        {
+          "id": "EVD-0576",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib populate (18 passed, 0 failed) at 7177965",
+          "summary": "source_containing_the_mount_is_rejected_even_via_symlink and source_overlapping_mount_is_rejected_even_via_symlink pass at head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 154,
+                "end": 190
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:30:30.455649623Z",
+          "seal": {
+            "by": "server",
+            "mac": "9fde15f16b64084ac57057e5ddb4ffaab7accbb8218f39847e0f9c67e0a9f886"
+          }
         }
       ],
       "verdicts": [
@@ -15059,13 +15186,26 @@
             "by": "server",
             "mac": "c2f4d4f407d1e6fc89e013e9dbecc91afb555d94701812ef4e9ec7ca0f6862f5"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: the overlap tests pass after the populate_volume split.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0576"
+          ],
+          "recorded_at": "2026-12-01T01:30:37.448278676Z",
+          "seal": {
+            "by": "server",
+            "mac": "b65614fe2ca8271e8b86d25c3d374da36c58a2023f440f3d0eba9288018944ce"
+          }
         }
       ],
       "created_at": "2026-11-30T13:30:47.247593399Z",
-      "updated_at": "2026-11-30T13:31:06.120691929Z",
+      "updated_at": "2026-12-01T01:30:37.448278676Z",
       "seal": {
         "by": "server",
-        "mac": "9aecf460f103c55563fdd8ef1e8d5f1865ae95c31ccf3eee51668911605255f2"
+        "mac": "b0cc9db3d42e3f29935103f1939b95d93aa10182217ca3acfa85a839d62a5f66"
       }
     },
     {
@@ -27536,6 +27676,1892 @@
       "seal": {
         "by": "server",
         "mac": "9fe774147c1bf8853d5c4d4568a12190c198c47eacc7ab7add3e48952361ebba"
+      }
+    },
+    {
+      "id": "CLM-0375",
+      "statement": "Issue #74 is delivered: envd seeds populate-from volumes as the template's default user when it runs as root, and the Docker-on-Kata how-to is complete.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://git.hypotheosis/hypotheosis/Sandbawks/issues/74 title",
+      "derived_from": [],
+      "artifacts": [
+        "crates/envd/src/populate.rs",
+        "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0574",
+          "kind": "analysis",
+          "locator": "children of CLM-0375",
+          "summary": "Behavior and docs children are supported, but the issue's explicit test requirements for 'explicit runAsUser takes precedence' (CLM-0384) and 'missing user falls back' (CLM-0385) are refuted: the tests inject closures and bypass default_user_ids.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-01T01:30:06.529508748Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec66d3fdea6745f63e156011aa349270e8cf363de14e1322be261b8ddbea2d9e"
+          }
+        },
+        {
+          "id": "EVD-0588",
+          "kind": "analysis",
+          "locator": "children of CLM-0375",
+          "summary": "At 697e933 the test children CLM-0384 and CLM-0385 are supported, as are all behavior and docs children. The only refuted child is CLM-0393, a stale test count in the PR body (1252 vs 1253).",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T01:32:40.850721488Z",
+          "seal": {
+            "by": "server",
+            "mac": "c98724c6ad73663fd2312c6e68ad96443629f86b98c3c4fc05a02cc2b51cc015"
+          }
+        },
+        {
+          "id": "EVD-0591",
+          "kind": "analysis",
+          "locator": "children of CLM-0375",
+          "summary": "All active children are supported at 697e933: requirement, test and docs claims plus the PR-body claims, including the corrected 1253 count (CLM-0396) and the uid 0 run (CLM-0397). CLM-0393 is retired.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T01:33:20.588761918Z",
+          "seal": {
+            "by": "server",
+            "mac": "231749f25b66d45ef023e99bd14350de171b854f0940a0674f15c147aaf5672c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Two required tests (explicit runAsUser precedence, missing user fallback) do not test the real paths. Fix: make default_user_ids take the root flag, env value and passwd text as parameters, then add tests for explicit runAsUser beating a present default user and for an absent default user returning None and still seeding, so CLM-0384 and CLM-0385 can be re-audited.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0574"
+          ],
+          "recorded_at": "2026-12-01T01:30:10.926510018Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b671668e55822fb57bb10b776a5178b30fe5a4f4eba58b68624d262e8ad4bc9"
+          }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "All requirement, test and docs children are supported at 697e933; the one refuted child is CLM-0393, a stale test count in the PR body, so the roll-up cannot be marked supported yet. Fix: edit the PR body's validation line from 1252 to 1253 tests, then re-audit CLM-0393 and record the parent as supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-12-01T01:32:49.833900345Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f726529dc44d98cc540f6d1d3734f47a66b0bebda898538b4dbc29e5dcce087"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every active child is supported at 697e933.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0591"
+          ],
+          "recorded_at": "2026-12-01T01:33:26.458266499Z",
+          "seal": {
+            "by": "server",
+            "mac": "9dfea1b9d8c8797be2771d0dd74c0366ca9b3db0d5273b29bf91dfd0fcbd698a"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:33:26.458266499Z",
+      "seal": {
+        "by": "server",
+        "mac": "d0f356991a8d9a47ef8a2b9fc3b0479268702a796fc39ea44e0bcf683868dba3"
+      }
+    },
+    {
+      "id": "CLM-0376",
+      "statement": "When envd runs as root, SANDBAWKS_ENVD_DEFAULT_USER names an account in /etc/passwd, and the entry names no non-root uid, populate_volume chowns the copied files and directories (including nested ones) to that account's uid and primary gid from /etc/passwd.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #74: 'envd seeds populate-from volumes owned by the default user's uid and primary gid, resolved from the image's account database'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0552",
+          "kind": "inspection",
+          "locator": "crates/envd/src/populate.rs:202-218,254-275",
+          "summary": "default_user_ids returns None unless root and entry uid not explicit non-root; reads env var, /etc/passwd, returns (uid,gid) of the named account; Owner::resolve substitutes those for pod ids; copy_tree_no_clobber receives owner.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 202,
+                "end": 275
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:30.634233795Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c0527e66ca32098bc2a5a4df802b9a8ea72163f40aa6faac1a347794785ee21"
+          }
+        },
+        {
+          "id": "EVD-0553",
+          "kind": "test",
+          "locator": "docker create -u 0 debian:stable-slim /t populate:: (envd lib test binary copied in, uid 0): populate::tests::root_seeds_tree_symlinks_and_marker_as_the_default_user ... ok (18 passed, 0 failed)",
+          "summary": "Ran the envd test binary as real root (uid 0, id -u printed 0) in a container; root test asserts nested dirs/files are 4242:4343 and passed. Injects ids via closure, so passwd parsing is covered separately.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 587,
+                "end": 611
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:30.666706428Z",
+          "seal": {
+            "by": "server",
+            "mac": "d36502b527753f6edd9d427de400235875329bf481394d12d66500c97f4037d4"
+          }
+        },
+        {
+          "id": "EVD-0582",
+          "kind": "test",
+          "locator": "populate.rs:202-241 (default_user_ids, default_user_ids_from); default_user_ids_follow_the_precedence_rules (root, no uid, dev -> (1234,2345)); uid 0 docker run 19 passed",
+          "summary": "After the refactor the lookup is a pure function returning the account's uid/primary gid, now asserted directly; the root seeding test still passes as real root.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 202,
+                "end": 241
+              },
+              "commit": "697e933dd37f7120f054ebffd32c2e362b8e6722"
+            }
+          },
+          "recorded_at": "2026-12-01T01:32:23.904860223Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b37d6e0a80281c47151022bfc012a35dd6b4bced58b0f112605fa039e47a19a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code path reads env, passwd, and substitutes ids; real-root run of the root test passed with ownership 4242:4343 on nested paths.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0552",
+            "EVD-0553"
+          ],
+          "recorded_at": "2026-12-01T01:29:26.540324899Z",
+          "seal": {
+            "by": "server",
+            "mac": "7489c4f54a3f17113e487d1ab5c2217a9341015f864be98b63e747556aa9a1c4"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited after refactor at 697e933.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0582"
+          ],
+          "recorded_at": "2026-12-01T01:32:40.659929563Z",
+          "seal": {
+            "by": "server",
+            "mac": "07929c1ad52d6868cfa8dfd8e4e4d1507725e0d9a69d6820de9742e3c8ddb64f"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:32:40.659929563Z",
+      "seal": {
+        "by": "server",
+        "mac": "1cc8586bde4d908812fe56e778075f1706ff561b08bd6ed7eaa047a40ac8b621"
+      }
+    },
+    {
+      "id": "CLM-0377",
+      "statement": "The ownership resolution reads the account database with crate::user::parse_passwd (the parser envd uses for request users) and the SANDBAWKS_ENVD_DEFAULT_USER variable name crate::user::DEFAULT_USER_ENV.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #74: 'resolved from the image's account database the way envd resolves users for requests (crates/envd/src/user.rs)'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs",
+        "crates/envd/src/user.rs"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0554",
+          "kind": "inspection",
+          "locator": "crates/envd/src/populate.rs:202-218; crates/envd/src/user.rs:61,97-98",
+          "summary": "default_user_ids uses crate::user::DEFAULT_USER_ENV and crate::user::parse_passwd on /etc/passwd. It does not call user::decide/resolve_named_user, and deliberately skips the SDK 'user' fallback that default_user() applies for requests (documented in configured_default_user).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 202,
+                "end": 218
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:30.698136437Z",
+          "seal": {
+            "by": "server",
+            "mac": "892ed277ebecc6e99946f660f84793f7696358079e706326c03d37cda795cb2c"
+          }
+        },
+        {
+          "id": "EVD-0583",
+          "kind": "inspection",
+          "locator": "populate.rs:202-241",
+          "summary": "default_user_ids reads crate::user::DEFAULT_USER_ENV and /etc/passwd (only when root) and default_user_ids_from parses with crate::user::parse_passwd. Same properties as before; still not user::decide.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 202,
+                "end": 241
+              },
+              "commit": "697e933dd37f7120f054ebffd32c2e362b8e6722"
+            }
+          },
+          "recorded_at": "2026-12-01T01:32:23.993525626Z",
+          "seal": {
+            "by": "server",
+            "mac": "33ff3e939fe4598e07e52f25de8b157572087d38002694413e45db5f5b18251b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Uses user::parse_passwd and user::DEFAULT_USER_ENV; it is a parallel lookup rather than user::decide, and skips the 'user' SDK fallback by design (disclosed).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0554"
+          ],
+          "recorded_at": "2026-12-01T01:29:26.582110539Z",
+          "seal": {
+            "by": "server",
+            "mac": "87f4636a3943b632b7dcd25f180f66aa733789f70c02c761071c7f847451758a"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 697e933: still uses user::parse_passwd and DEFAULT_USER_ENV.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0583"
+          ],
+          "recorded_at": "2026-12-01T01:32:40.688486157Z",
+          "seal": {
+            "by": "server",
+            "mac": "d77845a3d54e8226cf694d1f17d5b12369c91d7a2553b65d81bbb322ead08854"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:32:40.688486157Z",
+      "seal": {
+        "by": "server",
+        "mac": "2749170a8d6d43b72b7a8eea9a3f492b1eb588d93f2f76dbf2d1477481ef599b"
+      }
+    },
+    {
+      "id": "CLM-0378",
+      "statement": "The .sandbawks-populated marker is written with the same Owner (default user's uid and gid) as the copied tree.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #74: 'The .sandbawks-populated marker follows the same ownership.'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0555",
+          "kind": "test",
+          "locator": "populate.rs:193 write_marker(&marker, owner); test root_seeds_tree_symlinks_and_marker_as_the_default_user (seeded_ids includes MARKER), run as uid 0 in docker: ok",
+          "summary": "The same owner variable feeds copy_tree_no_clobber and write_marker; as-root test asserts the marker is 4242:4343.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 191,
+                "end": 194
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:30.728916533Z",
+          "seal": {
+            "by": "server",
+            "mac": "30055111e62bf8ac314fd57fc95ba0443f10ee6e7b1ecfa903e95a5a7553f738"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Same owner feeds write_marker; marker asserted 4242:4343 in the root test run as uid 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0555"
+          ],
+          "recorded_at": "2026-12-01T01:29:26.614719512Z",
+          "seal": {
+            "by": "server",
+            "mac": "c01327c1533a99fb197cd559a015ba4e6ddb0bbd1f1522128226e0c4155e6474"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:29:26.614719512Z",
+      "seal": {
+        "by": "server",
+        "mac": "651ed332b9c9b9580561be12c6a10276ca347674f870ff9198797c184ae886c7"
+      }
+    },
+    {
+      "id": "CLM-0379",
+      "statement": "Symlinks in the seeded tree have the link itself (not its target) owned by the default user.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #74 tests: 'seeds a tree owned by that user including nested dirs, symlinks (the link itself) and marker'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0556",
+          "kind": "test",
+          "locator": "populate::tests::root_seeds_tree_symlinks_and_marker_as_the_default_user (populate.rs:569-611), root run in docker: ok",
+          "summary": "seeded_ids reads fs::symlink_metadata (lstat) for .profile, a symlink to .bashrc, and asserts 4242:4343, so the link itself is owned; the test also asserts the link target text is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 569,
+                "end": 611
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:30.760118361Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6ec45f7f86ef37bcbdf6a8166c580a734846ec6321e2706dae1b56f01ceb246"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "lstat of the symlink asserted as the default user in a real-root run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0556"
+          ],
+          "recorded_at": "2026-12-01T01:29:26.643195708Z",
+          "seal": {
+            "by": "server",
+            "mac": "1de81c9ad8166f571c76577e49dbc35c1752fc636f7f134b666c81ac015cce2f"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:29:26.643195708Z",
+      "seal": {
+        "by": "server",
+        "mac": "d98090a599ce6fc21ae2ddd418584d0d89be9ca5fb4aeeef2366b09820c883be"
+      }
+    },
+    {
+      "id": "CLM-0380",
+      "statement": "An explicit non-root runAsUser in the populate entry takes precedence: the default user lookup is skipped and the pod's uid and gid are applied as before.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #74: 'An explicit non-root runAsUser still wins'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0557",
+          "kind": "inspection",
+          "locator": "crates/envd/src/populate.rs:202-206,221-223,259-272",
+          "summary": "default_user_ids returns None when explicit_non_root(entry.uid) (uid Some(n!=0)); Owner::resolve then keeps the entry's uid/gid. root_without_default_user_ids_keeps_the_pod_ownership (uid 1000, gid 2000, closure None) passes as root, but the closure bypasses default_user_ids.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 202,
+                "end": 223
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:30.792362223Z",
+          "seal": {
+            "by": "server",
+            "mac": "3834e96041fade3812870d9b722300b48264fb46381d607fb0632878cd26b427"
+          }
+        },
+        {
+          "id": "EVD-0584",
+          "kind": "test",
+          "locator": "populate.rs:230-232 and tests default_user_ids_follow_the_precedence_rules, root_explicit_run_as_user_beats_present_default_user_when_seeding (uid 0 docker: ok)",
+          "summary": "default_user_ids_from returns None for explicit non-root uid even with the user present; the root seeding test asserts the tree is owned 1000:2000, not the default user's ids.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 584,
+                "end": 635
+              },
+              "commit": "697e933dd37f7120f054ebffd32c2e362b8e6722"
+            }
+          },
+          "recorded_at": "2026-12-01T01:32:24.031055499Z",
+          "seal": {
+            "by": "server",
+            "mac": "d15a0733caeb43e28b6431cb287b329afb17d86f67428ebc5b1aa3311fd3c6da"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The code skips the default-user lookup for an explicit non-root uid and keeps the pod ids. The behavior is clear by reading; the test coverage gap is tracked in the test claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0557"
+          ],
+          "recorded_at": "2026-12-01T01:29:26.670300449Z",
+          "seal": {
+            "by": "server",
+            "mac": "b68651ebe6ad96f2db426885f8123cac78a8232d121ef9fd263c47fd83d99ebe"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 697e933 with direct tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0584"
+          ],
+          "recorded_at": "2026-12-01T01:32:40.716197277Z",
+          "seal": {
+            "by": "server",
+            "mac": "af85ad66987a4dcd7d925eb3c447f8355b0e1fb8a44b31a6162be91f2d8c2b24"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:32:40.716197277Z",
+      "seal": {
+        "by": "server",
+        "mac": "1d5cf2882a3d26379bb6aa326c11cdf1e3c3a7911407e3f0d5e7e80faa79d2c8"
+      }
+    },
+    {
+      "id": "CLM-0381",
+      "statement": "A non-root envd behaves as before: neither default_user_ids nor Owner::resolve yields an owner, so no chown is attempted.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #74: 'a non-root envd behaves as before'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0558",
+          "kind": "inspection",
+          "locator": "crates/envd/src/populate.rs:202-205,259-261",
+          "summary": "default_user_ids returns None when !is_root; Owner::resolve returns None when not root, before consulting any ids. Existing non-root populate tests still pass (cargo test -p envd --lib populate, uid 1000: 18 passed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 202,
+                "end": 206
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:30.822181215Z",
+          "seal": {
+            "by": "server",
+            "mac": "64a0afd05047177760f29b2bb495617994e96e406ddfae80d244804d4f22bfc6"
+          }
+        },
+        {
+          "id": "EVD-0585",
+          "kind": "test",
+          "locator": "populate.rs:221-230; default_user_ids_follow_the_precedence_rules (is_root false -> None)",
+          "summary": "default_user_ids_from returns None when !is_root, asserted for a present user; Owner::resolve still returns None when not root (unchanged).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 221,
+                "end": 230
+              },
+              "commit": "697e933dd37f7120f054ebffd32c2e362b8e6722"
+            }
+          },
+          "recorded_at": "2026-12-01T01:32:24.066275301Z",
+          "seal": {
+            "by": "server",
+            "mac": "73482fbaec0e104aa00599bc6fa87b4e62e7ce069f867a0eaf68f15fe06ff083"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both the lookup and Owner::resolve short-circuit on non-root.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0558"
+          ],
+          "recorded_at": "2026-12-01T01:29:26.701512596Z",
+          "seal": {
+            "by": "server",
+            "mac": "4fea1082845ac971aa799f02e72ea68f4a61accf0d101308ac084c3771979c89"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 697e933: non-root case now asserted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0585"
+          ],
+          "recorded_at": "2026-12-01T01:32:40.742029148Z",
+          "seal": {
+            "by": "server",
+            "mac": "dfdab8be28a4c377fa4ca2671d700f3c5fcaf5c0efedd7231e5b83d29653341d"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:32:40.742029148Z",
+      "seal": {
+        "by": "server",
+        "mac": "ffcfd50ad26f78d37f6ca4aa26ccb7f003403dda8d74f6276ee7b2b856a87abf"
+      }
+    },
+    {
+      "id": "CLM-0382",
+      "statement": "If the default user does not exist in the image's /etc/passwd, envd logs a warning (tracing::warn!), seeds with the pod's ownership as before, and does not return an error.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #74: 'If the default user doesn't exist in the image, envd seeds as today, logs a warning, doesn't fail.'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0559",
+          "kind": "inspection",
+          "locator": "crates/envd/src/populate.rs:208-216,236-241",
+          "summary": "When lookup_ids yields None, tracing::warn! is emitted and None is returned (no Err path), so Owner::resolve falls back to pod ids. lookup_ids(\"ghost\") == None is asserted in default_user_helpers_resolve_without_root. The warn call itself is not asserted by any test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 208,
+                "end": 241
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:30.851479555Z",
+          "seal": {
+            "by": "server",
+            "mac": "9092eff4ad8f274518e6bd8848becb22b635a8c37a4b6aa2c341893dfc05f1eb"
+          }
+        },
+        {
+          "id": "EVD-0560",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib populate: default_user_helpers_resolve_without_root, missing_default_user_falls_back_to_today_behaviour (18 passed)",
+          "summary": "lookup_ids returns None for an absent account and populate_volume_as with no default ids returns Outcome::Populated with the marker. Neither goes through default_user_ids, so the warn line and env/passwd read are untested.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 543,
+                "end": 558
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:52.126201290Z",
+          "seal": {
+            "by": "server",
+            "mac": "9380e563c35241de826adb722c7564b8ceb111f463ddf5fe14f097826b6ae92c"
+          }
+        },
+        {
+          "id": "EVD-0586",
+          "kind": "test",
+          "locator": "populate.rs:221-241; default_user_ids_follow_the_precedence_rules (ghost -> None), missing_default_user_still_seeds_and_writes_the_marker",
+          "summary": "The warn-and-None branch is now run by tests (ghost user and empty passwd return None, and seeding then completes with the marker); the warning text itself is not asserted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 221,
+                "end": 241
+              },
+              "commit": "697e933dd37f7120f054ebffd32c2e362b8e6722"
+            }
+          },
+          "recorded_at": "2026-12-01T01:32:24.102060885Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1f1384431540fe6b3c08c500950678381e3d41c5d21befc3681b14ef7cf805e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code returns None with a warning and has no error path, so seeding proceeds as before. The warn and env/passwd read are not covered by a test (see the test claim).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0559"
+          ],
+          "recorded_at": "2026-12-01T01:29:26.731419948Z",
+          "seal": {
+            "by": "server",
+            "mac": "9fec61711be4e1a03c0f684d4c62ee0a15f2536ce2a06d57bbeba76c74531c09"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 697e933: the miss path is now tested end to end into seeding; warning text unasserted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0586"
+          ],
+          "recorded_at": "2026-12-01T01:32:40.769943079Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c639147b38f48030511a85528158469a3bc9364913d245551d16cc7c7e37b77"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:32:40.769943079Z",
+      "seal": {
+        "by": "server",
+        "mac": "5f26d01876fa0f2374744170c2c48fbd9b3252406c56b4628c8554f30fe1b752"
+      }
+    },
+    {
+      "id": "CLM-0383",
+      "statement": "A test seeds as root with a default user and no non-root runAsUser and asserts that every nested directory, file, symlink and the marker are owned by that user.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #74 tests: 'root envd with default user and no runAsUser seeds a tree owned by that user including nested dirs, symlinks (the link itself) and marker'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0561",
+          "kind": "test",
+          "locator": "docker create -u 0 debian:stable-slim /t populate:: ; populate::tests::root_seeds_tree_symlinks_and_marker_as_the_default_user ... ok",
+          "summary": "Test builds a skel with nested config/app/run.sh, a symlink and the marker, runs populate_volume_as with ids (4242,4343) and entry uid 0/gid 7, asserts all paths below the root dir are 4242:4343 (lstat). Passes as real root. Under a normal non-root run (uid 1000) the test body returns at line 589-591 and reports ok without asserting anything; the default CI path therefore does not exercise it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 587,
+                "end": 611
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:52.167300238Z",
+          "seal": {
+            "by": "server",
+            "mac": "3febcb75a4124aa757e0c1d93dbf54713f4c99d0391cf84eac14d4bc0cd42cef"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test exists, asserts the required ownership, and passes when actually run as root. It is silently a no-op in non-root runs, so default CI does not run it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0561"
+          ],
+          "recorded_at": "2026-12-01T01:29:26.762679545Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea1df89f2759dbeda5c95db40a3aee177db92d88498cd8ca84c76b45fbb0965f"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:29:26.762679545Z",
+      "seal": {
+        "by": "server",
+        "mac": "af695b1e325aae4b760663a0ad992680e8cb580bc17d2e01ebe3608b33aa6568"
+      }
+    },
+    {
+      "id": "CLM-0384",
+      "statement": "A test shows that an explicit non-root runAsUser takes precedence over a configured default user in the seeding path.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #74 tests: 'explicit runAsUser takes precedence'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0562",
+          "kind": "analysis",
+          "locator": "populate.rs:560-566 explicit_non_root_run_as_user_beats_default_user; populate.rs:613-631 root_without_default_user_ids_keeps_the_pod_ownership",
+          "summary": "The first test only asserts default_user_ids(&entry with uid 1000) == None, which is also true for any non-root process (the !is_root short-circuit), so it is vacuous under non-root and, under root, covers just the short-circuit. No test seeds a tree with a default user configured and an explicit non-root uid and asserts the owner is the pod's. The second test injects a None closure, so it never reaches the precedence logic.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 560,
+                "end": 631
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:52.201593418Z",
+          "seal": {
+            "by": "server",
+            "mac": "33ac1df30f76aefd969e916b7c7d54dbd38364b987aa64e631301d6c99f53ad3"
+          }
+        },
+        {
+          "id": "EVD-0579",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib populate (uid 1000: 19 passed); same binary as uid 0 in docker (19 passed): default_user_ids_follow_the_precedence_rules, root_explicit_run_as_user_beats_present_default_user_when_seeding",
+          "summary": "default_user_ids_from(true, Some(1000), Some(\"dev\"), PASSWD) == None (dev exists, so only the explicit uid explains it), non-root-safe. The root test seeds with entry uid 1000/gid 2000 and a closure calling default_user_ids_from with 'dev' present, and asserts every path is 1000:2000; passes as real root. Pure function is the real code path used by default_user_ids.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 584,
+                "end": 635
+              },
+              "commit": "697e933dd37f7120f054ebffd32c2e362b8e6722"
+            }
+          },
+          "recorded_at": "2026-12-01T01:32:05.024639820Z",
+          "seal": {
+            "by": "server",
+            "mac": "bca6d5e778e91fbc701e083bf1c2c81bebc3a3d8f4d7922934e8a0887e7484e4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "No test seeds with a default user and an explicit non-root uid and checks the owner; the named test only asserts default_user_ids returns None, which is also true for any non-root process. Fix: make the default user source injectable (env value and passwd text as arguments to default_user_ids) and add a root-only test that calls it with default user 'dev' present in a fake passwd and entry.uid=Some(1000), then asserts the seeded tree is owned by 1000, plus a non-root-safe assertion on the returned ids.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0562"
+          ],
+          "recorded_at": "2026-12-01T01:29:26.793052219Z",
+          "seal": {
+            "by": "server",
+            "mac": "3cccedbdd48debdbc3be0f48cc517e8fde9ddc04a69e85f9620f6dc8309eeb04"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 697e933: a rootless-safe test proves explicit uid 1000 beats a present default user, and a root test asserts the seeded ownership is the pod's; verified as real root.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0579"
+          ],
+          "recorded_at": "2026-12-01T01:32:40.569740914Z",
+          "seal": {
+            "by": "server",
+            "mac": "217ea8912e3824afb7646be7462a48bbee78d1ee0792b2285a19f2248a9dd407"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:32:40.569740914Z",
+      "seal": {
+        "by": "server",
+        "mac": "8d2bc8398504ad04da794bcd218665a5fb9a42cfee1438ef53d3563af1f42b83"
+      }
+    },
+    {
+      "id": "CLM-0385",
+      "statement": "A test shows that a default user missing from /etc/passwd falls back to seeding as before, through the real default-user lookup path.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #74 tests: 'a missing user falls back'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0563",
+          "kind": "analysis",
+          "locator": "populate.rs:633-644 missing_default_user_falls_back_to_today_behaviour",
+          "summary": "The test calls populate_volume_as(&entry, |_| None): it proves seeding works when no default ids are supplied, not that a missing account in passwd leads there. No test calls default_user_ids with an env var naming an absent user, and the warning is never asserted. The only passwd-miss check is lookup_ids(\"ghost\") in a helper test.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 633,
+                "end": 644
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:52.233087667Z",
+          "seal": {
+            "by": "server",
+            "mac": "c11ce1ef3633db93fe5f9febd9623a7c27cd0c257f4ac45f8159f8afa3680658"
+          }
+        },
+        {
+          "id": "EVD-0580",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib populate (uid 1000: 19 passed; uid 0 in docker: 19 passed): default_user_ids_follow_the_precedence_rules, missing_default_user_still_seeds_and_writes_the_marker",
+          "summary": "default_user_ids_from(true, None, Some(\"ghost\"), PASSWD) == None and with empty passwd == None, going through parse_passwd and the warn branch (warning not asserted). missing_default_user_still_seeds_and_writes_the_marker feeds that function's result into populate_volume_as and asserts Outcome::Populated and the marker; it runs non-root. The env read and /etc/passwd file read in the thin default_user_ids wrapper remain untested.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 584,
+                "end": 654
+              },
+              "commit": "697e933dd37f7120f054ebffd32c2e362b8e6722"
+            }
+          },
+          "recorded_at": "2026-12-01T01:32:05.058340986Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8804809f4f212bf5c59d036c4b526172bf98a21b8fdaf61fdd8b9c9b516a86a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The fallback test injects a None closure, so it never exercises a missing account in passwd or the warning; the lookup miss is checked only in a helper test. Fix: parameterise default_user_ids by env value and passwd text, and add a test (root not required, run in the root-capable path too) with default user 'ghost' absent from the passwd that asserts it returns None and that populate_volume_as still returns Outcome::Populated with the marker present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0563"
+          ],
+          "recorded_at": "2026-12-01T01:29:26.858994338Z",
+          "seal": {
+            "by": "server",
+            "mac": "551575043472d9b9d84e1f533e5a0d8ee15b23320ab9f75e31aeb5e13b85d87a"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 697e933: the missing-account path runs through default_user_ids_from and seeding completes with the marker, non-root. Only the env/file read wrapper and warning text remain unasserted, which does not decide the claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0580"
+          ],
+          "recorded_at": "2026-12-01T01:32:40.633246228Z",
+          "seal": {
+            "by": "server",
+            "mac": "84fb78d8564152a45af1dee4abec6c4156e3779e69944e6de2645cf8e373e299"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:32:40.633246228Z",
+      "seal": {
+        "by": "server",
+        "mac": "f09148e8306682e539dda6ce626627399929469a3442fe608a4641e4d22fd603"
+      }
+    },
+    {
+      "id": "CLM-0386",
+      "statement": "The Kata how-to explains that envd runs as root when the image USER is root or securityContext.runAsUser is 0, with defaultUser naming the non-root account.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #74 docs: 'say how envd comes to run as root (image USER root, or securityContext.runAsUser: 0, with defaultUser naming the non-root account)'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0564",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md:238-250",
+          "summary": "Section 'How envd comes to run as root' lists image USER root/unset without runAsUser, or securityContext.runAsUser: 0, and says defaultUser names the non-root account.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md",
+              "lines": {
+                "start": 238,
+                "end": 250
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:52.266517013Z",
+          "seal": {
+            "by": "server",
+            "mac": "bef0fecc2fa5dffacaffeaa0598654d1805f1bca489fec1d98bc57aa1aac3e81"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Section present with both routes and defaultUser.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0564"
+          ],
+          "recorded_at": "2026-12-01T01:29:45.088100320Z",
+          "seal": {
+            "by": "server",
+            "mac": "390fb0dbf46a3fa9bb4a3159a4dd7781d09fa1eb0b5c182d7ee82bc482e44d88"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:29:45.088100320Z",
+      "seal": {
+        "by": "server",
+        "mac": "5a2ea6c902ca1a5f129e96103aa524ec3342f8c69a5f808897705ee2139636b2"
+      }
+    },
+    {
+      "id": "CLM-0387",
+      "statement": "The Kata how-to explains how a seeded home is owned (default user's uid and primary gid from /etc/passwd, explicit non-root runAsUser wins, missing account warns).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #74 docs: 'explain how a seeded home is owned'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0565",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md:252-267",
+          "summary": "Section 'Seed the home directory of the default user' states the conditions, uid/primary gid from /etc/passwd, marker included, explicit non-root runAsUser wins, missing account warns without failing. Matches code at populate.rs:202-223.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md",
+              "lines": {
+                "start": 252,
+                "end": 267
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:52.301474415Z",
+          "seal": {
+            "by": "server",
+            "mac": "2aa896efaf034b03c332725b06c8192b45a80aea5017543cdba4aa67fbb2bfdf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Section present and consistent with code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0565"
+          ],
+          "recorded_at": "2026-12-01T01:29:48.503835994Z",
+          "seal": {
+            "by": "server",
+            "mac": "5756ac902ca6e9f288066f52c82ca1edf5d40a3a48ff57bf688370401f662970"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:29:48.503835994Z",
+      "seal": {
+        "by": "server",
+        "mac": "68d4c0008a5ed756029da44cb315a1d9c740f358ed63ffbed88381039e0d3d41"
+      }
+    },
+    {
+      "id": "CLM-0388",
+      "statement": "The Kata how-to has one complete SandboxTemplate with the Kata RuntimeClass, Filesystem persistence, containerSecurityContext.privileged, a memory emptyDir at /var/lib/docker, defaultUser, a dockerd service, and a home volumeClaimTemplate seeded from /etc/skel, and every field in it is accepted by the SandboxTemplate CRD schema in deploy/crds.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #74 docs: 'one complete SandboxTemplate ... using field names the CRD in deploy/crds accepts'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md",
+        "deploy/crds/sandboxtemplates.sandbawks.dev.yaml"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0566",
+          "kind": "analysis",
+          "locator": "yq + python walk of the docker-kata YAML block (kata how-to lines 277-322) against deploy/crds/sandboxtemplates.sandbawks.dev.yaml spec schema",
+          "summary": "Extracted the YAML, converted to JSON with yq, and checked every key against the CRD properties, required lists and enums (persistenceMode Filesystem, emptyDir.medium Memory, service name/command/args/user/ready.unixSocket, VCT metadata/spec.storage/accessModes): 0 unknown fields, 0 missing required, 0 bad enums. The block contains defaultRuntimeClass kata-vm-isolation, privileged: true, /var/lib/docker memory emptyDir, defaultUser, dockerd service, home VCT with populate-from /etc/skel.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md",
+              "lines": {
+                "start": 277,
+                "end": 322
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:52.338782417Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5386444a0913655ed294688ae2b126d0de498df8b4ee2831f263c01a28cdf8e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Schema walk found no unknown fields, missing required keys or bad enums; all required elements are present. Schema walk covers property names, required and enums only, not controller admission rules.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0566"
+          ],
+          "recorded_at": "2026-12-01T01:29:48.918992688Z",
+          "seal": {
+            "by": "server",
+            "mac": "e30ae8df0c3c05db380273bb2f790e48efdb42bd99680f0dc89db6acfb3a3e41"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:29:48.918992688Z",
+      "seal": {
+        "by": "server",
+        "mac": "c6f1be203d986a50453f1d63ca6f968588fcff09768bdafc2114336c3e1bfd12"
+      }
+    },
+    {
+      "id": "CLM-0389",
+      "statement": "The Kata how-to has an E2B SDK example session that uses docker run -p, docker build and docker compose up.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #74 docs: 'an E2B SDK example session (docker run -p, docker build, docker compose up)'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0567",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md:327-352",
+          "summary": "Python e2b session runs 'docker run -d ... -p 8080:80', 'docker build -t app', and 'docker compose up -d'; wrapped in a note saying it is illustrative and not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md",
+              "lines": {
+                "start": 327,
+                "end": 352
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:28:52.381559792Z",
+          "seal": {
+            "by": "server",
+            "mac": "4aff7a42020e3bcced60fc26a275f40277a2db7f117b40f5e13bdcf08a0f7fd5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three commands present in the example.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0567"
+          ],
+          "recorded_at": "2026-12-01T01:29:50.428306344Z",
+          "seal": {
+            "by": "server",
+            "mac": "276453cb553935b8a25abc694eba6b13f79ebee9ffe1d1cbab357f6078131597"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:29:50.428306344Z",
+      "seal": {
+        "by": "server",
+        "mac": "e14aa62d95a56081c122975926fef80703c153aa9b036e445c0c5bc5073894de"
+      }
+    },
+    {
+      "id": "CLM-0390",
+      "statement": "The sandbox.md, sandboxtemplate.md reference pages and the persistent-volumes how-to document the default-user ownership rule for populate-from and defaultUser, consistently with the code's precedence.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #74 docs: 'Reference docs for populate-from and defaultUser updated'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/custom-resources/sandbox.md",
+        "site/src/content/docs/reference/custom-resources/sandboxtemplate.md",
+        "site/src/content/docs/how-to/keep-sandbox-files-on-persistent-volumes.md"
+      ],
+      "tags": [
+        "from-issue:74"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0568",
+          "kind": "inspection",
+          "locator": "sandbox.md:318-320,372; sandboxtemplate.md:46; keep-sandbox-files-on-persistent-volumes.md:164-177",
+          "summary": "All three pages state the order non-root runAsUser, then defaultUser (uid + primary gid from /etc/passwd), then pod runAsUser/runAsGroup/fsGroup, and that a missing account is logged and skipped; this matches default_user_ids and Owner::resolve. sandbox.md line 372 is one very long line (style only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+              "lines": {
+                "start": 368,
+                "end": 373
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:29:06.819414777Z",
+          "seal": {
+            "by": "server",
+            "mac": "40997ec41af72664a64421c95be19a58fc6d96b9503bd01f51df5d7ee257fa02"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Three pages updated and consistent with code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0568"
+          ],
+          "recorded_at": "2026-12-01T01:29:50.800940804Z",
+          "seal": {
+            "by": "server",
+            "mac": "826747f011b39998270a6650533ef778dcb1300b7c52606ab7cc5a4478bc701b"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:29:50.800940804Z",
+      "seal": {
+        "by": "server",
+        "mac": "a9b481547c48891dcba0ce3aa30e155bc7f35c79a4feb50f6f0d9155a3219259"
+      }
+    },
+    {
+      "id": "CLM-0391",
+      "statement": "The change resolves ownership in envd only: the controller wire format and the CRDs are unchanged (the only controller diff is a doc comment, and nothing under deploy/ changes).",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: 'ownership resolved in envd, not the controller ... the controller wire format and CRDs are unchanged'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/pod_adapter.rs",
+        "deploy/crds"
+      ],
+      "tags": [
+        "from-issue:74",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0569",
+          "kind": "analysis",
+          "locator": "git diff --stat origin/milestone/65-docker-in-sandbox..HEAD -- deploy crates/sandbawks-controller",
+          "summary": "Only crates/sandbawks-controller/src/pod_adapter.rs changed, 2 insertions, both doc-comment lines; nothing under deploy/ changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 2376,
+                "end": 2383
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:29:06.866239158Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6cae3630d325987ffb159c42f8857c7e3700ce7517182ddd48cd5a97be20588"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff confirms comment-only controller change and no deploy/ change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0569"
+          ],
+          "recorded_at": "2026-12-01T01:29:55.012462962Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc7ea3d85e1c8ed6e7abcbd4e8a0388fda3332a7bd0f9f946c94da07c2c1074b"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:29:55.012462962Z",
+      "seal": {
+        "by": "server",
+        "mac": "6aa2739cc5bb78a453d10f6e6809abad4c1d8eae2865f140f71ac1526bdb887a"
+      }
+    },
+    {
+      "id": "CLM-0392",
+      "statement": "Precedence in code is non-root runAsUser, then default user, then pod ids; runAsUser 0 counts as no preference; and with SANDBAWKS_ENVD_DEFAULT_USER unset or blank no default-user ownership applies (the SDK fallback 'user' is not used).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: 'Precedence: non-root runAsUser > default user > pod ids (as before). runAsUser: 0 counts as no preference. SANDBAWKS_ENVD_DEFAULT_USER unset means no change'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:74",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0570",
+          "kind": "inspection",
+          "locator": "crates/envd/src/populate.rs:202-234,254-275",
+          "summary": "explicit_non_root is uid Some(n) with n != 0; configured_default_user returns None for unset/blank, so default_user_ids returns None before any lookup; Owner::resolve uses the default ids if Some else the pod uid/gid. Matches the stated precedence; no use of user::default_user() fallback 'user'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 202,
+                "end": 275
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:29:06.903813511Z",
+          "seal": {
+            "by": "server",
+            "mac": "22347cba2dcbbd4b15b50158d411be2bd85a8380c688ccb629dd28788339e163"
+          }
+        },
+        {
+          "id": "EVD-0587",
+          "kind": "test",
+          "locator": "default_user_ids_follow_the_precedence_rules (populate.rs:584-612)",
+          "summary": "Asserts runAsUser None or 0 yields the default user's ids, 1000 yields None, unset configured yields None, blank trimmed. Matches the stated precedence; no SDK fallback.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 584,
+                "end": 612
+              },
+              "commit": "697e933dd37f7120f054ebffd32c2e362b8e6722"
+            }
+          },
+          "recorded_at": "2026-12-01T01:32:24.137122667Z",
+          "seal": {
+            "by": "server",
+            "mac": "96bd004fed455fd1bacfe37f5bf63ebe3ac2d4fde051bf71aa21f0703cf901ae"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code matches the stated precedence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0570"
+          ],
+          "recorded_at": "2026-12-01T01:30:02.474439940Z",
+          "seal": {
+            "by": "server",
+            "mac": "42dd5dc36dba6a84eb8a9066f167800efc6a8e9cd5eab0d491c4e7c5da59eb52"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 697e933: precedence asserted by test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0587"
+          ],
+          "recorded_at": "2026-12-01T01:32:40.797268897Z",
+          "seal": {
+            "by": "server",
+            "mac": "68b6316bfb6a785a321fb1aa42a54d20c26145ebfce826ed3faaa30ce339067e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:32:40.797268897Z",
+      "seal": {
+        "by": "server",
+        "mac": "77a4f2c343654091c151851e54cfdab69adbb50dff9d0f2be90f3eea386c3ca2"
+      }
+    },
+    {
+      "id": "CLM-0393",
+      "statement": "just check (cargo fmt --check, cargo clippy -D warnings, cargo test --workspace --all-targets) passes on the head commit with 1252 tests and 0 failed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: '`just check` (fmt-check, clippy -D warnings, workspace tests): passed, 1252 tests, 0 failed.'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:74",
+        "pr-body"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The PR body figure changed from 1252 to 1253 tests; replaced by a claim stating the corrected figure.",
+        "retired_at": "2026-12-01T01:33:09.997335664Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0571",
+          "kind": "test",
+          "locator": "cargo fmt --all -- --check; cargo clippy --workspace --all-targets -- -D warnings; cargo test --workspace --all-targets (sum of 'test result' lines)",
+          "summary": "fmt check clean; clippy finished with only a pre-existing sandbawks-types manifest warning (not a lint failure); tests: passed 1252, failed 0. (Plain cargo test --workspace, including doctests, gives 1267.)",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T01:29:06.952102958Z",
+          "seal": {
+            "by": "server",
+            "mac": "df4fb45d76ad7791df65bba6507b2077bd32f9f89eb7eaad2021dee7e5fdb76d"
+          }
+        },
+        {
+          "id": "EVD-0581",
+          "kind": "test",
+          "locator": "cargo fmt --all -- --check; cargo clippy --workspace --all-targets -- -D warnings; cargo test --workspace --all-targets at 697e933",
+          "summary": "fmt clean, clippy finished, tests: 1253 passed, 0 failed. The PR body's figure of 1252 is now stale by one.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-01T01:32:05.086911919Z",
+          "seal": {
+            "by": "server",
+            "mac": "46bb3e1640da5e41bc555fda0fad0df4d1b9af12b39b4860cd83d29ba82ecfb2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran the three recipes: fmt clean, clippy ok, 1252 passed 0 failed, matching the description.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0571"
+          ],
+          "recorded_at": "2026-12-01T01:30:06.024801703Z",
+          "seal": {
+            "by": "server",
+            "mac": "787e82bad3e88d8c48fbbf46e27b3d64a6f324183be095a3e7520665df1ebcdd"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "At head 697e933 the gate passes but with 1253 tests, not the 1252 the PR body states. Fix: change the PR body's validation line to 1253 tests (and say the root tests were also run as uid 0 in a container).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0581"
+          ],
+          "recorded_at": "2026-12-01T01:32:40.824215063Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d8f10c4dda7bc98ab465139661e56512bad6a2f163731d3f704dc3f72cc40f2"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:33:09.997335664Z",
+      "seal": {
+        "by": "server",
+        "mac": "7048974390408d0d46345fa2fc0a378e58d8c2c6368256bb138ca7f6970a5b77"
+      }
+    },
+    {
+      "id": "CLM-0394",
+      "statement": "The root-only chown tests return early when envd is not root, and the resolution logic (explicit_non_root, configured_default_user, lookup_ids) is unit-tested without root.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: 'The root-only chown tests return early when not root ... Resolution logic is unit-tested without root.'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:74",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0572",
+          "kind": "inspection",
+          "locator": "crates/envd/src/populate.rs:543-558,587-591,613-617",
+          "summary": "The two root-chown tests start with 'if !Uid::effective().is_root() { return; }'; default_user_helpers_resolve_without_root exercises explicit_non_root, configured_default_user and lookup_ids with no root need. Accurate and disclosed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 543,
+                "end": 558
+              },
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:29:07.008208187Z",
+          "seal": {
+            "by": "server",
+            "mac": "45d94f5937a153310ac05690dc4b5ae268f265a3a2146e04b9d51089fb965f0e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Early-return guards and the rootless helper test exist as described.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0572"
+          ],
+          "recorded_at": "2026-12-01T01:30:06.393876004Z",
+          "seal": {
+            "by": "server",
+            "mac": "0121ac815ff2654bc5676a46ac2812feae57e480b0451854d0f1dad55c439b65"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:30:06.393876004Z",
+      "seal": {
+        "by": "server",
+        "mac": "0c133f88933678c21d4b441e214038edcf922495c13487386b4c0391b121ed9f"
+      }
+    },
+    {
+      "id": "CLM-0395",
+      "statement": "The SDK example in the how-to is marked illustrative and a changelog entry for issue 74 exists in changelog/.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'The SDK example in the how-to was not run against a cluster and is marked illustrative.' and 'changelog/20261201T000000Z-issue-74-seed-as-default-user.md'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "site/src/content/docs/how-to/run-sandboxes-on-kata-containers.md",
+        "changelog/20261201T000000Z-issue-74-seed-as-default-user.md"
+      ],
+      "tags": [
+        "from-issue:74",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0573",
+          "kind": "inspection",
+          "locator": "kata how-to:329-332 (:::note illustrative); changelog/20261201T000000Z-issue-74-seed-as-default-user.md",
+          "summary": "The SDK example sits under a note block saying it is illustrative and not run against a live cluster; the changelog file exists and describes the change.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261201T000000Z-issue-74-seed-as-default-user.md",
+              "commit": "7177965c0ff18b5a9af26b8bd972970fc2a0b744"
+            }
+          },
+          "recorded_at": "2026-12-01T01:29:07.050284548Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea8df4385335a17e8fae16700ca5a7c1b818acf36b1216f3b315e3b47d421220"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Note block and changelog file both exist.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0573"
+          ],
+          "recorded_at": "2026-12-01T01:30:06.472218818Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a057efe21554b64089ecc6750dfd743a990057c3eede927110cbb903db6f736"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:28:11.329989870Z",
+      "updated_at": "2026-12-01T01:30:06.472218818Z",
+      "seal": {
+        "by": "server",
+        "mac": "d6c9d4c53b0add3d5a306a638129395f1448498f3b4f3b522a780bb2f5fadc2d"
+      }
+    },
+    {
+      "id": "CLM-0396",
+      "statement": "just check (cargo fmt --check, cargo clippy -D warnings, cargo test --workspace --all-targets) passes on the head commit with 1253 tests and 0 failed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: '`just check` (fmt-check, clippy -D warnings, workspace tests): passed, 1253 tests, 0 failed.'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:74",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0589",
+          "kind": "test",
+          "locator": "cargo fmt --all -- --check; cargo clippy --workspace --all-targets -- -D warnings; cargo test --workspace --all-targets at 697e933 (unchanged head)",
+          "summary": "fmt clean, clippy finished, tests: 1253 passed, 0 failed.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T01:33:15.247989745Z",
+          "seal": {
+            "by": "server",
+            "mac": "c0bd4980fc3541ecd192402f3eea3df7a4539f4a692511bb999a8c440fd3c677"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Rerun at head matches the corrected count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0589"
+          ],
+          "recorded_at": "2026-12-01T01:33:26.389592127Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2660c02a062a49066186884cc8faaeadc86ddacc4ef5dbf03f0ae473206d4e8"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:33:10.043374250Z",
+      "updated_at": "2026-12-01T01:33:26.389592127Z",
+      "seal": {
+        "by": "server",
+        "mac": "f4d3163090d3cf7a9ab973b8114772af18deaf44b4b7fe36f4be12be9837d6ea"
+      }
+    },
+    {
+      "id": "CLM-0397",
+      "statement": "The envd populate tests, including the root-only chown tests, were run as uid 0 in a container and all 19 passed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'They were also run as uid 0 in a container (all 19 populate tests passed).'",
+      "derived_from": [
+        "CLM-0375"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:74",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0590",
+          "kind": "test",
+          "locator": "docker create -u 0 debian:stable-slim /t populate::; docker cp envd test binary built at 697e933; docker start -a",
+          "summary": "My own run of the test binary as uid 0: 19 passed, 0 failed, including the three root tests.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T01:33:20.555705298Z",
+          "seal": {
+            "by": "server",
+            "mac": "c821f467570f5bf004b852d9189000779e7290bb1c3f7f37742b040c8d5901f7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "I reproduced the uid 0 run: 19 passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0590"
+          ],
+          "recorded_at": "2026-12-01T01:33:26.430462310Z",
+          "seal": {
+            "by": "server",
+            "mac": "613552ffdb4bc0d9ff9553688beb2508bdd3c9a10dd1235f227b3a044f3fdd6f"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:33:15.286045476Z",
+      "updated_at": "2026-12-01T01:33:26.430462310Z",
+      "seal": {
+        "by": "server",
+        "mac": "56b316e3aa5cacd5e68ddf51598ced8888d8253f6c0fed6bc26d72a5efb0f206"
       }
     }
   ]
