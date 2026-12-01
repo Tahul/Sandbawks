@@ -34,6 +34,7 @@
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fs::{File, OpenOptions};
+use std::future::Future;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -145,6 +146,10 @@ pub enum ServiceError {
         /// What was checked.
         check: String,
     },
+    /// Startup was cancelled (a shutdown signal arrived) before every service
+    /// was ready. The services already started have been stopped.
+    #[error("service startup cancelled by a shutdown signal")]
+    Cancelled,
 }
 
 /// Parse the env var value. Unset or empty means no services.
@@ -181,8 +186,19 @@ impl Services {
     ///
     /// See [`Services::start`].
     pub async fn start_from_env() -> Result<Self, ServiceError> {
+        Self::start_from_env_until(std::future::pending()).await
+    }
+
+    /// [`Services::start_from_env`] that gives up when `cancel` completes.
+    ///
+    /// # Errors
+    ///
+    /// See [`Services::start_until`].
+    pub async fn start_from_env_until(
+        cancel: impl Future<Output = ()>,
+    ) -> Result<Self, ServiceError> {
         let entries = parse_entries(std::env::var_os(SERVICES_ENV))?;
-        Self::start(entries, Path::new(LOG_DIR)).await
+        Self::start_until(entries, Path::new(LOG_DIR), cancel).await
     }
 
     /// Resolve every user, start the services in order, then wait for each
@@ -193,6 +209,24 @@ impl Services {
     /// [`ServiceError::User`] or [`ServiceError::BadReady`] before anything
     /// starts; [`ServiceError::NotReady`] when a check times out.
     pub async fn start(entries: Vec<ServiceEntry>, log_dir: &Path) -> Result<Self, ServiceError> {
+        Self::start_until(entries, log_dir, std::future::pending()).await
+    }
+
+    /// [`Services::start`] that stops what it started and returns
+    /// [`ServiceError::Cancelled`] as soon as `cancel` completes, so a
+    /// shutdown signal during a long readiness wait does not leave daemons
+    /// running. Readiness waits are also bounded by their own deadline (see
+    /// [`ReadyCheck::wait`]).
+    ///
+    /// # Errors
+    ///
+    /// As [`Services::start`], plus [`ServiceError::Cancelled`].
+    pub async fn start_until(
+        entries: Vec<ServiceEntry>,
+        log_dir: &Path,
+        cancel: impl Future<Output = ()>,
+    ) -> Result<Self, ServiceError> {
+        let mut cancel = std::pin::pin!(cancel);
         let mut services = Self::default();
         if entries.is_empty() {
             return Ok(services);
@@ -235,9 +269,13 @@ impl Services {
         // A service counts as started only once its first launch succeeded, so
         // one without a readiness check cannot be "ready" while it never ran.
         for (name, first) in launches {
-            let outcome = first
-                .await
-                .unwrap_or_else(|_| Err("supervisor exited".into()));
+            let outcome = tokio::select! {
+                o = first => o.unwrap_or_else(|_| Err("supervisor exited".into())),
+                () = &mut cancel => {
+                    services.stop().await;
+                    return Err(ServiceError::Cancelled);
+                }
+            };
             if let Err(error) = outcome {
                 services.stop().await;
                 return Err(ServiceError::Spawn { name, error });
@@ -246,7 +284,14 @@ impl Services {
 
         for (name, check) in checks {
             let Some(check) = check else { continue };
-            if let Err(e) = check.wait(&name).await {
+            let outcome = tokio::select! {
+                o = check.wait(&name) => o,
+                () = &mut cancel => {
+                    services.stop().await;
+                    return Err(ServiceError::Cancelled);
+                }
+            };
+            if let Err(e) = outcome {
                 services.stop().await;
                 return Err(e);
             }
@@ -311,12 +356,22 @@ impl ReadyCheck {
     }
 
     async fn wait(&self, name: &str) -> Result<(), ServiceError> {
-        let deadline = Instant::now() + self.timeout;
+        self.wait_with(name, || self.probe()).await
+    }
+
+    /// Poll `probe` until it succeeds or [`Self::timeout`] has passed. Every
+    /// probe runs under the time left, so a connect that hangs (a saturated
+    /// accept backlog, say) cannot overrun the deadline, and a connection that
+    /// would only have completed after it is not accepted.
+    async fn wait_with<F, Fut>(&self, name: &str, mut probe: F) -> Result<(), ServiceError>
+    where
+        F: FnMut() -> Fut,
+        Fut: Future<Output = bool>,
+    {
+        let deadline = tokio::time::Instant::now() + self.timeout;
         loop {
-            if self.probe().await {
-                return Ok(());
-            }
-            if Instant::now() >= deadline {
+            let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+            if remaining.is_zero() {
                 return Err(ServiceError::NotReady {
                     name: name.to_owned(),
                     secs: self.timeout.as_secs(),
@@ -326,7 +381,11 @@ impl ReadyCheck {
                     },
                 });
             }
-            tokio::time::sleep(READY_POLL).await;
+            if let Ok(true) = tokio::time::timeout(remaining, probe()).await {
+                return Ok(());
+            }
+            let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+            tokio::time::sleep(READY_POLL.min(remaining)).await;
         }
     }
 }
@@ -748,5 +807,60 @@ mod tests {
         tokio::time::timeout(Duration::from_secs(5), s.stop())
             .await
             .expect("stop is bounded");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_pending_probe_cannot_overrun_the_readiness_deadline() {
+        let check = ReadyCheck {
+            target: ReadyTarget::Tcp(1),
+            timeout: Duration::from_secs(3),
+        };
+        let started = tokio::time::Instant::now();
+        let err = check
+            .wait_with("hung", std::future::pending::<bool>)
+            .await
+            .expect_err("never ready");
+        assert!(matches!(err, ServiceError::NotReady { .. }), "{err}");
+        // Virtual time: the deadline, not the (infinite) probe, ended the wait.
+        assert!(started.elapsed() <= Duration::from_secs(3) + READY_POLL);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn cancelling_startup_stops_the_services_already_started() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let marker = dir.path().join("pid");
+        let mut e = sh(
+            "never-ready",
+            &format!("echo $$ > {}; exec sleep 60", marker.display()),
+        );
+        e.ready = Some(ReadyEntry {
+            unix_socket: Some(dir.path().join("absent.sock")),
+            tcp_port: None,
+            timeout_seconds: Some(300),
+        });
+        let (tx, rx) = oneshot::channel::<()>();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(800)).await;
+            let _ = tx.send(());
+        });
+        let started = Instant::now();
+        let err = Services::start_until(vec![e], dir.path(), async {
+            let _ = rx.await;
+        })
+        .await
+        .expect_err("cancelled");
+        assert!(matches!(err, ServiceError::Cancelled), "{err}");
+        assert!(started.elapsed() < Duration::from_secs(20), "prompt");
+        let pid: i32 = std::fs::read_to_string(&marker)
+            .expect("service ran")
+            .trim()
+            .parse()
+            .expect("pid");
+        // The daemon is gone: signal 0 fails once it is reaped.
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while kill(Pid::from_raw(pid), None).is_ok() {
+            assert!(Instant::now() < deadline, "daemon still running");
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
     }
 }

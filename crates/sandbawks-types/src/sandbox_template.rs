@@ -157,11 +157,15 @@ pub struct SandboxTemplateSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub services: Option<Vec<ServiceSpec>>,
 
-    /// User that SDK commands and file operations run as when the request names
-    /// none (issue #64, epic #65). The controller passes it to envd as
-    /// `SANDBAWKS_ENVD_DEFAULT_USER`. envd must be root to switch to it; with a
-    /// non-root envd it is accepted only when it is envd's own user. Unset keeps
-    /// envd's default, `user`. Propagated into each minted Sandbox's
+    /// User that SDK commands and file operations run as (issue #64, epic #65).
+    /// The controller passes it to envd as `SANDBAWKS_ENVD_DEFAULT_USER`. The
+    /// SDK sends the username `user` on every request, so envd treats a request
+    /// naming `user` as naming nobody and runs it as this user; any other name
+    /// is honoured as requested. An account literally named `user` therefore
+    /// cannot be asked for by name once this is set to something else. envd
+    /// must be root to switch to it; with a non-root envd it is accepted only
+    /// when it is envd's own user. Unset keeps envd's default, `user`, and
+    /// changes nothing. Propagated into each minted Sandbox's
     /// [`crate::SandboxSpec::default_user`] (explicit Sandbox value wins).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_user: Option<String>,

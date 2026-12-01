@@ -102,8 +102,9 @@ pub fn service_termination_grace_seconds(count: usize) -> i64 {
     30 + (count as i64) * (SERVICE_STOP_GRACE_SECS + 1)
 }
 
-/// Env var on the envd container naming the user SDK work runs as when a
-/// request names none (#63, set from the template's `defaultUser` by #64).
+/// Env var on the envd container naming the user SDK work runs as (#63, set
+/// from the template's `defaultUser` by #64). A request naming the SDK's own
+/// default, `user`, runs as this user too; see `envd::user::effective_request`.
 /// envd mirrors this name; a test in `crates/envd` pins the two together.
 pub const ENVD_DEFAULT_USER_ENV: &str = "SANDBAWKS_ENVD_DEFAULT_USER";
 

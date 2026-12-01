@@ -10,6 +10,22 @@
 //! have no user field and must stay byte-identical to upstream, so metadata is
 //! the only channel.
 //!
+//! # The SDK's implicit user
+//!
+//! The SDK sends the username `user` on every request, whether or not the
+//! caller chose a user: it is the SDK's own default, so envd cannot tell the
+//! two apart. When a template sets a `defaultUser` other than `user`, work
+//! would therefore never run as it. [`effective_request`] fixes that: with a
+//! configured default other than `user`, a request naming `user` is treated as
+//! naming nobody and gets the configured default. Any other name stays as
+//! requested, so `root` or a third user still selects that account. With no
+//! `defaultUser` set (default `user`) nothing changes.
+//!
+//! The one thing this takes away: on an image configured with a `defaultUser`
+//! other than `user`, a request cannot select an account literally named
+//! `user` (even one the image has). Run such work through the `defaultUser`
+//! itself, or name `user` as a service user, which is resolved separately.
+//!
 //! # When envd is root
 //!
 //! A request's user (or, if it names none, the default user from
@@ -191,6 +207,20 @@ pub fn decide(
     }
 }
 
+/// The username a request effectively asks for, given the configured default.
+///
+/// The SDK sends `user` on every request (its own default), so when the
+/// configured default is something else a request naming `user` is "no
+/// preference" and becomes `None`, which [`decide`] resolves to the configured
+/// default. Every other name, and every request when the default is `user`
+/// itself, passes through unchanged. See the module docs for the edge case.
+pub fn effective_request<'a>(requested: Option<&'a str>, default_user: &str) -> Option<&'a str> {
+    match requested {
+        Some(FALLBACK_DEFAULT_USER) if default_user != FALLBACK_DEFAULT_USER => None,
+        other => other,
+    }
+}
+
 /// The configured default user: [`DEFAULT_USER_ENV`], else `user`.
 pub fn default_user() -> String {
     default_user_from(std::env::var(DEFAULT_USER_ENV).ok().as_deref())
@@ -249,7 +279,8 @@ pub fn resolve_for_request(md: &MetadataMap) -> Result<Option<ResolvedUser>, Sta
     } else {
         (Vec::new(), Vec::new())
     };
-    decide(euid, requested.as_deref(), &default, &passwd, &groups).map_err(Status::from)
+    let requested = effective_request(requested.as_deref(), &default);
+    decide(euid, requested, &default, &passwd, &groups).map_err(Status::from)
 }
 
 /// Resolve the user a template service runs as (issue #64) against the real
@@ -368,6 +399,102 @@ mod tests {
         assert_eq!(
             decide(0, Some("ghost"), "user", &p, &g),
             Err(UserError::Unknown("ghost".into()))
+        );
+    }
+
+    /// An SDK-shaped request: Basic auth with username `user` and no password.
+    fn sdk_metadata(username: &str) -> MetadataMap {
+        let mut md = MetadataMap::new();
+        let creds = STANDARD.encode(format!("{username}:"));
+        md.insert(
+            "authorization",
+            format!("Basic {creds}").parse().expect("value"),
+        );
+        md
+    }
+
+    /// What `resolve_for_request` computes, with the tables passed in.
+    fn resolve(
+        md: &MetadataMap,
+        euid: u32,
+        default: &str,
+        p: &[PasswdEntry],
+        g: &[GroupEntry],
+    ) -> Result<Option<ResolvedUser>, UserError> {
+        let requested = requested_user(md);
+        decide(
+            euid,
+            effective_request(requested.as_deref(), default),
+            default,
+            p,
+            g,
+        )
+    }
+
+    const DEV_PASSWD: &str = "root:x:0:0:root:/root:/bin/sh\n\
+        dev:x:1001:1001:dev:/home/dev:/bin/sh\n\
+        user:x:1000:1000:user:/home/user:/bin/sh\n";
+
+    #[test]
+    fn the_sdk_default_user_means_the_configured_default() {
+        let (p, g) = (parse_passwd(DEV_PASSWD), parse_group(GROUP));
+        let md = sdk_metadata("user");
+        // Image has both accounts: work runs as `dev`, not `user`.
+        let u = resolve(&md, 0, "dev", &p, &g).unwrap().unwrap();
+        assert_eq!(u.name, "dev");
+        // Image has only `dev`: the request does not fail with `invalid username`.
+        let only_dev = parse_passwd("dev:x:1001:1001:dev:/home/dev:/bin/sh\n");
+        let u = resolve(&md, 0, "dev", &only_dev, &g).unwrap().unwrap();
+        assert_eq!(u.name, "dev");
+    }
+
+    #[test]
+    fn an_explicit_other_user_still_wins_over_the_configured_default() {
+        let (p, g) = (parse_passwd(DEV_PASSWD), parse_group(GROUP));
+        let root = resolve(&sdk_metadata("root"), 0, "dev", &p, &g)
+            .unwrap()
+            .unwrap();
+        assert_eq!(root.uid, 0);
+        assert_eq!(
+            resolve(&sdk_metadata("ghost"), 0, "dev", &p, &g),
+            Err(UserError::Unknown("ghost".into()))
+        );
+        // And naming the configured default explicitly is the same account.
+        let dev = resolve(&sdk_metadata("dev"), 0, "dev", &p, &g)
+            .unwrap()
+            .unwrap();
+        assert_eq!(dev.name, "dev");
+    }
+
+    #[test]
+    fn with_no_configured_default_nothing_changes() {
+        let (p, g) = (parse_passwd(DEV_PASSWD), parse_group(GROUP));
+        let u = resolve(&sdk_metadata("user"), 0, "user", &p, &g)
+            .unwrap()
+            .unwrap();
+        assert_eq!(u.name, "user");
+        assert_eq!(effective_request(Some("user"), "user"), Some("user"));
+        assert_eq!(effective_request(None, "user"), None);
+        assert_eq!(effective_request(Some("root"), "user"), Some("root"));
+        // An unset variable falls back to `user`, so no remapping either.
+        assert_eq!(
+            effective_request(Some("user"), &default_user_from(None)),
+            Some("user")
+        );
+    }
+
+    #[test]
+    fn the_account_named_user_cannot_be_asked_for_when_a_default_is_set() {
+        // Documented edge case: `user` now means "the default".
+        assert_eq!(effective_request(Some("user"), "dev"), None);
+    }
+
+    #[test]
+    fn non_root_accepts_the_sdk_user_when_a_default_is_set() {
+        let (p, g) = (parse_passwd(DEV_PASSWD), parse_group(GROUP));
+        assert_eq!(
+            resolve(&sdk_metadata("user"), 1001, "dev", &p, &g),
+            Ok(None)
         );
     }
 

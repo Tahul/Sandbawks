@@ -47,7 +47,7 @@ while running. The controller drives the Pod and snapshot lifecycle from the
 | `containerSecurityContext` | object | No | null | Security context of the workload container: `privileged`, `capabilities`, `allowPrivilegeEscalation`. When null, the template's value applies. `privileged` and extra capabilities are Kata-only. See [Container security context](#container-security-context). |
 | `volumes` | array[object] | No | null | Extra `emptyDir` volumes mounted in the workload container, including memory-backed ones. When null, the template's `volumes` apply. See [Volumes](#volumes). |
 | `services` | array[object] | No | null | Background daemons envd starts at boot and supervises, such as `dockerd`. When null, the template's `services` apply. Not allowed with `Snapshot` persistence. See [Services](#services). |
-| `defaultUser` | string | No | null | User that commands and file operations run as when the request names none. When null, the template's `defaultUser` applies, then envd's default, `user`. See [Services](#default-user). |
+| `defaultUser` | string | No | null | User that SDK commands and file operations run as. A request naming `user` (what the SDK always sends) runs as this user. When null, the template's `defaultUser` applies, then envd's default, `user`. See [Services](#default-user). |
 | `persistenceMode` | string (enum) | No | null | How the sandbox's writable state survives a pause. When null, the template's value applies, then the inferred default. See [Persistence](#persistence). |
 | `volumeClaimTemplates` | array[object] | No | null | PersistentVolumeClaims the sandbox owns. Merged with the template's claims under the template's `volumeClaimTemplatesPolicy`. See [Volume claim templates](#volume-claim-templates). |
 | `restoreFrom` | string | No | null | Creates this sandbox from the saved state of another sandbox instead of cold-booting. See [Restore from](#restore-from). |
@@ -297,11 +297,18 @@ does not survive a pause.
 #### Default user
 
 `spec.defaultUser` is passed to envd as `SANDBAWKS_ENVD_DEFAULT_USER`. The E2B
-SDK sends `user` as the username when the caller names none, so this sets which
-account SDK commands and file operations run as; for a Docker sandbox, use the
-image's non-root user, which belongs to the `docker` group. envd switches users
-only when it runs as root. If the user is missing from the image, work runs as
-envd itself.
+SDK sends the username `user` on every request, whether or not the caller chose
+a user, so envd cannot tell the two apart. When `defaultUser` is set to
+anything other than `user`, envd therefore treats a request naming `user` as
+naming nobody and runs it as `defaultUser`. A request naming any other user
+(`root`, say) still runs as that user. For a Docker sandbox, use the image's
+non-root user, which belongs to the `docker` group. envd switches users only
+when it runs as root. If the default user is missing from the image, work runs
+as envd itself.
+
+With no `defaultUser` the default stays `user` and nothing changes. One
+consequence: on a sandbox whose `defaultUser` is not `user`, a request cannot
+select an account literally named `user` by name, even if the image has one.
 
 ### Persistence
 

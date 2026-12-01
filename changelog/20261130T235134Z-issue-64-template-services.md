@@ -74,3 +74,26 @@ starting it as root. Part of epic #65.
 - The envd crate docs no longer call the services stubs (CLM-0123).
 - A controller test now feeds a snapshot-mode Sandbox with services to
   `resolve_pod_inputs`.
+
+## Review round 2 (PR #71)
+
+- envd installs its SIGTERM/SIGINT handlers first thing in `run`, before the
+  volume populate and the service start. A signal during either stops the
+  services already started (`Services::start_until`, new
+  `ServiceError::Cancelled`) and exits 0 without binding a listener. Before,
+  deleting a Pod during a long readiness wait could not stop the daemons: the
+  handler was installed only after the listeners bound. `main` also bounds the
+  runtime teardown to 1 s so an abandoned populate copy cannot hold the exit.
+  Regression test: `tests/services_shutdown.rs` (a subprocess SIGTERMed while
+  a never-ready service runs).
+- Each readiness probe now runs under the time left to the deadline, so a
+  connect that hangs cannot overrun `timeoutSeconds`, and a connection that
+  would only complete after the deadline is not accepted.
+- `defaultUser` now works for SDK work. The SDK sends `user` on every request,
+  so with `defaultUser: dev` the request still named `user`. When the configured
+  default is not `user`, `envd::user::effective_request` treats a request naming
+  `user` as naming nobody, so it runs as the default user; any other name is
+  honoured. With no `defaultUser` nothing changes. Edge case: on such a sandbox
+  an account literally named `user` can't be selected by name. Applies to
+  commands and file operations alike (both resolve through
+  `resolve_for_request`). Template services' own `user` field is unaffected.

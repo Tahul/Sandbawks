@@ -211,7 +211,10 @@ and resume the volume is empty, so Docker pulls its images again. See
 
 A client shouldn't have to start `dockerd` as root before its first `docker`
 command. Declare it as a template service, and set the user SDK work runs as to
-the image's non-root user, which must be in the `docker` group:
+the image's non-root user, which must be in the `docker` group. The SDK always
+sends the username `user`; when `defaultUser` names a different account, envd
+runs those requests as that account (a request naming any other user, such as
+`root`, still runs as that user):
 
 ```yaml
 spec:
