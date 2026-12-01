@@ -50,3 +50,27 @@ starting it as root. Part of epic #65.
 - `defaultUser` is passed through trimmed; blank is dropped. It is not validated
   against the image, since envd treats a missing default user as "run as envd".
 - Neither env var is customer-overridable: a `spec.env` pin of the same key is dropped.
+
+## Review round 1 (PR #71)
+
+- A service with no readiness check now counts as ready only after its first
+  launch succeeded; a failed first launch (`ServiceError::Spawn`) fails envd's
+  startup and stops the services already started.
+- When a service's main process exits, envd `SIGKILL`s its process group, then
+  gives the log readers 1 s and aborts them. A descendant holding stdout or
+  stderr can no longer stall the restart or `stop()`. The same cleanup runs on stop.
+- The reserved env names are now stripped from `spec.env` unconditionally, not
+  only when the structured field is set. Before, a pin in `spec.env` with
+  `services` unset bypassed admission (including the snapshot-mode rejection)
+  and the user rules. The gateway does not validate `spec.env` names, so the
+  controller is the single place this is enforced. (The older
+  `SANDBAWKS_ENVD_POPULATE` pin has the same conditional strip; not changed here.)
+- Pods with services get `terminationGracePeriodSeconds` = 30 + 11 per service
+  (`service_termination_grace_seconds`): envd stops services one after another,
+  each up to 10 s plus 1 s of pipe drain, on top of the default 30 s that covers
+  its server drain. Pods without services are unchanged.
+- envd's `run` now stops the services on every return path after they started
+  (it wraps a new `serve` function), so an early bind failure no longer leaves them.
+- The envd crate docs no longer call the services stubs (CLM-0123).
+- A controller test now feeds a snapshot-mode Sandbox with services to
+  `resolve_pod_inputs`.

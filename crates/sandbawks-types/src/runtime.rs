@@ -89,6 +89,19 @@ pub const ENVD_POPULATE_ENV: &str = "SANDBAWKS_ENVD_POPULATE";
 /// envd mirrors this name; a test in `crates/envd` pins the two together.
 pub const ENVD_SERVICES_ENV: &str = "SANDBAWKS_ENVD_SERVICES";
 
+/// Seconds envd gives each template service to exit after `SIGTERM` before it
+/// is killed (#64). envd mirrors this value as `services::STOP_GRACE`; a test in
+/// `crates/envd` pins the two together.
+pub const SERVICE_STOP_GRACE_SECS: i64 = 10;
+
+/// `terminationGracePeriodSeconds` for a sandbox Pod with `count` template
+/// services (#64): the kubelet default (30 s, which covers envd's own server
+/// drain) plus, for each service, its stop grace and the 1 s envd allows its log
+/// pipes to drain, since envd stops services one after another.
+pub fn service_termination_grace_seconds(count: usize) -> i64 {
+    30 + (count as i64) * (SERVICE_STOP_GRACE_SECS + 1)
+}
+
 /// Env var on the envd container naming the user SDK work runs as when a
 /// request names none (#63, set from the template's `defaultUser` by #64).
 /// envd mirrors this name; a test in `crates/envd` pins the two together.

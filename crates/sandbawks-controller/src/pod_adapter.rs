@@ -1822,8 +1822,11 @@ impl PodAdapter {
         // PodSpecs are byte-identical, and neither is customer-overridable (a
         // `spec.env` pin of the same key is dropped). On a restore Pod they are
         // inert, as with populate, and `snapshot` mode rejects services anyway.
+        // Strip the reserved names unconditionally: a pin in `spec.env` would
+        // otherwise survive when the structured field is unset or empty, and
+        // envd would run it without admission ever having validated it.
+        env.retain(|e| e.name != ENVD_SERVICES_ENV && e.name != ENVD_DEFAULT_USER_ENV);
         if let Some(services) = sandbox.spec.services.as_deref().filter(|s| !s.is_empty()) {
-            env.retain(|e| e.name != ENVD_SERVICES_ENV);
             env.push(EnvVar {
                 name: ENVD_SERVICES_ENV.into(),
                 value: Some(
@@ -1840,7 +1843,6 @@ impl PodAdapter {
             .map(str::trim)
             .filter(|u| !u.is_empty())
         {
-            env.retain(|e| e.name != ENVD_DEFAULT_USER_ENV);
             env.push(EnvVar {
                 name: ENVD_DEFAULT_USER_ENV.into(),
                 value: Some(user.to_owned()),
@@ -2225,6 +2227,15 @@ impl PodAdapter {
                 // unchanged.
                 security_context,
                 restart_policy: Some("Never".into()),
+                // #64: envd stops its services one after another on SIGTERM,
+                // so a Pod with services needs longer than the 30 s default.
+                // Unset otherwise, so other Pods are unchanged.
+                termination_grace_period_seconds: sandbox
+                    .spec
+                    .services
+                    .as_deref()
+                    .filter(|s| !s.is_empty())
+                    .map(|s| sandbawks_types::service_termination_grace_seconds(s.len())),
                 volumes: Some(volumes),
                 // No init container on either shape (epic #484): the restore's
                 // wait-for-staging gate lives in the shim, not the Pod, because
@@ -3688,6 +3699,100 @@ mod tests {
             env_of(&sandbox, ENVD_DEFAULT_USER_ENV).as_deref(),
             Some("dev")
         );
+    }
+
+    /// Issue #64 review: a customer `spec.env` entry (Secret-backed in the Pod)
+    /// named like a reserved envd variable never reaches envd, whether the
+    /// structured field is unset, empty, blank or set, so it cannot bypass the
+    /// admission checks on services and the default user.
+    #[test]
+    fn reserved_envd_env_pins_are_always_stripped() {
+        use sandbawks_types::ServiceSpec;
+
+        let names = |sb: &Sandbox| -> Vec<String> {
+            PodAdapter::pod_spec_for(sb, "img:latest", None)
+                .spec
+                .unwrap()
+                .containers[0]
+                .env
+                .iter()
+                .flatten()
+                .map(|e| e.name.clone())
+                .collect()
+        };
+        let pinned = |name: &str| {
+            let mut sb = minimal_sandbox(name);
+            sb.spec.env.insert(ENVD_SERVICES_ENV.into(), "[]".into());
+            sb.spec
+                .env
+                .insert(ENVD_DEFAULT_USER_ENV.into(), "root".into());
+            sb.spec.env.insert("KEEP_ME".into(), "1".into());
+            sb
+        };
+        let svc = ServiceSpec {
+            name: "a".into(),
+            command: "a".into(),
+            args: vec![],
+            env: Default::default(),
+            user: None,
+            ready: None,
+        };
+
+        let unset = pinned("sbx-pin-unset");
+        let mut empty = pinned("sbx-pin-empty");
+        empty.spec.services = Some(Vec::new());
+        empty.spec.default_user = Some("  ".into());
+        for sb in [&unset, &empty] {
+            let n = names(sb);
+            assert!(!n.iter().any(|x| x == ENVD_SERVICES_ENV), "{n:?}");
+            assert!(!n.iter().any(|x| x == ENVD_DEFAULT_USER_ENV), "{n:?}");
+            assert!(n.iter().any(|x| x == "KEEP_ME"), "other pins survive");
+        }
+
+        // With structured values set, exactly one entry each, from the field.
+        let mut set = pinned("sbx-pin-set");
+        set.spec.services = Some(vec![svc]);
+        set.spec.default_user = Some("dev".into());
+        let envs = PodAdapter::pod_spec_for(&set, "img:latest", None)
+            .spec
+            .unwrap()
+            .containers[0]
+            .env
+            .clone()
+            .unwrap();
+        for key in [ENVD_SERVICES_ENV, ENVD_DEFAULT_USER_ENV] {
+            let hits: Vec<_> = envs.iter().filter(|e| e.name == key).collect();
+            assert_eq!(hits.len(), 1, "{key}");
+            assert!(hits[0].value_from.is_none(), "{key} is not Secret-backed");
+        }
+    }
+
+    /// Issue #64 review: a Pod with services gets a termination grace long
+    /// enough for envd to stop them one by one; without services it is unset.
+    #[test]
+    fn pod_with_services_gets_a_longer_termination_grace() {
+        use sandbawks_types::ServiceSpec;
+
+        let grace = |sb: &Sandbox| {
+            PodAdapter::pod_spec_for(sb, "img:latest", None)
+                .spec
+                .unwrap()
+                .termination_grace_period_seconds
+        };
+        let svc = |n: &str| ServiceSpec {
+            name: n.into(),
+            command: "a".into(),
+            args: vec![],
+            env: Default::default(),
+            user: None,
+            ready: None,
+        };
+        let mut sb = minimal_sandbox("sbx-grace");
+        assert_eq!(grace(&sb), None);
+        sb.spec.services = Some(Vec::new());
+        assert_eq!(grace(&sb), None);
+        sb.spec.services = Some(vec![svc("a"), svc("b")]);
+        assert_eq!(grace(&sb), Some(30 + 2 * 11));
     }
 
     /// Issue #62: extra emptyDir volumes become Pod volumes plus workload mounts,

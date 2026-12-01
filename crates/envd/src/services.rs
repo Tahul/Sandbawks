@@ -67,6 +67,8 @@ const BACKOFF_MIN: Duration = Duration::from_secs(1);
 const BACKOFF_MAX: Duration = Duration::from_secs(30);
 /// A run at least this long counts as healthy and resets the backoff.
 const HEALTHY_RUN: Duration = Duration::from_secs(30);
+/// How long the log readers get to hit EOF after a service's leader exits.
+const READER_DRAIN: Duration = Duration::from_secs(1);
 const READY_POLL: Duration = Duration::from_millis(100);
 
 /// One service to run. Mirrors `sandbawks_types::ServiceSpec`.
@@ -125,6 +127,14 @@ pub enum ServiceError {
     /// A readiness check names neither or both of a socket and a port.
     #[error("service {0}: ready needs exactly one of unixSocket and tcpPort")]
     BadReady(String),
+    /// A service's first start failed (a missing executable, say).
+    #[error("service {name} failed to start: {error}")]
+    Spawn {
+        /// Service name.
+        name: String,
+        /// The spawn error.
+        error: String,
+    },
     /// A service did not pass its readiness check in time.
     #[error("service {name} was not ready after {secs}s ({check})")]
     NotReady {
@@ -209,14 +219,29 @@ impl Services {
         }
 
         let mut checks = Vec::with_capacity(prepared.len());
+        let mut launches = Vec::with_capacity(prepared.len());
         for (entry, user, check) in prepared {
             tracing::info!(service = %entry.name, command = %entry.command, "starting service");
             let log = open_log(log_dir, &entry.name);
             checks.push((entry.name.clone(), check));
             let (stop, stop_rx) = oneshot::channel();
             let name = entry.name.clone();
-            let task = tokio::spawn(supervise(entry, user, log, stop_rx));
+            let (first_tx, first_rx) = oneshot::channel();
+            launches.push((name.clone(), first_rx));
+            let task = tokio::spawn(supervise(entry, user, log, stop_rx, first_tx));
             services.running.push(Running { name, stop, task });
+        }
+
+        // A service counts as started only once its first launch succeeded, so
+        // one without a readiness check cannot be "ready" while it never ran.
+        for (name, first) in launches {
+            let outcome = first
+                .await
+                .unwrap_or_else(|_| Err("supervisor exited".into()));
+            if let Err(error) = outcome {
+                services.stop().await;
+                return Err(ServiceError::Spawn { name, error });
+            }
         }
 
         for (name, check) in checks {
@@ -408,11 +433,17 @@ async fn supervise(
     user: Option<ResolvedUser>,
     log: SharedLog,
     mut stop: oneshot::Receiver<()>,
+    first: oneshot::Sender<Result<(), String>>,
 ) {
+    let mut first = Some(first);
     let mut backoff = BACKOFF_MIN;
     loop {
         let started = Instant::now();
-        match launch(&entry, user.as_ref(), &log) {
+        let launched = launch(&entry, user.as_ref(), &log);
+        if let Some(tx) = first.take() {
+            let _ = tx.send(launched.as_ref().map(|_| ()).map_err(ToString::to_string));
+        }
+        match launched {
             Ok(mut run) => {
                 tokio::select! {
                     status = &mut run.exit => {
@@ -420,9 +451,11 @@ async fn supervise(
                             Ok(s) => tracing::warn!(service = %entry.name, status = %s, "service exited; restarting"),
                             Err(_) => tracing::warn!(service = %entry.name, "service exit status lost; restarting"),
                         }
-                        for r in run.readers {
-                            let _ = r.await;
-                        }
+                        // The leader is gone; any descendant still in its group
+                        // (a daemon's helper) is stale, and may hold the log
+                        // pipes open. Kill it, then drain the readers, bounded.
+                        kill_group(run.pid);
+                        drain_readers(run.readers).await;
                     }
                     _ = &mut stop => {
                         terminate(&entry.name, run).await;
@@ -459,9 +492,24 @@ async fn terminate(name: &str, mut run: Launched) {
         let _ = kill(Pid::from_raw(-(run.pid as i32)), Signal::SIGKILL);
         let _ = run.exit.await;
     }
-    for r in run.readers {
-        // A daemon's child may keep the pipe open; do not wait on it forever.
-        let _ = tokio::time::timeout(Duration::from_secs(1), r).await;
+    kill_group(run.pid);
+    drain_readers(run.readers).await;
+}
+
+/// `SIGKILL` the process group `pgid` led by a service. Its leader has been
+/// reaped, but the id stays reserved while any member lives, so it cannot name
+/// an unrelated process; with no member left this is a harmless no-op.
+fn kill_group(pgid: u32) {
+    let _ = kill(Pid::from_raw(-(pgid as i32)), Signal::SIGKILL);
+}
+
+/// Wait up to [`READER_DRAIN`] for the log readers to reach EOF, then abort
+/// them, so a descendant holding a pipe cannot stall restart or shutdown.
+async fn drain_readers(readers: Vec<JoinHandle<()>>) {
+    for mut r in readers {
+        if tokio::time::timeout(READER_DRAIN, &mut r).await.is_err() {
+            r.abort();
+        }
     }
 }
 
@@ -533,6 +581,14 @@ mod tests {
             Some(Path::new("/var/run/docker.sock"))
         );
         assert_eq!(r.timeout_seconds, Some(90));
+    }
+
+    #[test]
+    fn stop_grace_matches_the_controllers_pod_grace() {
+        assert_eq!(
+            STOP_GRACE.as_secs() as i64,
+            sandbawks_types::SERVICE_STOP_GRACE_SECS
+        );
     }
 
     #[test]
@@ -646,5 +702,45 @@ mod tests {
             .await
             .expect_err("user");
         assert!(matches!(err, ServiceError::User { .. }), "{err}");
+    }
+
+    /// A service with no readiness check must still have started.
+    #[tokio::test]
+    async fn a_missing_executable_fails_startup_without_a_ready_check() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let mut e = sh("ghost", "");
+        e.command = "/nonexistent/sandbawks-test-binary".into();
+        let err = Services::start(vec![sh("ok", "exec sleep 60"), e], dir.path())
+            .await
+            .expect_err("spawn fails");
+        assert!(
+            matches!(&err, ServiceError::Spawn { name, .. } if name == "ghost"),
+            "{err}"
+        );
+    }
+
+    /// A leader that exits while a descendant keeps the log pipes open must
+    /// still be restarted, and shutdown must stay bounded.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_descendant_holding_the_pipes_does_not_stall_restart_or_stop() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let counter = dir.path().join("runs");
+        let e = sh(
+            "leaky",
+            &format!("echo x >> {}; sleep 3600 & exit 1", counter.display()),
+        );
+        let s = Services::start(vec![e], dir.path()).await.expect("start");
+        let deadline = Instant::now() + Duration::from_secs(15);
+        loop {
+            let runs = std::fs::read_to_string(&counter).map_or(0, |t| t.lines().count());
+            if runs >= 2 {
+                break;
+            }
+            assert!(Instant::now() < deadline, "service was not restarted");
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        tokio::time::timeout(Duration::from_secs(5), s.stop())
+            .await
+            .expect("stop is bounded");
     }
 }

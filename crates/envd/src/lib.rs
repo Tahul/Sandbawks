@@ -28,10 +28,14 @@
 //!   #236).
 //! - [`mod@gen_ai`] — OpenTelemetry GenAI `execute_tool` spans for the
 //!   agentic commands clients run via the E2B protocol (#426).
+//! - [`mod@populate`] — seeds freshly mounted volumes from image
+//!   directories (#56).
+//! - [`mod@user`] — run-as-user resolution for requests (#63).
+//! - [`mod@services`] — template background daemons envd starts, waits
+//!   for and supervises at boot (#64).
 //!
-//! Service implementations under `filesystem`, `process`, `pty`, and
-//! `state` remain stubs after T2 — only the generated `proto` surface
-//! is real today.
+//! The `filesystem`, `process`, `pty` and `state` services are implemented;
+//! the generated `proto` surface backs them.
 
 /// Stable crate-name string used by smoke tests to confirm linking.
 ///

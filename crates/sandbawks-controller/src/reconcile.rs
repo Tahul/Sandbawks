@@ -6300,11 +6300,24 @@ mod tests {
             }
         }
         fn template(name: &str, services: Vec<ServiceSpec>) -> SandboxTemplate {
+            template_on(
+                name,
+                "kata-qemu",
+                Some(PersistenceMode::Filesystem),
+                services,
+            )
+        }
+        fn template_on(
+            name: &str,
+            class: &str,
+            mode: Option<PersistenceMode>,
+            services: Vec<ServiceSpec>,
+        ) -> SandboxTemplate {
             SandboxTemplate::new(
                 name,
                 SandboxTemplateSpec {
                     image: "ghcr.io/hypotheosis/test-workload:latest".into(),
-                    default_runtime_class: "kata-qemu".into(),
+                    default_runtime_class: class.into(),
                     default_resources: ResourceRequests {
                         cpu: "1".parse().expect("valid cpu"),
                         memory: "1Gi".parse().expect("valid memory"),
@@ -6320,7 +6333,7 @@ mod tests {
                     volumes: None,
                     services: Some(services),
                     default_user: Some("dev".into()),
-                    persistence_mode: Some(PersistenceMode::Filesystem),
+                    persistence_mode: mode,
                     volume_claim_templates: None,
                     volume_claim_templates_policy: None,
                 },
@@ -6329,6 +6342,13 @@ mod tests {
 
         let templates = Arc::new(FakeSandboxTemplateStore::strict());
         templates.insert(template("tpl-ok", vec![svc("dockerd")]));
+        // gVisor with no mode resolves to the snapshot default.
+        templates.insert(template_on(
+            "tpl-snap",
+            "gvisor",
+            None,
+            vec![svc("dockerd")],
+        ));
         templates.insert(template("tpl-bad", vec![svc("Bad_Name")]));
         let ctx = ReconcileContext {
             store: Arc::new(FakeSandboxStore::new()),
@@ -6360,6 +6380,27 @@ mod tests {
         let (_, resolved, _) = resolve_pod_inputs(&ctx, "ns", &sb).await.expect("explicit");
         assert_eq!(resolved.spec.services, Some(Vec::new()));
         assert_eq!(resolved.spec.default_user.as_deref(), Some("agent"));
+
+        // `snapshot` mode (here the default) rejects inherited services; an
+        // explicit empty list opts out; filesystem mode allows them.
+        let mut snap = sandbox_with(60, false, None);
+        snap.spec.template_ref = "tpl-snap".into();
+        let err = resolve_pod_inputs(&ctx, "ns", &snap)
+            .await
+            .expect_err("snapshot with services");
+        assert!(
+            err.to_string().contains("services are not allowed"),
+            "{err}"
+        );
+        snap.spec.services = Some(Vec::new());
+        resolve_pod_inputs(&ctx, "ns", &snap)
+            .await
+            .expect("opt out");
+        snap.spec.services = None;
+        snap.spec.persistence_mode = Some(PersistenceMode::Filesystem);
+        resolve_pod_inputs(&ctx, "ns", &snap)
+            .await
+            .expect("filesystem");
 
         let mut bad = sandbox_with(60, false, None);
         bad.spec.template_ref = "tpl-bad".into();

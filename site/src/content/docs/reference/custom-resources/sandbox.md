@@ -261,17 +261,27 @@ How envd runs them:
 - envd starts the services, in order, before it opens its gRPC port, then waits
   for each readiness check. The pod's readiness probe is on that port, so the
   sandbox is not `Running` until every check has passed. A service with no
-  `ready` counts as ready once started. If a check times out, envd exits and the
+  `ready` counts as ready once its first start succeeded; if it can't start (the
+  executable is missing, say), envd fails to start. If a check times out, envd exits and the
   sandbox's Pod fails (its restart policy is `Never`). A sandbox with no services starts exactly as before.
 - A service that exits, with any status, is started again after a delay of 1 s,
-  doubling to at most 30 s. The delay resets after a run of 30 s or more.
+  doubling to at most 30 s. The delay resets after a run of 30 s or more. When a
+  service's main process exits, envd kills any process it left in its process
+  group, so a helper holding the output pipes can't stall the restart.
 - Output goes to envd's log, with a `service` field, and to
   `/var/tmp/envd/run/services/<name>.log` (truncated when envd starts, not
   rotated).
 - When envd shuts down it sends `SIGTERM`, last service first, and `SIGKILL` to
-  the service's process group after 10 s, before it writes its state file.
+  the service's process group after 10 s, before it writes its state file. A Pod
+  with services gets `terminationGracePeriodSeconds` of 30 plus 11 per service,
+  so every service can use its full grace; Pods without services keep the
+  default.
 - Services run as `user` or as envd; they don't get the default user or the
   user-specific `HOME`.
+
+`SANDBAWKS_ENVD_SERVICES` and `SANDBAWKS_ENVD_DEFAULT_USER` are reserved: the
+controller drops a `spec.env` entry with either name and sets them only from
+`services` and `defaultUser`.
 
 The API gateway returns the error code `invalid_services` for a malformed list,
 and the controller refuses to create the Pod for a `Sandbox` applied directly.

@@ -32,11 +32,11 @@ pub use labels::{
 pub use net::host_port;
 pub use resources::{ResourceQuantity, ResourceRequests};
 pub use runtime::{
-    noop_sink, noop_source, PodReadiness, PodRef, PodTerminationCause, RestorePlacement,
-    RuntimeAdapter, RuntimeError, SnapshotManifest, VolumePopulate, ENVD_BIN_DIR, ENVD_BIN_VOLUME,
-    ENVD_DEFAULT_USER_ENV, ENVD_POPULATE_ENV, ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV,
-    ENVD_RUN_DIR, ENVD_SERVICES_ENV, POPULATED_MARKER, POPULATE_FROM_ANNOTATION,
-    VCT_MOUNT_PATH_ANNOTATION,
+    noop_sink, noop_source, service_termination_grace_seconds, PodReadiness, PodRef,
+    PodTerminationCause, RestorePlacement, RuntimeAdapter, RuntimeError, SnapshotManifest,
+    VolumePopulate, ENVD_BIN_DIR, ENVD_BIN_VOLUME, ENVD_DEFAULT_USER_ENV, ENVD_POPULATE_ENV,
+    ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV, ENVD_RUN_DIR, ENVD_SERVICES_ENV,
+    POPULATED_MARKER, POPULATE_FROM_ANNOTATION, SERVICE_STOP_GRACE_SECS, VCT_MOUNT_PATH_ANNOTATION,
 };
 pub use sandbox::{
     canonical_capability_name, clone_needs_guest_identity_reset, is_dns1123_label,
