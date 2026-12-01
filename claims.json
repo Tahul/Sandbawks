@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 401,
+  "next_claim_seq": 416,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "cacc6b5957a02365a827984fd338cc1aaa33d18e4f56d0ee368e83b136c2709b"
+    "mac": "379d15ddeaf892e6827108be2167be030cfa7d5b1179e419ae8f31f69c090470"
   },
-  "next_evidence_seq": 613,
+  "next_evidence_seq": 636,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "34f87a540c33cc02dc462e241558534f99382aaa32fc817b04c5229c2a412579"
+    "mac": "185598bf8bcfe832ff545fbe932d1a4c4778a526f145e77024dad7afccca3e5f"
   },
   "claims": [
     {
@@ -15860,6 +15860,28 @@
             "by": "server",
             "mac": "ef8537d5b7cdf70b7ccba822c4e0561cc5049a33f2af2137b6d9c2c7b7ff07aa"
           }
+        },
+        {
+          "id": "EVD-0633",
+          "kind": "inspection",
+          "locator": "crates/envd/src/filesystem.rs:388-408 and 686-715 at head 765ba0a",
+          "summary": "Re-audit on head. make_dir still chowns each directory it creates (388-408, unchanged logic). write_all now chowns via fchown on the open descriptor when created=true (710-714), so a newly created file is owned by the requested user, including a file recreated after an unlink. Still not run as root: root_envd_creates_files_and_dirs_owned_by_the_requested_user returns early as non-root (tests/filesystem.rs:450-507), so no run shows the ownership.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 686,
+                "end": 715
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:26:20.610462926Z",
+          "seal": {
+            "by": "server",
+            "mac": "72826801241b728fd9b6b13aedf8caeaa910ef1755a7b2f199e6d4f4fa9c8bce"
+          }
         }
       ],
       "verdicts": [
@@ -15873,13 +15895,24 @@
             "by": "server",
             "mac": "89d095d13874d018a4e45939df1507b604da1119d43df471d34b3b8ccb94fced"
           }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The head code still chowns new files (fchown when created) and created directories, but the only test that asserts the resulting owner returns early when not root, and this machine is not root, so no run decides it. Fix: run `cargo test -p envd --test filesystem root_envd_creates_files_and_dirs_owned_by_the_requested_user` as root in a container with a nobody account and record the pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-12-01T02:26:48.623145168Z",
+          "seal": {
+            "by": "server",
+            "mac": "72798afdd66f4ecdb8611e3109fdcfba998a975b516f1e402ce3b25f2a029462"
+          }
         }
       ],
       "created_at": "2026-11-30T21:42:38.962744205Z",
-      "updated_at": "2026-11-30T21:44:15.386859798Z",
+      "updated_at": "2026-12-01T02:26:48.623145168Z",
       "seal": {
         "by": "server",
-        "mac": "74907f082763b7dd1b118c9aeb600d31c28415817ecb1de7d0a188698150da53"
+        "mac": "0d96fe631b2339d256c7ece20692ca050d7bb98460068f8dd1e520a714d3ef19"
       }
     },
     {
@@ -16977,6 +17010,28 @@
             "by": "server",
             "mac": "e1b34fdcabf7741a4b409c0408e2b25d1806cb017fc117b7e15471b5523dacf0"
           }
+        },
+        {
+          "id": "EVD-0632",
+          "kind": "inspection",
+          "locator": "crates/envd/src/filesystem.rs:424-445 and 686-715 at head 765ba0a",
+          "summary": "Re-audit on head after the diff rewrote the write_all open (the earlier anchor to 676-688 is `changed`). Move is still rename-only (424-445). WriteAll no longer uses `existed = path.exists()`; it fchowns only when open_for_write reports created=true (710-714), and the overwrite fallback opens without create, so an overwrite still never chowns. Tests: existing_file_is_opened_not_created and real_overwrite_keeps_inode_and_truncates pass (created=false, same inode and uid).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 686,
+                "end": 715
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:26:20.578007524Z",
+          "seal": {
+            "by": "server",
+            "mac": "15346eb644875a8d89f539921da9f5a4d4615af9196b38a729eb5a0c9214621e"
+          }
         }
       ],
       "verdicts": [
@@ -16992,13 +17047,26 @@
             "by": "server",
             "mac": "d86e6f04b8b6283e3a021af19369828451b3584890252c9dc56e0f5662fb3f6a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited after the diff replaced the `existed` guard: Move is still rename-only, and WriteAll chowns only on created=true, so an overwrite keeps its owner; the helper tests now cover the created=false path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0632"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.595137951Z",
+          "seal": {
+            "by": "server",
+            "mac": "df096f3fa09dc110cae46228b16e61e461ee9b5da15fb1dcb6a006942eea2082"
+          }
         }
       ],
       "created_at": "2026-11-30T21:42:38.962744205Z",
-      "updated_at": "2026-11-30T21:44:15.340404933Z",
+      "updated_at": "2026-12-01T02:26:48.595137951Z",
       "seal": {
         "by": "server",
-        "mac": "c0ecefc9f5cd9df7849904c7ba09ad3988c359a8a451a446b2d04fb2384926e4"
+        "mac": "84f52c1be6e81989fc586a6d662e8dc862b54a8a7b6103fff0530a17b81fc714"
       }
     },
     {
@@ -30338,6 +30406,1115 @@
       "seal": {
         "by": "server",
         "mac": "26b1eabdb92298c53d535d3933ef27720b7eefd2906946de515891901f5e9f5c"
+      }
+    },
+    {
+      "id": "CLM-0401",
+      "statement": "Issue #77 is delivered: envd write_all can no longer create a root-owned, unchowned file when the target is unlinked between its two opens, other create-on-behalf-of-user paths were checked, and the required tests exist.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/Sandbawks/issues/77",
+      "derived_from": [],
+      "artifacts": [
+        "crates/envd/src/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:77"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0635",
+          "kind": "analysis",
+          "locator": "children of CLM-0401",
+          "summary": "All children are supported: the fallback never creates (CLM-0402), NotFound goes back to the exclusive create (CLM-0403), retries are bounded at 8 with an error (CLM-0404), only a created file is chowned (CLM-0405), the other paths were checked (CLM-0407), and the tests, changelog, validation run and file scope claims hold. Together they cover each Wanted bullet of the issue. Caveat: the owner-keeping test is weak and the root ownership test never ran as root (CLM-0237, not_enough_info).",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:27:00.599187499Z",
+          "seal": {
+            "by": "server",
+            "mac": "aac66684c5c629cf9068acfd5b70868e77a6d68e03184b8c2bd82cf21981293f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every child is supported, covering the issue's three behaviour bullets, the other-paths check and the tests bullet; validation reruns clean. The residual gap (no root run of the ownership test) is the existing CLM-0237 not_enough_info, not a new defect.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0635"
+          ],
+          "recorded_at": "2026-12-01T02:27:04.688072857Z",
+          "seal": {
+            "by": "server",
+            "mac": "cfa15bcc4febb04a49dd2908c24729eaa19db491be5564fa42ca168c50a157fd"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:27:04.688072857Z",
+      "seal": {
+        "by": "server",
+        "mac": "21ecc352c653f42c9df23971ee28b6c9911502eac3c85e38353ab37421c9a153"
+      }
+    },
+    {
+      "id": "CLM-0402",
+      "statement": "write_all's overwrite fallback (the open taken on AlreadyExists) opens the existing file with write+truncate and never `create`, so it cannot create a file.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #77 Wanted: 'The fallback must never create a file. Open the existing file without `create`'; PR body: 'write_all's overwrite fallback no longer creates files: it opens without `create`'",
+      "derived_from": [
+        "CLM-0401"
+      ],
+      "artifacts": [
+        "crates/envd/src/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:77"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0613",
+          "kind": "inspection",
+          "locator": "crates/envd/src/filesystem.rs:686-709",
+          "summary": "The write_all fallback closure builds OpenOptions::new().write(true).truncate(true).open(&path) with no create or create_new; the only create is the first closure, create_new(true). The closure comment says a vanished file sends the caller back to the exclusive create.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 686,
+                "end": 709
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:25:33.511067623Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8ae0a3b113e64849c3ef508f7f1fd949ffc15335627cbf773182c02e2688cf0"
+          }
+        },
+        {
+          "id": "EVD-0614",
+          "kind": "analysis",
+          "locator": "git grep -niE '\\.create\\(' -- crates/envd/src/filesystem.rs (0 hits)",
+          "summary": "No `.create(` call (create(true)) exists anywhere in filesystem.rs at head; `.create_new(` does not match this pattern. Observation: no test exercises write_all's own fallback closure (the helper tests pass their own closures), so the no-create property of the real closure rests on this reading.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\\.create\\(",
+              "case_insensitive": true,
+              "scope": [
+                "crates/envd/src/filesystem.rs"
+              ],
+              "hits": 0,
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:25:33.585875273Z",
+          "seal": {
+            "by": "server",
+            "mac": "f504cf9d34e1b6c9103d4272ba272439d43b65b1b588923ebea8f5581ff959c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The fallback closure is write+truncate only and filesystem.rs has zero `.create(` calls, so the fallback cannot create a file. Only reading and the search decide this; no test runs write_all's own closure.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0613",
+            "EVD-0614"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.226382260Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd942d979fe35b1515be10c9e20db3cacfd04f5f8f34b7f0db71d90c54d43909"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:26:48.226382260Z",
+      "seal": {
+        "by": "server",
+        "mac": "57568541ef1941642af77e6ac477188449e06118055bd9f1cb2b8acc2805afb9"
+      }
+    },
+    {
+      "id": "CLM-0403",
+      "statement": "When the fallback open reports NotFound (file unlinked between the opens), open_for_write goes back to the exclusive create_new, and reports created=true so the creator is chowned; a unit test with fake opens drives this without root or timing.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #77 Wanted: 'on `NotFound` go back to the exclusive create, so whoever creates the file still owns it'; 'a file removed between the two opens is created by the exclusive create (unit-test the retry logic so this doesn't need root or timing luck)'; PR body: 'on `NotFound` returns to the exclusive create, so the creator always owns (chowns) the file'",
+      "derived_from": [
+        "CLM-0401"
+      ],
+      "artifacts": [
+        "crates/envd/src/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:77"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0615",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib open_for_write -- file_unlinked_between_opens_is_created_by_exclusive_create (6 passed, 0 failed)",
+          "summary": "Test: create_new returns AlreadyExists on call 1 and Ok on call 2, open_existing returns NotFound; asserts (value, created) == (\"new\", true) and create_new called exactly twice. Passes on head 765ba0a. Code: crates/envd/src/filesystem.rs:763-773 loops back to create_new when open_existing yields NotFound.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 808,
+                "end": 829
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:25:33.630109838Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a3bb3076bb46285a3d722a80efd633a702e70707cd46ac65ac277796250cd21"
+          }
+        },
+        {
+          "id": "EVD-0616",
+          "kind": "inspection",
+          "locator": "crates/envd/src/filesystem.rs:752-779",
+          "summary": "open_for_write: Ok from create_new returns (f, true); AlreadyExists falls to open_existing; Ok returns (f, false); NotFound continues the loop (back to create_new); other errors return immediately.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 752,
+                "end": 779
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:25:33.666037493Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1fdb703862f4d74b010cbda0802a9a5ffaf8652b20197e07a832241a21d6c4e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The helper loops back to create_new on NotFound and reports created=true; the test drives exactly that sequence with fake opens and asserts created=true after two create attempts. It passes at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0615",
+            "EVD-0616"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.256663888Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ff7e8c028ea50afa2c72b19eafca399149acb3b48b393712bc5b3bded5aa6d2"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:26:48.256663888Z",
+      "seal": {
+        "by": "server",
+        "mac": "9428363d1e1cb26d6125d0c792de1668455a8b116a7f3d22161dbdf7518d5f49"
+      }
+    },
+    {
+      "id": "CLM-0404",
+      "statement": "open_for_write bounds the create/open-existing cycle at 8 rounds (MAX_OPEN_ATTEMPTS) and then returns an error instead of looping; a unit test asserts exactly 8 exclusive-create attempts and an error.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #77 Wanted: 'Bound the retries and return an error when they run out'; 'the retry bound returns an error'; PR body: 'Retries are bounded at 8 rounds, then an error is returned.'",
+      "derived_from": [
+        "CLM-0401"
+      ],
+      "artifacts": [
+        "crates/envd/src/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:77"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0617",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib open_for_write -- retries_are_bounded (6 passed, 0 failed)",
+          "summary": "Test: create_new always AlreadyExists, open_existing always NotFound; asserts create_new was called exactly MAX_OPEN_ATTEMPTS times, and the error message contains \"gave up\". Code: MAX_OPEN_ATTEMPTS: u32 = 8 at line 743; loop `for _ in 0..MAX_OPEN_ATTEMPTS` then Err(io::Error::other(..)). Passes on head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 740,
+                "end": 779
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:25:33.703791914Z",
+          "seal": {
+            "by": "server",
+            "mac": "326e0626fe6a0c419dfda10083451a8f40dc67dc5163f6998e39030aa5f41d69"
+          }
+        },
+        {
+          "id": "EVD-0618",
+          "kind": "inspection",
+          "locator": "crates/envd/src/filesystem.rs:831-846",
+          "summary": "The retries_are_bounded assertions: creates.get() == MAX_OPEN_ATTEMPTS and err.to_string().contains(\"gave up\"). The constant is 8 at line 743, so the test pins 8 attempts.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 831,
+                "end": 846
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:25:33.745119129Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b318123a3e76fb11b42ccadb977b0aa55ae0bd1a343b1d37d1f520fc82b361e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "MAX_OPEN_ATTEMPTS is 8, the loop ends in an io::Error, and the test asserts exactly 8 create attempts and the \"gave up\" error; it passes at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0617",
+            "EVD-0618"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.285723990Z",
+          "seal": {
+            "by": "server",
+            "mac": "06f7fce19d68428abde6d0041be3eb899b99c01c0dc7adb6294206c98e9bc449"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:26:48.285723990Z",
+      "seal": {
+        "by": "server",
+        "mac": "8f0cfacd8d6a99056eb82b02172c0888f5d0e737aa462cd0fa052df62d208983"
+      }
+    },
+    {
+      "id": "CLM-0405",
+      "statement": "write_all chowns the file only when open_for_write reports that this call created it, and open_for_write reports created=false only for a file opened through the existing-file fallback, so an overwrite never changes an existing file's owner.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #77 Wanted: 'An existing file's owner is still never changed by an overwrite.'; PR body: '`write_all` uses it and chowns only when the call created the file. An existing file's owner is never changed.'",
+      "derived_from": [
+        "CLM-0401"
+      ],
+      "artifacts": [
+        "crates/envd/src/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:77"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0619",
+          "kind": "inspection",
+          "locator": "crates/envd/src/filesystem.rs:690-715 and 764-770",
+          "summary": "write_all: `if created { if let Some(u) = &user { u.fchown(...) } }`, no other chown on the write path. open_for_write returns true only from the create_new Ok arm (line 765) and false only from the open_existing Ok arm (line 769).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 690,
+                "end": 715
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:25:33.781244424Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bf41407c20b6cce9229112bf6ec72c3b32275e59ce8f401e6432e4b162dfb58"
+          }
+        },
+        {
+          "id": "EVD-0620",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib open_for_write -- existing_file_is_opened_not_created (passed)",
+          "summary": "Asserts the helper returns created=false when create_new gives AlreadyExists and open_existing succeeds, which is the flag that skips the chown. The write_all-level chown skip is not itself tested (the root-only integration test needs root and does not overwrite).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 797,
+                "end": 806
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:25:33.816181815Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae72dcd3ffcefa44f1fc28d04e96ceb4599ea1e09b31f4ce222c068ef0c9e7bb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The only fchown in write_all is under `if created`, and created is true only from the exclusive-create arm, so an overwrite never chowns. The helper-level test confirms created=false on the existing-file path; the write_all-level skip is by code reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0619",
+            "EVD-0620"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.315648327Z",
+          "seal": {
+            "by": "server",
+            "mac": "83b64c11b1bd98e9eab9930e13e93bff44bb3fac574b445e231bef61255dbb6c"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:26:48.315648327Z",
+      "seal": {
+        "by": "server",
+        "mac": "f694e89f7198557da14630e233e2af054e75e855645d78c30d7479213459e0d4"
+      }
+    },
+    {
+      "id": "CLM-0406",
+      "statement": "A test shows an overwrite keeps the existing file's owner: real_overwrite_keeps_inode_and_truncates asserts the same inode and uid after the fallback open, created=false, and length 0 after truncation.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #77 Wanted: 'Tests: an overwrite keeps the existing owner'; PR body: 'a real-file overwrite test (same inode and owner, truncated)'",
+      "derived_from": [
+        "CLM-0401"
+      ],
+      "artifacts": [
+        "crates/envd/src/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:77"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0627",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib open_for_write -- real_overwrite_keeps_inode_and_truncates (passed)",
+          "summary": "Test writes a real temp file, runs the helper with real create_new and truncate-only opens, asserts created==false, (ino, uid) unchanged, and length 0. Limitation: it runs as the file's creator, so uid equality holds trivially, and the helper itself never chowns, so it cannot catch a chown regression in write_all; the root-owned/foreign-owner case is not exercised.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 857,
+                "end": 888
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:26:03.049668811Z",
+          "seal": {
+            "by": "server",
+            "mac": "638f703edd1c7e87db5bfa6d9e39430d4ffb70a8a01dbcbb9d1ae03a1d2e8c98"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test exists, passes and asserts same inode and uid, created=false and truncation, as the claim states. It is weak as owner protection (same-uid creator, helper never chowns), so it pins the no-recreate behaviour rather than a foreign owner surviving.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0627"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.345977525Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb10745c0186db1602b36c256caaf165092a6d9ed7386c256f4e67ef2963772a"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:26:48.345977525Z",
+      "seal": {
+        "by": "server",
+        "mac": "48be1c78dee7f4270a0511b55981e62d7665e0bcbbefe8ba5b3ecd1cd99aff76"
+      }
+    },
+    {
+      "id": "CLM-0407",
+      "statement": "No other envd code path that creates files or directories on behalf of a request user falls back to a create-capable open after an exclusive create: write_all is the only `create_new`-then-fallback site in crates/envd/src/filesystem.rs and no `.create(true)` or File::create remains in envd request paths (filesystem.rs, user.rs, process.rs) or in sandbawks-api.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #77 Wanted: 'Check the other envd paths that create files or directories on behalf of a user ... for the same create-then-fallback pattern, and fix them the same way.'",
+      "derived_from": [
+        "CLM-0401"
+      ],
+      "artifacts": [
+        "crates/envd/src",
+        "crates/sandbawks-api/src/routes/files.rs"
+      ],
+      "tags": [
+        "from-issue:77"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0621",
+          "kind": "analysis",
+          "locator": "git grep -nE '\\.create\\(|File::create' -- crates/envd/src/filesystem.rs crates/envd/src/user.rs crates/envd/src/process.rs crates/sandbawks-api/src/routes/files.rs crates/sandbawks-api/src/routes/envd_proxy.rs (0 hits)",
+          "summary": "No create-capable open (`.create(` / File::create) in the envd request modules (filesystem, user, process) or the two gateway modules that handle /files and the proxy. The only creating opens in envd request code are create_new in write_all and create_dir in make_dir.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\\.create\\(|File::create",
+              "scope": [
+                "crates/envd/src/filesystem.rs",
+                "crates/envd/src/process.rs",
+                "crates/envd/src/user.rs",
+                "crates/sandbawks-api/src/routes/envd_proxy.rs",
+                "crates/sandbawks-api/src/routes/files.rs"
+              ],
+              "hits": 0,
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:26:02.790769436Z",
+          "seal": {
+            "by": "server",
+            "mac": "7f4cb73962ebab795b3e1454137c9c626d867383db05b960e747de1e15d3c39b"
+          }
+        },
+        {
+          "id": "EVD-0622",
+          "kind": "inspection",
+          "locator": "crates/envd/src/services.rs:422-432; crates/envd/src/state.rs:405-418",
+          "summary": "The remaining create-capable opens in envd are envd's own: services.rs open_log uses .create(true).truncate(true) for /var/tmp/envd/run/services/<name>.log, and state.rs write_to writes a temp snapshot then renames. Neither is created on behalf of a request user, and neither follows an exclusive create, so they are outside the issue's pattern. (The PR table does not list them.)",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 422,
+                "end": 432
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:26:02.891627196Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c746e35fb3185a1746cd4a804ddf6387b16224c5df98abf3da3c26fc32cf154"
+          }
+        },
+        {
+          "id": "EVD-0634",
+          "kind": "analysis",
+          "locator": "children of CLM-0407",
+          "summary": "The four per-path claims (make_dir, move, /files, populate) are each supported, and the search over request modules found no create-capable open. Together they cover the issue's named paths (upload/write, mkdir, HTTP /files) plus populate; envd's own non-user creators (service logs, state snapshot) were also read and are outside the pattern.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:26:55.253796693Z",
+          "seal": {
+            "by": "server",
+            "mac": "11df53eaacdeeb03ff2cbc1985c7b2894e003afdc51348d60b42422557b7a888"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four path children are supported and the zero-hit search shows no create-capable fallback in the request modules; the only other create-capable opens are envd-owned (service logs, state file) and not user-directed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0621",
+            "EVD-0634"
+          ],
+          "recorded_at": "2026-12-01T02:27:00.570518508Z",
+          "seal": {
+            "by": "server",
+            "mac": "41e1f9d76e918f741806fbd20ca5e5da2a4338a853755cc2d8298e9c3d33d7c5"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:27:00.570518508Z",
+      "seal": {
+        "by": "server",
+        "mac": "782da6cccd67932c044647ad4280a28202b2d3e90409f7466cc833d5d09071ba"
+      }
+    },
+    {
+      "id": "CLM-0408",
+      "statement": "PR table: `make_dir` (envd) creates each missing component with an exclusive `create_dir`, ignores AlreadyExists, and has no create-capable fallback.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body table: '`make_dir` (envd) | OK: exclusive `create_dir` per component, `AlreadyExists` ignored, no create-capable fallback'",
+      "derived_from": [
+        "CLM-0407"
+      ],
+      "artifacts": [
+        "crates/envd/src/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:77",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0623",
+          "kind": "inspection",
+          "locator": "crates/envd/src/filesystem.rs:388-408",
+          "summary": "make_dir loops over missing ancestors calling tokio::fs::create_dir; Ok chowns the dir, AlreadyExists is ignored, any other error returns. No create_dir_all and no other creating call follows.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 388,
+                "end": 408
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:26:02.923715070Z",
+          "seal": {
+            "by": "server",
+            "mac": "04a20f68ffc3d871b5d5a226d07c5935cb0388fc1c30602d3c2827ba28422bb2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "make_dir uses create_dir per missing component, chowns on Ok, ignores AlreadyExists, and has no create-capable fallback, as the table says.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0623"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.373978212Z",
+          "seal": {
+            "by": "server",
+            "mac": "a78bd53076cf2051764e9afd40e7cf39fb2ebd032fcc4592a0f37ef882a80a6f"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:26:48.373978212Z",
+      "seal": {
+        "by": "server",
+        "mac": "3bd7c452f14bdefa020100bd8a26764ca8ae71fac64550ecb5013eb0c1493abb"
+      }
+    },
+    {
+      "id": "CLM-0409",
+      "statement": "PR table: `move` (envd) uses `rename` only and creates nothing.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body table: '`move` (envd) | OK: `rename` only, creates nothing'",
+      "derived_from": [
+        "CLM-0407"
+      ],
+      "artifacts": [
+        "crates/envd/src/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:77",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0624",
+          "kind": "inspection",
+          "locator": "crates/envd/src/filesystem.rs:424-445",
+          "summary": "r#move resolves source and destination and calls tokio::fs::rename, then stats the destination; no open, create or chown.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 424,
+                "end": 445
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:26:02.954964779Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddfc86ee68eed48ef17a84a27f04902af8c34c0eff64fea94d0e98fcce1298e7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "r#move only calls rename and stats the result.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0624"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.402746814Z",
+          "seal": {
+            "by": "server",
+            "mac": "fbe69e399d2714934e446119b592928cb388a853956871af27f37666a3f06448"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:26:48.402746814Z",
+      "seal": {
+        "by": "server",
+        "mac": "eac328ac1ec32429e8e3ab14d9e72bb577f2001fc4089c3f397bd51e14941b56"
+      }
+    },
+    {
+      "id": "CLM-0410",
+      "statement": "PR table: the HTTP /files routes in sandbawks-api routes/files.rs proxy to envd WriteAll/MakeDir and open no files themselves.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body table: 'HTTP `/files` (`sandbawks-api` routes/files.rs) | OK: proxies to envd `WriteAll`/`MakeDir`, opens no files'",
+      "derived_from": [
+        "CLM-0407"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/files.rs"
+      ],
+      "tags": [
+        "from-issue:77",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0625",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-api/src/routes/files.rs:205-220, 540-554",
+          "summary": "The upload handler collects the body in memory and calls client.write_all(WriteAllRequest{path,data}); make_dir calls client.make_dir(MakeDirRequest{path}). Neither opens a file locally; the search for create-capable opens in files.rs and envd_proxy.rs has 0 hits.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/files.rs",
+              "lines": {
+                "start": 205,
+                "end": 220
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:26:02.985874365Z",
+          "seal": {
+            "by": "server",
+            "mac": "17e3ad5289dd764e507472a291c11d9f4eb0789a903d1f9c904dea6cee217c02"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The /files upload and makedir handlers only forward to envd's write_all and make_dir clients; no local file open exists in files.rs or envd_proxy.rs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0625"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.429614106Z",
+          "seal": {
+            "by": "server",
+            "mac": "152449f9a3f14012b7c7a9316770d701ac276e7609070ef1a182cf7e82bd8af6"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:26:48.429614106Z",
+      "seal": {
+        "by": "server",
+        "mac": "df716fb92446ac6228731288e5599058b2afcd063440020d1d4dd812d55a50c0"
+      }
+    },
+    {
+      "id": "CLM-0411",
+      "statement": "PR table: populate.rs (startup seeding, not on a request path) creates copied files with `create_new` on a temp file, chowns it before an atomic rename, and never replaces an existing entry.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body table: '`populate.rs` (startup seeding) | OK, not on a request path: `create_new` on a temp file, chowned before an atomic rename, existing entries never replaced'",
+      "derived_from": [
+        "CLM-0407"
+      ],
+      "artifacts": [
+        "crates/envd/src/populate.rs"
+      ],
+      "tags": [
+        "from-issue:77",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0626",
+          "kind": "inspection",
+          "locator": "crates/envd/src/populate.rs:433-470",
+          "summary": "write_then_publish removes any stale temp, opens it with create_new(true).mode(0o600), copies, calls finish (chown then mode then mtime) on the temp, then returns without replacing if `to` already exists, else renames. Directories use create_dir (line 370) with ownership applied at once. Per CLM-0215 populate runs in run() before the servers start, so it is not a request path. Nuance: the marker's temp file (write_marker_with, line 504) uses fs::write (create+truncate), not create_new, but it is chowned before the rename and is not an exclusive-create-then-fallback.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/populate.rs",
+              "lines": {
+                "start": 433,
+                "end": 470
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:26:03.017598527Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd0f31699efb5b0f105d839c1b0d44b69c8582f9bfffde216052867a535b90f3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Copied files use create_new on a temp, chown before rename, and skip replacing an existing target; populate runs before the servers start. The marker's temp uses fs::write rather than create_new, which the table row does not mention but which is chowned before rename and has no exclusive-create fallback.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0626"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.455886616Z",
+          "seal": {
+            "by": "server",
+            "mac": "a071305f928813bdf846431f0e039098cfc982acc267741af1401c98cc9c5dbb"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:26:48.455886616Z",
+      "seal": {
+        "by": "server",
+        "mac": "c50f71189644550c664d47ad7b23a07ea3e5be7b921acfd7ca24cd80b51d970c"
+      }
+    },
+    {
+      "id": "CLM-0412",
+      "statement": "The open_for_write unit tests cover fresh create, overwrite of an existing file, unlink between opens, the retry bound and non-retried errors, plus one real-file overwrite test: 6 tests in filesystem::open_for_write_tests, all passing.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'Unit tests for the helper (fresh create, overwrite, unlink between opens, retry bound, non-retried errors) plus a real-file overwrite test'",
+      "derived_from": [
+        "CLM-0401"
+      ],
+      "artifacts": [
+        "crates/envd/src/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:77",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0628",
+          "kind": "test",
+          "locator": "cargo test -p envd --lib open_for_write",
+          "summary": "Output: 6 tests in filesystem::open_for_write_tests (fresh_file_is_created, existing_file_is_opened_not_created, file_unlinked_between_opens_is_created_by_exclusive_create, retries_are_bounded, other_errors_are_not_retried, real_overwrite_keeps_inode_and_truncates); \"test result: ok. 6 passed; 0 failed\" at head 765ba0a.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/filesystem.rs",
+              "lines": {
+                "start": 781,
+                "end": 888
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:26:20.449511831Z",
+          "seal": {
+            "by": "server",
+            "mac": "16832e60c0d715207644514692ed1ced0e7946d3126244453ce631b5a4639a43"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test run lists exactly the six tests the description names (five helper cases plus the real-file overwrite) and all pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0628"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.482684368Z",
+          "seal": {
+            "by": "server",
+            "mac": "b471640aada9b55abeb706fd87f279025645642e7d8fe1c8c072975408cc9aa5"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:26:48.482684368Z",
+      "seal": {
+        "by": "server",
+        "mac": "16908f48ced355ab6974fb65b0dd8cd16e898c050ed0c7513221f88b90f10b9a"
+      }
+    },
+    {
+      "id": "CLM-0413",
+      "statement": "The changelog note changelog/20261201T010000Z-issue-77-write-all-never-creates-on-fallback.md exists, follows the repository's timestamped filename convention, and describes the change, including the audit of make_dir, move and HTTP /files.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: '`changelog/20261201T010000Z-issue-77-write-all-never-creates-on-fallback.md`.'",
+      "derived_from": [
+        "CLM-0401"
+      ],
+      "artifacts": [
+        "changelog/20261201T010000Z-issue-77-write-all-never-creates-on-fallback.md"
+      ],
+      "tags": [
+        "from-issue:77",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0629",
+          "kind": "inspection",
+          "locator": "changelog/20261201T010000Z-issue-77-write-all-never-creates-on-fallback.md; ls changelog | tail -3",
+          "summary": "File exists at the path, named like its siblings (20261201T000000Z-issue-74-seed-as-default-user.md, 20261130T235134Z-issue-64-template-services.md). Body has Problem, Change and an Audit section naming make_dir, move and HTTP /files (populate.rs is not mentioned there, though the PR table lists it). Its Date line is 2026-12-01T01:00:00Z.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261201T010000Z-issue-77-write-all-never-creates-on-fallback.md",
+              "lines": {
+                "start": 1,
+                "end": 30
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:26:20.483017457Z",
+          "seal": {
+            "by": "server",
+            "mac": "76be7ad170df566d10ebb82699305723d875b3627c307e3ef19147d36250e490"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The note exists at the stated path with the convention's timestamp-slug name and describes the change and the make_dir, move and /files audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0629"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.508910598Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d1024d082023fff372c7ec50e2525621377decb7b59c66dc9c8f87bcd140374"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:26:48.508910598Z",
+      "seal": {
+        "by": "server",
+        "mac": "47bc3f3fe72fa75ce5dc371123966df180ac27b10f7d5a5b4ddf948dc41dfe23"
+      }
+    },
+    {
+      "id": "CLM-0414",
+      "statement": "`just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) passes at head 765ba0a with 1259 tests passed and 0 failed.",
+      "kind": "non_functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Validation: '`just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets): passed, 1259 tests passed, 0 failed.'",
+      "derived_from": [
+        "CLM-0401"
+      ],
+      "artifacts": [
+        "crates/envd/src/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:77",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0630",
+          "kind": "test",
+          "locator": "cargo fmt --check; cargo clippy --workspace --all-targets -- -D warnings; cargo test --workspace --all-targets (the three steps of `just check`: justfile:33)",
+          "summary": "At head 765ba0a on a clean tree: fmt --check exit 0; clippy -D warnings exit 0 (one cargo warning about an unused `hmac` dependency in sandbawks-types, not a clippy lint failure); cargo test summed over every \"test result\" line: 1259 passed, 0 failed. Ran the three commands directly rather than `just check`, which is defined as exactly these three.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "justfile",
+              "lines": {
+                "start": 33,
+                "end": 33
+              },
+              "commit": "765ba0a8d5e2c9bd22de9edd12edd9c8f96e8e85"
+            }
+          },
+          "recorded_at": "2026-12-01T02:26:20.514566036Z",
+          "seal": {
+            "by": "server",
+            "mac": "18f9fd4e1321265a5591cb5d5886f143ecad5f192e1b1b13d3bb80bb98d39635"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Rerun at head: fmt clean, clippy -D warnings exit 0, workspace tests 1259 passed, 0 failed, matching the stated count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0630"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.540145210Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5ae3c9c6d1ae4c784f43a9b572ff0763c635b357fecf77b29164727be373c04"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:26:48.540145210Z",
+      "seal": {
+        "by": "server",
+        "mac": "14c77dce6e8bbe38e506d99ed6c38bcc3d718aa627c418a5f2fb671410669e36"
+      }
+    },
+    {
+      "id": "CLM-0415",
+      "statement": "The change touches only crates/envd/src/filesystem.rs and the issue-77 changelog note.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes: lists `crates/envd/src/filesystem.rs` and the changelog file only",
+      "derived_from": [
+        "CLM-0401"
+      ],
+      "artifacts": [
+        "crates/envd/src/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:77",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0631",
+          "kind": "log",
+          "locator": "git diff --stat origin/milestone/65-docker-in-sandbox..HEAD",
+          "summary": "Two files changed, 199 insertions, 17 deletions: changelog/20261201T010000Z-issue-77-write-all-never-creates-on-fallback.md (30 lines) and crates/envd/src/filesystem.rs (186). One commit (765ba0a); claims.json not yet modified by it.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:26:20.544629329Z",
+          "seal": {
+            "by": "server",
+            "mac": "62967867532f2ea90e0d03896c06cf283306c690cc68aa3806227e05a21c061d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "git diff --stat over the range lists exactly those two files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0631"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.568402759Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c7bf151000bf604bf6e8ce12b1c7c53132d65169e52b3a847822f6fb85e0405"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:25:12.894530828Z",
+      "updated_at": "2026-12-01T02:26:48.568402759Z",
+      "seal": {
+        "by": "server",
+        "mac": "495b13f3b7b126fe8f1ce3aabfb4cf3bce57496d8d3a89052c1244969e69c16a"
       }
     }
   ]
