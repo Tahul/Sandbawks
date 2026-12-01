@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::resources::ResourceRequests;
 use crate::sandbox::{
-    NetworkPolicy, PersistenceMode, PodSecurityContext, Toleration, VolumeClaimTemplate,
-    VolumeClaimTemplatesPolicy,
+    ContainerSecurityContext, EmptyDirVolume, NetworkPolicy, PersistenceMode, PodSecurityContext,
+    ServiceSpec, Toleration, VolumeClaimTemplate, VolumeClaimTemplatesPolicy,
 };
 
 /// A reusable definition for a class of sandboxes.
@@ -113,6 +113,63 @@ pub struct SandboxTemplateSpec {
     /// [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub security_context: Option<PodSecurityContext>,
+
+    /// Container-level security context every sandbox minted from this template
+    /// inherits (issue #61, epic #65): `privileged`, `capabilities`,
+    /// `allowPrivilegeEscalation`, stamped onto the workload container. Needed
+    /// to run a Docker daemon in the sandbox. Propagated into each minted
+    /// Sandbox's [`crate::SandboxSpec::container_security_context`] at
+    /// [`resolve_pod_inputs`] (explicit Sandbox value wins). `privileged: true`
+    /// and capability adds beyond Docker's default set are rejected unless the
+    /// resolved runtime class is Kata. `None` leaves the container without a
+    /// `securityContext`, unchanged.
+    ///
+    /// [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub container_security_context: Option<ContainerSecurityContext>,
+
+    /// Extra `emptyDir` volumes every sandbox minted from this template mounts
+    /// (issue #62, epic #65), including memory-backed ones: Docker on Kata
+    /// needs `/var/lib/docker` on `emptyDir: {medium: Memory}`. Propagated into
+    /// each minted Sandbox's [`crate::SandboxSpec::volumes`] at
+    /// [`resolve_pod_inputs`] (explicit Sandbox value wins).
+    ///
+    /// A `medium: Memory` volume counts against the pod's memory limit, so size
+    /// `defaultResources.memory` for it as well as the workload. An `emptyDir`
+    /// is lost when the pod is deleted (`filesystem`-mode pause). Mount paths
+    /// must not collide with a `volumeClaimTemplates` mount or envd's own; see
+    /// [`crate::validate_volumes`].
+    ///
+    /// [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volumes: Option<Vec<EmptyDirVolume>>,
+
+    /// Background services envd starts at boot and supervises for every sandbox
+    /// minted from this template (issue #64, epic #65): `dockerd` is the case
+    /// that motivates it. envd starts them before it accepts connections, one
+    /// at a time in list order (each ready before the next starts), and
+    /// reports ready only after each readiness check passes, so the sandbox is
+    /// not handed out before `/var/run/docker.sock` exists. Propagated into each
+    /// minted Sandbox's [`crate::SandboxSpec::services`] at [`resolve_pod_inputs`]
+    /// (explicit Sandbox value wins). Not allowed with `persistenceMode:
+    /// snapshot`; see [`crate::PersistenceMode::validate_services`].
+    ///
+    /// [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub services: Option<Vec<ServiceSpec>>,
+
+    /// User that SDK commands and file operations run as (issue #64, epic #65).
+    /// The controller passes it to envd as `SANDBAWKS_ENVD_DEFAULT_USER`. The
+    /// SDK sends the username `user` on every request, so envd treats a request
+    /// naming `user` as naming nobody and runs it as this user; any other name
+    /// is honoured as requested. An account literally named `user` therefore
+    /// cannot be asked for by name once this is set to something else. envd
+    /// must be root to switch to it; with a non-root envd it is accepted only
+    /// when it is envd's own user. Unset keeps envd's default, `user`, and
+    /// changes nothing. Propagated into each minted Sandbox's
+    /// [`crate::SandboxSpec::default_user`] (explicit Sandbox value wins).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_user: Option<String>,
 
     /// Persistence strategy every sandbox minted from this template inherits
     /// (epic #603), unless the Sandbox overrides it. Propagated into each

@@ -19,12 +19,13 @@ use std::path::{Component, Path};
 use async_trait::async_trait;
 use k8s_openapi::api::core::v1::ResourceRequirements;
 use k8s_openapi::api::core::v1::{
-    Affinity, Container, ContainerPort, EnvVar, EnvVarSource, HostPathVolumeSource, NodeAffinity,
-    NodeSelector, NodeSelectorRequirement, NodeSelectorTerm, ObjectFieldSelector,
-    PersistentVolumeClaim, PersistentVolumeClaimSpec, PersistentVolumeClaimVolumeSource, Pod,
+    Affinity, Capabilities as K8sCapabilities, Container, ContainerPort, EmptyDirVolumeSource,
+    EnvVar, EnvVarSource, HostPathVolumeSource, NodeAffinity, NodeSelector,
+    NodeSelectorRequirement, NodeSelectorTerm, ObjectFieldSelector, PersistentVolumeClaim,
+    PersistentVolumeClaimSpec, PersistentVolumeClaimVolumeSource, Pod,
     PodSecurityContext as K8sPodSecurityContext, PodSpec, Probe, Secret, SecretKeySelector,
-    TCPSocketAction, Toleration as K8sToleration, TypedLocalObjectReference, Volume, VolumeMount,
-    VolumeResourceRequirements,
+    SecurityContext as K8sSecurityContext, TCPSocketAction, Toleration as K8sToleration,
+    TypedLocalObjectReference, Volume, VolumeMount, VolumeResourceRequirements,
 };
 // `networking::v1` carries the egress NetworkPolicy types (issue #443). The
 // k8s `NetworkPolicy` is aliased so it never collides with the CRD-side
@@ -42,11 +43,12 @@ use kube::api::{
 };
 use kube::{Api, Client, ResourceExt};
 use sandbawks_types::{
-    PodReadiness, PodRef, PodStatusSummary, PodTerminationCause, RestorePlacement, RestoreSource,
-    RuntimeAdapter, RuntimeError, Sandbox, SnapshotManifest, SnapshotSink, SnapshotSource,
-    VolumeClaimTemplate, VolumePopulate, ENVD_POPULATE_ENV, ENVD_RELOCATE_TARGET,
-    ENVD_RELOCATE_TARGET_ENV, ENVD_STAGED_LABEL, POPULATE_FROM_ANNOTATION, RUNSC_VERSION_LABEL,
-    SANDBOX_NAME_LABEL,
+    canonical_capability_name, is_dns1123_label, vct_mount_path, PodReadiness, PodRef,
+    PodStatusSummary, PodTerminationCause, RestorePlacement, RestoreSource, RuntimeAdapter,
+    RuntimeError, Sandbox, SnapshotManifest, SnapshotSink, SnapshotSource, VolumeClaimTemplate,
+    VolumePopulate, ENVD_BIN_DIR, ENVD_BIN_VOLUME, ENVD_DEFAULT_USER_ENV, ENVD_POPULATE_ENV,
+    ENVD_RELOCATE_TARGET, ENVD_RELOCATE_TARGET_ENV, ENVD_SERVICES_ENV, ENVD_STAGED_LABEL,
+    POPULATE_FROM_ANNOTATION, RUNSC_VERSION_LABEL, SANDBOX_NAME_LABEL,
 };
 
 /// envd's well-known gRPC port. Matches `DEFAULT_LISTEN` in
@@ -288,21 +290,6 @@ const ANNOTATION_PREFER_NO_EVICTION: &str = "descheduler.alpha.kubernetes.io/pre
 /// `DefaultEvictor` parses this as a bool, so it must be `"true"`.
 const ANNOTATION_PREFER_NO_EVICTION_VALUE: &str = "true";
 
-/// Annotation on a [`VolumeClaimTemplate`]'s metadata naming the container
-/// path its PVC mounts at (#603 Phase 2, issue #605).
-///
-/// The CRD's `volumeClaimTemplate` mirrors StatefulSet semantics — it declares
-/// the *volume*, not where the workload mounts it — but unlike a StatefulSet,
-/// a Sandbox exposes no per-container `volumeMounts` surface for the user to
-/// supply a mount path on. This annotation is that surface: set it to mount the
-/// volume at an explicit path (e.g. `/home/user/workspace`). When absent, the
-/// path defaults to `/<volume-name>` (see [`vct_mount_path`]), so a template
-/// named `workspace` mounts at `/workspace` with no annotation — the headline
-/// acceptance shape for epic #603. It lives on `metadata.annotations` (a
-/// free-form map already in the Phase 1 CRD) so Phase 2 adds the mount path
-/// without a schema change.
-const VCT_MOUNT_PATH_ANNOTATION: &str = "sandbawks.dev/mount-path";
-
 /// Host directory the `sandbawks-node` DaemonSet stages the static
 /// `envd` binary into (as `<dir>/envd`). The sandbox Pod mounts this
 /// directory read-only and execs the binary, so envd runs *inside* the
@@ -335,15 +322,9 @@ const VCT_MOUNT_PATH_ANNOTATION: &str = "sandbawks.dev/mount-path";
 /// staged binary later disappears is #282.
 const ENVD_STAGE_HOSTPATH: &str = "/var/lib/sandbawks/envd";
 
-/// In-Pod mount point for [`ENVD_STAGE_HOSTPATH`].
-const ENVD_BIN_DIR: &str = "/sandbawks/bin";
-
 /// Absolute path of the staged `envd` binary inside the container —
 /// [`ENVD_BIN_DIR`] + `/envd`.
 const ENVD_BIN_PATH: &str = "/sandbawks/bin/envd";
-
-/// Volume name for the node-staged envd binary mount.
-const ENVD_BIN_VOLUME: &str = "sandbawks-envd-bin";
 
 /// Headroom, in bytes, added to a sandbox Pod's memory request/limit to cover
 /// the relocated envd copy (epic #466). envd copies itself onto
@@ -1836,6 +1817,39 @@ impl PodAdapter {
             });
         }
 
+        // #64: background services envd starts and supervises at boot, and the
+        // default user for SDK work. Both omitted when unset, so existing
+        // PodSpecs are byte-identical, and neither is customer-overridable (a
+        // `spec.env` pin of the same key is dropped). On a restore Pod they are
+        // inert, as with populate, and `snapshot` mode rejects services anyway.
+        // Strip the reserved names unconditionally: a pin in `spec.env` would
+        // otherwise survive when the structured field is unset or empty, and
+        // envd would run it without admission ever having validated it.
+        env.retain(|e| e.name != ENVD_SERVICES_ENV && e.name != ENVD_DEFAULT_USER_ENV);
+        if let Some(services) = sandbox.spec.services.as_deref().filter(|s| !s.is_empty()) {
+            env.push(EnvVar {
+                name: ENVD_SERVICES_ENV.into(),
+                value: Some(
+                    serde_json::to_string(services)
+                        .expect("a list of plain strings and integers serializes to JSON"),
+                ),
+                value_from: None,
+            });
+        }
+        if let Some(user) = sandbox
+            .spec
+            .default_user
+            .as_deref()
+            .map(str::trim)
+            .filter(|u| !u.is_empty())
+        {
+            env.push(EnvVar {
+                name: ENVD_DEFAULT_USER_ENV.into(),
+                value: Some(user.to_owned()),
+                value_from: None,
+            });
+        }
+
         // A restore Pod must run under a runtime class whose containerd
         // handler routes to a restore-capable shim. Unlike the old design
         // it is *not* pinned to a node — the scheduler places it (epic
@@ -1944,6 +1958,33 @@ impl PodAdapter {
                 }
             })
             .collect();
+
+        // Issue #62: extra `emptyDir` volumes (memory-backed ones for Docker on
+        // Kata). `resolve_pod_inputs` validated names and paths against the
+        // claims above, so they cannot collide with them or with envd's mounts.
+        // A Memory volume counts against the container's memory limit; the
+        // limit is not padded for it, the template's `defaultResources` is the
+        // place to size it.
+        let empty_dirs = sandbox.spec.volumes.as_deref().unwrap_or(&[]);
+        volumes.extend(empty_dirs.iter().map(|v| {
+            Volume {
+                name: v.name.clone(),
+                empty_dir: Some(EmptyDirVolumeSource {
+                    medium: v.empty_dir.medium.map(|m| m.as_k8s_str().to_owned()),
+                    size_limit: v
+                        .empty_dir
+                        .size_limit
+                        .as_ref()
+                        .map(|q| Quantity(q.as_str().to_owned())),
+                }),
+                ..Default::default()
+            }
+        }));
+        let empty_dir_mounts = empty_dirs.iter().map(|v| VolumeMount {
+            name: v.name.clone(),
+            mount_path: v.mount_path.clone(),
+            ..Default::default()
+        });
 
         // Epic #484: a scheduler-placed restore Pod is created *before* its
         // snapshot is staged, so the restore must wait for the node's `Stage`
@@ -2072,6 +2113,33 @@ impl PodAdapter {
             }
         });
 
+        // Workload container securityContext (issue #61). Resolved and
+        // runtime-class-validated by `resolve_pod_inputs`; here we only
+        // translate the mirror into the `k8s_openapi` type. `None` leaves the
+        // container's `securityContext` unset, as before.
+        let container_security_context =
+            sandbox
+                .spec
+                .container_security_context
+                .as_ref()
+                .map(|sc| K8sSecurityContext {
+                    privileged: sc.privileged,
+                    allow_privilege_escalation: sc.allow_privilege_escalation,
+                    capabilities: sc.capabilities.as_ref().map(|c| K8sCapabilities {
+                        // Canonical names only: admission accepts `chown` /
+                        // `CAP_NET_RAW`, but the runtime wants `CHOWN` / `NET_RAW`.
+                        add: (!c.add.is_empty())
+                            .then(|| c.add.iter().map(|n| canonical_capability_name(n)).collect()),
+                        drop: (!c.drop.is_empty()).then(|| {
+                            c.drop
+                                .iter()
+                                .map(|n| canonical_capability_name(n))
+                                .collect()
+                        }),
+                    }),
+                    ..Default::default()
+                });
+
         // Issue #350: gate kubelet `Ready` on the gRPC filesystem port
         // (`:49983`) that the api's `/files/*` routes actually dial, rather
         // than leaving the container probe-less. Without a readinessProbe a
@@ -2159,6 +2227,15 @@ impl PodAdapter {
                 // unchanged.
                 security_context,
                 restart_policy: Some("Never".into()),
+                // #64: envd stops its services one after another on SIGTERM,
+                // so a Pod with services needs longer than the 30 s default.
+                // Unset otherwise, so other Pods are unchanged.
+                termination_grace_period_seconds: sandbox
+                    .spec
+                    .services
+                    .as_deref()
+                    .filter(|s| !s.is_empty())
+                    .map(|s| sandbawks_types::service_termination_grace_seconds(s.len())),
                 volumes: Some(volumes),
                 // No init container on either shape (epic #484): the restore's
                 // wait-for-staging gate lives in the shim, not the Pod, because
@@ -2188,10 +2265,16 @@ impl PodAdapter {
                     env: Some(env),
                     resources: Some(resources),
                     // envd seed mount first, then the PVC-backed mounts (#605).
-                    volume_mounts: Some(std::iter::once(bin_mount).chain(pvc_mounts).collect()),
+                    volume_mounts: Some(
+                        std::iter::once(bin_mount)
+                            .chain(pvc_mounts)
+                            .chain(empty_dir_mounts)
+                            .collect(),
+                    ),
                     // Issue #350: kubelet `Ready` reflects the `:49983` gRPC
                     // listener accepting, not just "process started".
                     readiness_probe: Some(readiness_probe),
+                    security_context: container_security_context,
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -2276,48 +2359,6 @@ fn validate_volume_claim_template_names(templates: &[VolumeClaimTemplate]) -> Re
     Ok(())
 }
 
-/// Whether `s` is a valid DNS-1123 label — the Kubernetes name rule a Pod
-/// volume name must satisfy: 1..=63 chars, lowercase `[a-z0-9-]`, with the
-/// first and last character alphanumeric.
-///
-/// Implemented by hand (no `regex` dependency) since it runs over a handful of
-/// short strings; it mirrors the `pattern`/`maxLength` the CRD schema emits for
-/// the same field, so the controller and apiserver agree on what is valid.
-fn is_dns1123_label(s: &str) -> bool {
-    let bytes = s.as_bytes();
-    if bytes.is_empty() || bytes.len() > 63 {
-        return false;
-    }
-    let is_alnum = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit();
-    // First and last must be alphanumeric (a `-` may not lead or trail).
-    if !is_alnum(bytes[0]) || !is_alnum(bytes[bytes.len() - 1]) {
-        return false;
-    }
-    bytes.iter().all(|&b| is_alnum(b) || b == b'-')
-}
-
-/// Resolve the container mount path for one `volumeClaimTemplate` (#603 Phase
-/// 2, issue #605).
-///
-/// A Sandbox has no per-container `volumeMounts` surface (unlike a
-/// StatefulSet's pod template), so the mount path is taken from the optional
-/// [`VCT_MOUNT_PATH_ANNOTATION`] on the template metadata, falling back to
-/// `/<volume-name>`. The fallback makes the common case ergonomic — a template
-/// named `workspace` mounts at `/workspace` — and the annotation covers
-/// arbitrary paths (`/home/user/data`) without a CRD change. A blank/whitespace
-/// annotation value is ignored and falls back, so an empty override can never
-/// produce an invalid empty `mountPath`.
-fn vct_mount_path(template: &VolumeClaimTemplate) -> String {
-    template
-        .metadata
-        .annotations
-        .get(VCT_MOUNT_PATH_ANNOTATION)
-        .map(|p| p.trim())
-        .filter(|p| !p.is_empty())
-        .map(str::to_owned)
-        .unwrap_or_else(|| format!("/{}", template.metadata.name))
-}
-
 /// The `sandbawks.dev/populate-from` source for one `volumeClaimTemplate`, if it
 /// opts in (#56). A blank or whitespace-only value counts as unset, mirroring
 /// [`vct_mount_path`]; whether the path is usable is checked by
@@ -2335,6 +2376,8 @@ fn vct_populate_from(template: &VolumeClaimTemplate) -> Option<String> {
 /// The volumes envd must seed for `sandbox` (#56): one entry per template that
 /// sets the populate annotation. The pod's `runAsUser` and `runAsGroup` (else
 /// `fsGroup`) ride along so a root envd can hand the copy to the sandbox user.
+/// With no non-root `runAsUser`, envd instead resolves the `defaultUser`
+/// (already in its env) against the image's `/etc/passwd` (#74).
 fn populate_entries(sandbox: &Sandbox) -> Vec<VolumePopulate> {
     let ids = sandbox.spec.security_context.as_ref();
     let uid = ids
@@ -3191,6 +3234,7 @@ impl RuntimeAdapter for PodAdapter {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sandbawks_types::VCT_MOUNT_PATH_ANNOTATION;
 
     /// Only the keys present in the (mocked) environment are forwarded,
     /// and they keep [`FORWARDED_OTEL_VARS`] declaration order regardless
@@ -3446,6 +3490,10 @@ mod tests {
                 tolerations: None,
                 node_selector: None,
                 security_context: None,
+                container_security_context: None,
+                volumes: None,
+                services: None,
+                default_user: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,
@@ -3593,6 +3641,286 @@ mod tests {
         assert_eq!(sc.supplemental_groups, None);
     }
 
+    /// Issue #64: services and the default user reach envd as env vars, and are
+    /// absent (so the PodSpec is unchanged) when unset or blank.
+    #[test]
+    fn envd_gets_services_and_default_user_env() {
+        use sandbawks_types::{ServiceReady, ServiceSpec};
+
+        let env_of = |sb: &Sandbox, key: &str| {
+            PodAdapter::pod_spec_for(sb, "img:latest", None)
+                .spec
+                .unwrap()
+                .containers[0]
+                .env
+                .iter()
+                .flatten()
+                .find(|e| e.name == key)
+                .and_then(|e| e.value.clone())
+        };
+
+        let mut sandbox = minimal_sandbox("sbx-svc");
+        assert_eq!(env_of(&sandbox, ENVD_SERVICES_ENV), None);
+        assert_eq!(env_of(&sandbox, ENVD_DEFAULT_USER_ENV), None);
+
+        sandbox.spec.services = Some(vec![ServiceSpec {
+            name: "dockerd".into(),
+            command: "dockerd".into(),
+            args: vec!["--group=docker".into()],
+            env: Default::default(),
+            user: Some("root".into()),
+            ready: Some(ServiceReady {
+                unix_socket: Some("/var/run/docker.sock".into()),
+                ..Default::default()
+            }),
+        }]);
+        sandbox.spec.default_user = Some(" dev ".into());
+        let json = env_of(&sandbox, ENVD_SERVICES_ENV).expect("services env");
+        let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(parsed[0]["name"], "dockerd");
+        assert_eq!(parsed[0]["ready"]["unixSocket"], "/var/run/docker.sock");
+        assert_eq!(
+            env_of(&sandbox, ENVD_DEFAULT_USER_ENV).as_deref(),
+            Some("dev"),
+            "trimmed"
+        );
+
+        // An empty list and a blank user leave the Pod untouched.
+        sandbox.spec.services = Some(Vec::new());
+        sandbox.spec.default_user = Some("  ".into());
+        assert_eq!(env_of(&sandbox, ENVD_SERVICES_ENV), None);
+        assert_eq!(env_of(&sandbox, ENVD_DEFAULT_USER_ENV), None);
+
+        // A customer env pin of the same key does not survive.
+        sandbox
+            .spec
+            .env
+            .insert(ENVD_DEFAULT_USER_ENV.into(), "root".into());
+        sandbox.spec.default_user = Some("dev".into());
+        assert_eq!(
+            env_of(&sandbox, ENVD_DEFAULT_USER_ENV).as_deref(),
+            Some("dev")
+        );
+    }
+
+    /// Issue #64 review: a customer `spec.env` entry (Secret-backed in the Pod)
+    /// named like a reserved envd variable never reaches envd, whether the
+    /// structured field is unset, empty, blank or set, so it cannot bypass the
+    /// admission checks on services and the default user.
+    #[test]
+    fn reserved_envd_env_pins_are_always_stripped() {
+        use sandbawks_types::ServiceSpec;
+
+        let names = |sb: &Sandbox| -> Vec<String> {
+            PodAdapter::pod_spec_for(sb, "img:latest", None)
+                .spec
+                .unwrap()
+                .containers[0]
+                .env
+                .iter()
+                .flatten()
+                .map(|e| e.name.clone())
+                .collect()
+        };
+        let pinned = |name: &str| {
+            let mut sb = minimal_sandbox(name);
+            sb.spec.env.insert(ENVD_SERVICES_ENV.into(), "[]".into());
+            sb.spec
+                .env
+                .insert(ENVD_DEFAULT_USER_ENV.into(), "root".into());
+            sb.spec.env.insert("KEEP_ME".into(), "1".into());
+            sb
+        };
+        let svc = ServiceSpec {
+            name: "a".into(),
+            command: "a".into(),
+            args: vec![],
+            env: Default::default(),
+            user: None,
+            ready: None,
+        };
+
+        let unset = pinned("sbx-pin-unset");
+        let mut empty = pinned("sbx-pin-empty");
+        empty.spec.services = Some(Vec::new());
+        empty.spec.default_user = Some("  ".into());
+        for sb in [&unset, &empty] {
+            let n = names(sb);
+            assert!(!n.iter().any(|x| x == ENVD_SERVICES_ENV), "{n:?}");
+            assert!(!n.iter().any(|x| x == ENVD_DEFAULT_USER_ENV), "{n:?}");
+            assert!(n.iter().any(|x| x == "KEEP_ME"), "other pins survive");
+        }
+
+        // With structured values set, exactly one entry each, from the field.
+        let mut set = pinned("sbx-pin-set");
+        set.spec.services = Some(vec![svc]);
+        set.spec.default_user = Some("dev".into());
+        let envs = PodAdapter::pod_spec_for(&set, "img:latest", None)
+            .spec
+            .unwrap()
+            .containers[0]
+            .env
+            .clone()
+            .unwrap();
+        for key in [ENVD_SERVICES_ENV, ENVD_DEFAULT_USER_ENV] {
+            let hits: Vec<_> = envs.iter().filter(|e| e.name == key).collect();
+            assert_eq!(hits.len(), 1, "{key}");
+            assert!(hits[0].value_from.is_none(), "{key} is not Secret-backed");
+        }
+    }
+
+    /// Issue #64 review: a Pod with services gets a termination grace long
+    /// enough for envd to stop them one by one; without services it is unset.
+    #[test]
+    fn pod_with_services_gets_a_longer_termination_grace() {
+        use sandbawks_types::ServiceSpec;
+
+        let grace = |sb: &Sandbox| {
+            PodAdapter::pod_spec_for(sb, "img:latest", None)
+                .spec
+                .unwrap()
+                .termination_grace_period_seconds
+        };
+        let svc = |n: &str| ServiceSpec {
+            name: n.into(),
+            command: "a".into(),
+            args: vec![],
+            env: Default::default(),
+            user: None,
+            ready: None,
+        };
+        let mut sb = minimal_sandbox("sbx-grace");
+        assert_eq!(grace(&sb), None);
+        sb.spec.services = Some(Vec::new());
+        assert_eq!(grace(&sb), None);
+        sb.spec.services = Some(vec![svc("a"), svc("b")]);
+        assert_eq!(grace(&sb), Some(30 + 2 * 11));
+    }
+
+    /// Issue #62: extra emptyDir volumes become Pod volumes plus workload mounts,
+    /// the memory-backed one with `medium: Memory` and its size limit; absent,
+    /// the Pod has only envd's mount.
+    #[test]
+    fn pod_carries_empty_dir_volumes() {
+        use sandbawks_types::{EmptyDirMedium, EmptyDirSource, EmptyDirVolume};
+
+        let spec = |sb: &Sandbox| {
+            PodAdapter::pod_spec_for(sb, "img:latest", None)
+                .spec
+                .unwrap()
+        };
+        let none = spec(&minimal_sandbox("sbx-ed-none"));
+        assert_eq!(none.volumes.as_ref().map(Vec::len), Some(1));
+
+        let mut sandbox = minimal_sandbox("sbx-ed");
+        sandbox.spec.volumes = Some(vec![
+            EmptyDirVolume {
+                name: "docker".into(),
+                mount_path: "/var/lib/docker".into(),
+                empty_dir: EmptyDirSource {
+                    medium: Some(EmptyDirMedium::Memory),
+                    size_limit: Some("4Gi".parse().unwrap()),
+                },
+            },
+            EmptyDirVolume {
+                name: "scratch".into(),
+                mount_path: "/scratch".into(),
+                empty_dir: EmptyDirSource::default(),
+            },
+        ]);
+        let pod = spec(&sandbox);
+        let vols = pod.volumes.expect("volumes");
+        let docker = vols
+            .iter()
+            .find(|v| v.name == "docker")
+            .expect("docker volume");
+        let ed = docker.empty_dir.as_ref().expect("emptyDir");
+        assert_eq!(ed.medium.as_deref(), Some("Memory"));
+        assert_eq!(ed.size_limit.as_ref().map(|q| q.0.as_str()), Some("4Gi"));
+        let scratch = vols
+            .iter()
+            .find(|v| v.name == "scratch")
+            .expect("scratch volume");
+        let ed = scratch.empty_dir.as_ref().expect("emptyDir");
+        assert_eq!(
+            (ed.medium.as_deref(), ed.size_limit.is_none()),
+            (None, true)
+        );
+        let mounts = pod.containers[0].volume_mounts.clone().expect("mounts");
+        let paths: Vec<_> = mounts
+            .iter()
+            .map(|m| (m.name.as_str(), m.mount_path.as_str()))
+            .collect();
+        assert!(paths.contains(&("docker", "/var/lib/docker")), "{paths:?}");
+        assert!(paths.contains(&("scratch", "/scratch")), "{paths:?}");
+        assert!(
+            paths.contains(&(ENVD_BIN_VOLUME, ENVD_BIN_DIR)),
+            "{paths:?}"
+        );
+    }
+
+    /// Issue #61: the Sandbox's container securityContext is translated onto
+    /// the workload container; absent, the container has none.
+    #[test]
+    fn container_carries_container_security_context() {
+        use sandbawks_types::{ContainerCapabilities, ContainerSecurityContext};
+
+        let container = |sb: &Sandbox| {
+            PodAdapter::pod_spec_for(sb, "img:latest", None)
+                .spec
+                .expect("pod has a spec")
+                .containers
+                .remove(0)
+        };
+        assert!(container(&minimal_sandbox("sbx-csc-none"))
+            .security_context
+            .is_none());
+
+        let mut sandbox = minimal_sandbox("sbx-csc-set");
+        sandbox.spec.container_security_context = Some(ContainerSecurityContext {
+            privileged: Some(true),
+            capabilities: Some(ContainerCapabilities {
+                add: vec!["SYS_ADMIN".into(), "NET_ADMIN".into()],
+                drop: vec![],
+            }),
+            allow_privilege_escalation: Some(true),
+        });
+        let sc = container(&sandbox)
+            .security_context
+            .expect("securityContext stamped");
+        assert_eq!(sc.privileged, Some(true));
+        assert_eq!(sc.allow_privilege_escalation, Some(true));
+        let caps = sc.capabilities.expect("capabilities stamped");
+        assert_eq!(
+            caps.add,
+            Some(vec!["SYS_ADMIN".to_owned(), "NET_ADMIN".to_owned()])
+        );
+        assert_eq!(caps.drop, None);
+
+        // Accepted non-canonical spellings reach the Pod in canonical form.
+        let mut mixed = minimal_sandbox("sbx-csc-mixed");
+        mixed.spec.container_security_context = Some(ContainerSecurityContext {
+            capabilities: Some(ContainerCapabilities {
+                add: vec!["chown".into(), " CAP_NET_RAW ".into(), "KILL".into()],
+                drop: vec!["all".into(), "cap_mknod".into()],
+            }),
+            ..Default::default()
+        });
+        let caps = container(&mixed)
+            .security_context
+            .and_then(|sc| sc.capabilities)
+            .expect("capabilities stamped");
+        assert_eq!(
+            caps.add,
+            Some(vec![
+                "CHOWN".to_owned(),
+                "NET_RAW".to_owned(),
+                "KILL".to_owned()
+            ])
+        );
+        assert_eq!(caps.drop, Some(vec!["ALL".to_owned(), "MKNOD".to_owned()]));
+    }
+
     fn minimal_sandbox(name: &str) -> Sandbox {
         use sandbawks_types::{ResourceRequests, SandboxSpec};
         Sandbox::new(
@@ -3616,6 +3944,10 @@ mod tests {
                 tolerations: None,
                 node_selector: None,
                 security_context: None,
+                container_security_context: None,
+                volumes: None,
+                services: None,
+                default_user: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,
@@ -4843,6 +5175,10 @@ mod tests {
                 tolerations: None,
                 node_selector: None,
                 security_context: None,
+                container_security_context: None,
+                volumes: None,
+                services: None,
+                default_user: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,

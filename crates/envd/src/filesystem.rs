@@ -31,6 +31,7 @@
 //! computed.
 
 use std::collections::HashMap;
+use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
@@ -38,6 +39,7 @@ use std::time::SystemTime;
 
 use futures::Stream;
 use notify::{event::ModifyKind, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use tokio::io::AsyncWriteExt as _;
 use tokio::sync::Mutex;
 use tonic::{async_trait, Request, Response, Status};
 
@@ -376,6 +378,7 @@ impl Filesystem for FilesystemService {
         &self,
         request: Request<MakeDirRequest>,
     ) -> Result<Response<MakeDirResponse>, Status> {
+        let user = crate::user::resolve_for_request(request.metadata())?;
         let req = request.into_inner();
         let call_id = crate::gen_ai::next_call_id();
         let args = crate::gen_ai::capture_content()
@@ -383,11 +386,30 @@ impl Filesystem for FilesystemService {
         crate::gen_ai::instrument_tool("fs.make_dir", call_id, args.as_deref(), async move {
             let path = self.resolve(&req.path)?;
             // `create_dir_all` mirrors what the upstream E2B SDK's
-            // `files.makeDir` does — it creates parent dirs as needed
-            // rather than erroring on a missing prefix.
-            tokio::fs::create_dir_all(&path)
+            // `files.makeDir` does: parents are created as needed. Each missing
+            // component is created on its own so that only directories this
+            // call really created (not ones a concurrent request won the race
+            // for) are handed to the requesting user.
+            let mut missing: Vec<&Path> = path.ancestors().take_while(|p| !p.exists()).collect();
+            missing.reverse();
+            for dir in missing {
+                match tokio::fs::create_dir(dir).await {
+                    Ok(()) => {
+                        if let Some(u) = &user {
+                            u.chown(dir).map_err(io_to_status)?;
+                        }
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+                    Err(e) => return Err(io_to_status(e)),
+                }
+            }
+            if !tokio::fs::metadata(&path)
                 .await
-                .map_err(io_to_status)?;
+                .map_err(io_to_status)?
+                .is_dir()
+            {
+                return Err(Status::already_exists("path exists and is not a directory"));
+            }
             let md = tokio::fs::symlink_metadata(&path)
                 .await
                 .map_err(io_to_status)?;
@@ -650,6 +672,7 @@ impl Filesystem for FilesystemService {
         &self,
         request: Request<WriteAllRequest>,
     ) -> Result<Response<WriteAllResponse>, Status> {
+        let user = crate::user::resolve_for_request(request.metadata())?;
         let req = request.into_inner();
         let call_id = crate::gen_ai::next_call_id();
         let args = crate::gen_ai::capture_content()
@@ -660,9 +683,37 @@ impl Filesystem for FilesystemService {
             // metadata RPCs use is the only thing keeping a leaked-key
             // attacker from clobbering files outside the sandbox root.
             let path = self.resolve(&req.path)?;
-            tokio::fs::write(&path, &req.data)
-                .await
-                .map_err(io_to_status)?;
+            // Whoever creates the file owns it: an exclusive create decides who
+            // that is, atomically, so a concurrent request or an overwrite never
+            // changes an existing owner. Ownership is applied through the open
+            // descriptor, not the path.
+            let (mut file, created) = open_for_write(
+                || async {
+                    tokio::fs::OpenOptions::new()
+                        .write(true)
+                        .create_new(true)
+                        .open(&path)
+                        .await
+                },
+                || async {
+                    // Never `create`: if the file vanished, the caller goes back
+                    // to the exclusive create so the creator owns the new file.
+                    tokio::fs::OpenOptions::new()
+                        .write(true)
+                        .truncate(true)
+                        .open(&path)
+                        .await
+                },
+            )
+            .await
+            .map_err(io_to_status)?;
+            if created {
+                if let Some(u) = &user {
+                    u.fchown(file.as_raw_fd()).map_err(io_to_status)?;
+                }
+            }
+            file.write_all(&req.data).await.map_err(io_to_status)?;
+            file.flush().await.map_err(io_to_status)?;
             Ok(Response::new(WriteAllResponse {}))
         })
         .await
@@ -683,5 +734,155 @@ impl Filesystem for FilesystemService {
             Ok(Response::new(ReadAllResponse { data }))
         })
         .await
+    }
+}
+
+/// How many times `open_for_write` goes round the create/open-existing cycle
+/// before giving up. A file is only missed this often if something keeps
+/// creating and unlinking it under us.
+const MAX_OPEN_ATTEMPTS: u32 = 8;
+
+/// Open a file for writing so that only an exclusive create ever makes it.
+///
+/// Tries `create_new` first; on `AlreadyExists` it tries `open_existing`
+/// (which must not create), and on `NotFound` (the file was unlinked in
+/// between) goes back to `create_new`. Returns the handle and whether this
+/// call created the file, so the caller chowns only files it created. After
+/// `MAX_OPEN_ATTEMPTS` rounds it returns an error rather than looping.
+async fn open_for_write<T, E, EFut, O, OFut>(
+    mut create_new: E,
+    mut open_existing: O,
+) -> std::io::Result<(T, bool)>
+where
+    E: FnMut() -> EFut,
+    EFut: std::future::Future<Output = std::io::Result<T>>,
+    O: FnMut() -> OFut,
+    OFut: std::future::Future<Output = std::io::Result<T>>,
+{
+    use std::io::ErrorKind;
+    for _ in 0..MAX_OPEN_ATTEMPTS {
+        match create_new().await {
+            Ok(f) => return Ok((f, true)),
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
+            Err(e) => return Err(e),
+        }
+        match open_existing().await {
+            Ok(f) => return Ok((f, false)),
+            Err(e) if e.kind() == ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Err(std::io::Error::other(format!(
+        "file kept appearing and disappearing; gave up after {MAX_OPEN_ATTEMPTS} attempts"
+    )))
+}
+
+#[cfg(test)]
+mod open_for_write_tests {
+    use super::*;
+    use std::cell::Cell;
+    use std::io::{Error, ErrorKind};
+
+    #[tokio::test]
+    async fn fresh_file_is_created() {
+        let (v, created) = open_for_write(
+            || async { Ok::<_, Error>("new") },
+            || async { panic!("must not open an existing file") },
+        )
+        .await
+        .unwrap();
+        assert_eq!((v, created), ("new", true));
+    }
+
+    #[tokio::test]
+    async fn existing_file_is_opened_not_created() {
+        let (v, created) = open_for_write(
+            || async { Err(Error::from(ErrorKind::AlreadyExists)) },
+            || async { Ok("old") },
+        )
+        .await
+        .unwrap();
+        assert_eq!((v, created), ("old", false));
+    }
+
+    #[tokio::test]
+    async fn file_unlinked_between_opens_is_created_by_exclusive_create() {
+        let creates = Cell::new(0);
+        let (v, created) = open_for_write(
+            || {
+                creates.set(creates.get() + 1);
+                let n = creates.get();
+                async move {
+                    if n == 1 {
+                        Err(Error::from(ErrorKind::AlreadyExists))
+                    } else {
+                        Ok("new")
+                    }
+                }
+            },
+            || async { Err(Error::from(ErrorKind::NotFound)) },
+        )
+        .await
+        .unwrap();
+        assert_eq!((v, created), ("new", true), "creator must be told to chown");
+        assert_eq!(creates.get(), 2);
+    }
+
+    #[tokio::test]
+    async fn retries_are_bounded() {
+        let creates = Cell::new(0u32);
+        let err = open_for_write::<(), _, _, _, _>(
+            || {
+                creates.set(creates.get() + 1);
+                async { Err(Error::from(ErrorKind::AlreadyExists)) }
+            },
+            || async { Err(Error::from(ErrorKind::NotFound)) },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(creates.get(), MAX_OPEN_ATTEMPTS);
+        assert!(err.to_string().contains("gave up"));
+    }
+
+    #[tokio::test]
+    async fn other_errors_are_not_retried() {
+        let err = open_for_write::<(), _, _, _, _>(
+            || async { Err(Error::from(ErrorKind::PermissionDenied)) },
+            || async { panic!("unreachable") },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::PermissionDenied);
+    }
+
+    #[tokio::test]
+    async fn real_overwrite_keeps_inode_and_truncates() {
+        use std::os::unix::fs::MetadataExt;
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("f");
+        std::fs::write(&p, b"long old contents").unwrap();
+        let before = std::fs::metadata(&p).unwrap();
+        let (_f, created) = open_for_write(
+            || async {
+                tokio::fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(&p)
+                    .await
+            },
+            || async {
+                tokio::fs::OpenOptions::new()
+                    .write(true)
+                    .truncate(true)
+                    .open(&p)
+                    .await
+            },
+        )
+        .await
+        .unwrap();
+        assert!(!created);
+        let after = std::fs::metadata(&p).unwrap();
+        assert_eq!((before.ino(), before.uid()), (after.ino(), after.uid()));
+        assert_eq!(after.len(), 0);
     }
 }

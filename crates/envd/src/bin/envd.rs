@@ -524,7 +524,7 @@ fn main() -> Result<()> {
     // this for free; envd builds the runtime by hand, so the guard must live
     // and drop *inside* `block_on`. The guard MUST stay bound to a named
     // variable: dropping it early — or with `let _ = ...` — exports nothing.
-    runtime.block_on(async move {
+    let outcome = runtime.block_on(async move {
         // The re-arm handle hot-swaps telemetry across a gVisor pause/resume
         // (#356). It is now driven by the node over the layer-free `:49984`
         // listener: `POST /__quiesce` before `runsc checkpoint`, `POST /__rearm`
@@ -545,7 +545,11 @@ fn main() -> Result<()> {
             tracing::error!(error = %format!("{err:#}"), "envd shutting down with error");
         }
         result
-    })
+    });
+    // An abandoned blocking task (a volume populate cut short by a shutdown
+    // signal) must not hold the exit: give the runtime a moment, then leave.
+    runtime.shutdown_timeout(Duration::from_secs(1));
+    outcome
 }
 
 /// The Linux kernel's symlink to the running executable's backing file.
@@ -783,15 +787,76 @@ async fn run(cli: Cli, rearm: RearmHandle) -> Result<()> {
         "starting envd"
     );
 
+    // Install the SIGTERM/SIGINT handlers before any startup work. envd is PID
+    // 1, so an unhandled SIGTERM is ignored; installing them late would let a
+    // Pod deleted during a long populate or service readiness wait leave its
+    // daemons running until the kubelet SIGKILLs the container. A signal that
+    // arrives before `serve` starts listening for it is held by the stream.
+    let mut signals = ShutdownSignals::install()?;
+
     // #56: seed any `volumeClaimTemplates` volume that opted in via
     // `sandbawks.dev/populate-from`, before serving. A failure aborts startup
     // so a misconfigured template fails loudly rather than starting with an
     // empty home. The copy is blocking file I/O, so keep it off the reactor.
-    tokio::task::spawn_blocking(envd::populate::populate_volumes)
-        .await
-        .context("joining the volume populate task")?
-        .context("populating volumes from image directories")?;
+    // A shutdown signal abandons the wait (the copy thread dies with the
+    // process; `main` bounds the runtime teardown).
+    let populate = tokio::task::spawn_blocking(envd::populate::populate_volumes);
+    tokio::select! {
+        joined = populate => {
+            joined
+                .context("joining the volume populate task")?
+                .context("populating volumes from image directories")?;
+        }
+        () = signals.recv() => {
+            tracing::info!("shutdown signal received while populating volumes; exiting");
+            return Ok(());
+        }
+    }
 
+    // #64: start the template's background services (dockerd, ...) and wait for
+    // their readiness checks *before* binding any listener. The kubelet's TCP
+    // readiness probe targets the gRPC port, so the sandbox cannot be handed
+    // out until every service is ready. A failure aborts startup. With no
+    // services this returns at once and nothing changes.
+    // A shutdown signal during the wait stops whatever was started and exits.
+    let mut services = match envd::services::Services::start_from_env_until(signals.recv()).await {
+        Ok(started) => Some(started),
+        Err(envd::services::ServiceError::Cancelled) => {
+            tracing::info!("shutdown signal received while starting services; exiting");
+            return Ok(());
+        }
+        Err(e) => return Err(anyhow::Error::new(e).context("starting template services")),
+    };
+
+    // Whatever `serve` returns, including an early error (a bind failure), the
+    // services are stopped here if it did not already stop them.
+    let result = serve(
+        listen,
+        http_listen,
+        state_file,
+        root,
+        rearm,
+        signals,
+        &mut services,
+    )
+    .await;
+    if let Some(services) = services.take() {
+        services.stop().await;
+    }
+    result
+}
+
+/// Bind the listeners and serve until shutdown. Stops `services` (taking them
+/// out of the option) before it writes the state file.
+async fn serve(
+    listen: SocketAddr,
+    http_listen: SocketAddr,
+    state_file: PathBuf,
+    root: PathBuf,
+    rearm: RearmHandle,
+    mut signals: ShutdownSignals,
+    services: &mut Option<envd::services::Services>,
+) -> Result<()> {
     let (seed_processes, seed_ptys, seed_watches) = load_boot_seed(&state_file, &root).await?;
 
     let filesystem = FilesystemService::with_seed(root.clone(), seed_watches)
@@ -842,9 +907,7 @@ async fn run(cli: Cli, rearm: RearmHandle) -> Result<()> {
     let http_drain_gate = signal_tx.subscribe();
     let signal_tx_for_handler = signal_tx.clone();
     tokio::spawn(async move {
-        if let Err(e) = wait_for_signal().await {
-            tracing::error!(error = %e, "signal handler error; forcing shutdown");
-        }
+        signals.recv().await;
         // `send` only errors if there are no live receivers — which
         // happens when both servers have already exited. Either way,
         // nothing useful to do.
@@ -925,6 +988,9 @@ async fn run(cli: Cli, rearm: RearmHandle) -> Result<()> {
             // Flush the snapshot anyway — losing it is worse than losing the
             // serve error, which is already logged. The HTTP task is left to
             // drop here (the broadcast hangs up on `signal_tx`'s last drop).
+            if let Some(services) = services.take() {
+                services.stop().await;
+            }
             let flush = write_snapshot(&snapshot, &state_file).await;
             return Err(e.context(
                 flush
@@ -964,6 +1030,12 @@ async fn run(cli: Cli, rearm: RearmHandle) -> Result<()> {
     // for any subscribers that didn't fire — keeping it in scope
     // until now stops a premature drop from poisoning the receivers.
     drop(signal_tx);
+
+    // Stop the template services (#64) before the snapshot is written, so it
+    // reflects a sandbox with its daemons down.
+    if let Some(services) = services.take() {
+        services.stop().await;
+    }
 
     write_snapshot(&snapshot, &state_file).await?;
     tracing::info!("envd exit");
@@ -1359,22 +1431,35 @@ async fn write_snapshot(snapshot: &SnapshotHandle, path: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Wait for the first of SIGTERM or SIGINT. Returns immediately on
-/// either signal; the caller is responsible for fanning that into a
-/// tonic shutdown future.
+/// The SIGTERM and SIGINT streams, installed once at startup.
 ///
-/// SIGTERM is what Kubernetes sends when terminating a Pod; SIGINT is
-/// what a developer running `cargo run -- ...` sees on Ctrl-C. We
-/// honour both equally — there's no operational reason to drain
-/// differently between the two.
-async fn wait_for_signal() -> Result<()> {
-    let mut sigterm = signal(SignalKind::terminate()).context("installing SIGTERM handler")?;
-    let mut sigint = signal(SignalKind::interrupt()).context("installing SIGINT handler")?;
-    tokio::select! {
-        _ = sigterm.recv() => tracing::info!("received SIGTERM"),
-        _ = sigint.recv() => tracing::info!("received SIGINT"),
+/// SIGTERM is what Kubernetes sends when terminating a Pod; SIGINT is what a
+/// developer running `cargo run -- ...` sees on Ctrl-C. We honour both equally;
+/// there is no operational reason to drain differently between the two.
+///
+/// Installing the streams is what registers the handlers, and a signal that
+/// arrives afterwards is remembered until [`ShutdownSignals::recv`] sees it, so
+/// the receiver can be created long before anything listens.
+struct ShutdownSignals {
+    sigterm: tokio::signal::unix::Signal,
+    sigint: tokio::signal::unix::Signal,
+}
+
+impl ShutdownSignals {
+    fn install() -> Result<Self> {
+        Ok(Self {
+            sigterm: signal(SignalKind::terminate()).context("installing SIGTERM handler")?,
+            sigint: signal(SignalKind::interrupt()).context("installing SIGINT handler")?,
+        })
     }
-    Ok(())
+
+    /// Resolve on the first SIGTERM or SIGINT. Cancel-safe.
+    async fn recv(&mut self) {
+        tokio::select! {
+            _ = self.sigterm.recv() => tracing::info!("received SIGTERM"),
+            _ = self.sigint.recv() => tracing::info!("received SIGINT"),
+        }
+    }
 }
 
 /// Wait for a shutdown signal on `gate`, then join `task` under a `cap`

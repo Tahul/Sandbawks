@@ -90,6 +90,8 @@ sha2 = { workspace = true }
 # Only the routing + JSON extractor surface is used — the `ws` feature
 # the workspace pins for the gateway crate compiles away unused here.
 axum = { workspace = true }
+# `base64` decodes the Basic `Authorization` username (run-as-user, issue #63).
+base64 = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }

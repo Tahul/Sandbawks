@@ -199,6 +199,70 @@ pub struct SandboxSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub security_context: Option<PodSecurityContext>,
 
+    /// Security context of the workload container (issue #61, epic #65):
+    /// `privileged`, `capabilities.add` / `drop` and `allowPrivilegeEscalation`,
+    /// needed to run a Docker daemon inside the sandbox.
+    ///
+    /// Resolved from the template's
+    /// [`crate::SandboxTemplateSpec::container_security_context`] at
+    /// [`resolve_pod_inputs`] with the same override precedence as
+    /// [`Self::security_context`] (explicit CR value wins; the template only
+    /// fills an empty slot). `None` leaves the container with no
+    /// `securityContext`, exactly as before.
+    ///
+    /// Gated on the resolved runtime class: `privileged: true` and capability
+    /// adds beyond Docker's default set are rejected unless the class is Kata
+    /// (see [`ContainerSecurityContext::validate_for_runtime_class`]).
+    ///
+    /// [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub container_security_context: Option<ContainerSecurityContext>,
+
+    /// Extra `emptyDir` volumes mounted in the workload container (issue #62,
+    /// epic #65). The use is Docker on Kata, which needs `/var/lib/docker` on a
+    /// memory-backed `emptyDir` (Kata's virtio-fs rootfs makes overlayfs fail
+    /// with `invalid argument`).
+    ///
+    /// Resolved from the template's
+    /// [`crate::SandboxTemplateSpec::volumes`] at [`resolve_pod_inputs`] with
+    /// the same precedence as [`Self::container_security_context`]: an explicit
+    /// CR value (even an empty list) replaces the template's list wholesale;
+    /// the template only fills an absent slot. See [`validate_volumes`] for
+    /// what is rejected.
+    ///
+    /// A `medium: Memory` volume counts against the pod's memory limit. An
+    /// `emptyDir` is lost when the pod is deleted, which `filesystem`-mode
+    /// pause does.
+    ///
+    /// [`resolve_pod_inputs`]: ../../sandbawks_controller/reconcile/fn.resolve_pod_inputs.html
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volumes: Option<Vec<EmptyDirVolume>>,
+
+    /// Background services envd starts at boot and supervises (issue #64, epic
+    /// #65), for example `dockerd`. Resolved from the template's
+    /// [`crate::SandboxTemplateSpec::services`] with the same precedence as
+    /// [`Self::volumes`]: an explicit CR value (even an empty list) replaces the
+    /// template's list wholesale. See [`ServiceSpec`] and [`validate_services`].
+    ///
+    /// envd starts them one at a time in list order: each has started and
+    /// passed its readiness check before the next is started.
+    ///
+    /// Rejected when the effective persistence mode is `snapshot`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub services: Option<Vec<ServiceSpec>>,
+
+    /// The user SDK commands and file operations run as (issue #64, epic #65).
+    /// The SDK sends the username `user` on every request, so envd treats a
+    /// request naming `user` as naming nobody and runs it as this user; any
+    /// other name is honoured as requested (an account literally named `user`
+    /// cannot be asked for by name once this is set to something else).
+    /// Resolved from the template's
+    /// [`crate::SandboxTemplateSpec::default_user`] (the CR value wins) and
+    /// handed to envd as `SANDBAWKS_ENVD_DEFAULT_USER`. `None` leaves envd's own
+    /// default (`user`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_user: Option<String>,
+
     /// How this sandbox's writable state survives a pause/resume cycle
     /// (epic #603). `None` inherits the template's
     /// [`crate::SandboxTemplateSpec::persistence_mode`] at the controller's
@@ -546,6 +610,154 @@ pub enum PersistenceMode {
     Filesystem,
 }
 
+/// Linux capabilities to add to / drop from the workload container: a mirror of
+/// `k8s_openapi::api::core::v1::Capabilities` (issue #61).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ContainerCapabilities {
+    /// Capabilities to add (e.g. `SYS_ADMIN`, `NET_ADMIN`).
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub add: Vec<String>,
+
+    /// Capabilities to drop (e.g. `ALL`). Dropping is always permitted.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub drop: Vec<String>,
+}
+
+/// Container-level security context: a serde/schemars-friendly mirror of the
+/// subset of `k8s_openapi::api::core::v1::SecurityContext` a sandbox needs
+/// (issue #61, epic #65). Mirrored rather than reused for the same reason as
+/// [`PodSecurityContext`].
+///
+/// Running `dockerd` in a sandbox needs `privileged` (or `SYS_ADMIN` and
+/// `NET_ADMIN` on top of Docker's default capability set). That is root on the
+/// node under runc and meaningless under gVisor, so it is only admitted on a
+/// Kata runtime class, where it applies inside the guest VM. See
+/// [`Self::validate_for_runtime_class`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ContainerSecurityContext {
+    /// Run the container privileged. Kata-only.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub privileged: Option<bool>,
+
+    /// Capabilities to add and drop. Adds beyond Docker's default set are
+    /// Kata-only.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub capabilities: Option<ContainerCapabilities>,
+
+    /// Whether a process may gain more privileges than its parent. Not gated.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub allow_privilege_escalation: Option<bool>,
+}
+
+/// The capabilities a Docker container gets by default. Adding any of these is
+/// not an escalation over what a container runtime already grants, so it is
+/// permitted on every runtime class.
+const DOCKER_DEFAULT_CAPABILITIES: &[&str] = &[
+    "AUDIT_WRITE",
+    "CHOWN",
+    "DAC_OVERRIDE",
+    "FOWNER",
+    "FSETID",
+    "KILL",
+    "MKNOD",
+    "NET_BIND_SERVICE",
+    "NET_RAW",
+    "SETFCAP",
+    "SETGID",
+    "SETPCAP",
+    "SETUID",
+    "SYS_CHROOT",
+];
+
+/// Canonical Kubernetes spelling of a capability name: trimmed, upper-case, no
+/// `CAP_` prefix (containerd adds the prefix itself). `ALL` stays `ALL`.
+///
+/// Admission and the Pod builder both go through this, so what is validated is
+/// exactly what reaches the runtime.
+pub fn canonical_capability_name(capability: &str) -> String {
+    let upper = capability.trim().to_ascii_uppercase();
+    upper.strip_prefix("CAP_").unwrap_or(&upper).to_owned()
+}
+
+/// True if `capability` (any accepted spelling) is in Docker's default set.
+fn is_docker_default_capability(capability: &str) -> bool {
+    DOCKER_DEFAULT_CAPABILITIES.contains(&canonical_capability_name(capability).as_str())
+}
+
+/// A [`ContainerSecurityContext`] that is not allowed on the sandbox's resolved
+/// runtime class (issue #61).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum UnsupportedContainerSecurityContext {
+    /// `privileged: true` on a non-Kata runtime class.
+    #[error(
+        "containerSecurityContext.privileged is only allowed on a Kata runtime class, but the \
+         resolved runtime class is {runtime_class:?}: privileged on runc is root on the node. \
+         Set runtimeClassName (or defaultRuntimeClass) to a Kata class."
+    )]
+    PrivilegedOnNonKata {
+        /// The resolved runtime class (`"<default>"` when none is set).
+        runtime_class: String,
+    },
+    /// `capabilities.add` beyond Docker's default set on a non-Kata runtime class.
+    #[error(
+        "containerSecurityContext.capabilities.add {capabilities:?} goes beyond Docker's default \
+         capability set, which is only allowed on a Kata runtime class; the resolved runtime \
+         class is {runtime_class:?}. Set runtimeClassName (or defaultRuntimeClass) to a Kata \
+         class."
+    )]
+    CapabilitiesOnNonKata {
+        /// The offending capabilities, as written.
+        capabilities: Vec<String>,
+        /// The resolved runtime class (`"<default>"` when none is set).
+        runtime_class: String,
+    },
+}
+
+impl ContainerSecurityContext {
+    /// Validate this *already-resolved* context against the *already-resolved*
+    /// runtime class (issue #61). `None` means the cluster default applies,
+    /// which is never Kata.
+    ///
+    /// On a Kata class (see [`is_kata_runtime_class`]) everything is allowed.
+    /// Elsewhere `privileged: true` and any `capabilities.add` entry outside
+    /// Docker's default set is rejected; `privileged: false`, drops and
+    /// `allowPrivilegeEscalation` are always fine.
+    ///
+    /// # Errors
+    ///
+    /// Returns the matching [`UnsupportedContainerSecurityContext`] variant.
+    pub fn validate_for_runtime_class(
+        &self,
+        runtime_class_name: Option<&str>,
+    ) -> Result<(), UnsupportedContainerSecurityContext> {
+        if runtime_class_name.is_some_and(is_kata_runtime_class) {
+            return Ok(());
+        }
+        let class = || runtime_class_name.unwrap_or("<default>").to_owned();
+        if self.privileged == Some(true) {
+            return Err(UnsupportedContainerSecurityContext::PrivilegedOnNonKata {
+                runtime_class: class(),
+            });
+        }
+        let extra: Vec<String> = self
+            .capabilities
+            .iter()
+            .flat_map(|c| &c.add)
+            .filter(|c| !is_docker_default_capability(c))
+            .cloned()
+            .collect();
+        if !extra.is_empty() {
+            return Err(UnsupportedContainerSecurityContext::CapabilitiesOnNonKata {
+                capabilities: extra,
+                runtime_class: class(),
+            });
+        }
+        Ok(())
+    }
+}
+
 /// True if `runtime_class_name` selects a Kata Containers runtime (a
 /// hardware-virtualized guest) — epic #603 Phase 4 / issue #607.
 ///
@@ -805,6 +1017,452 @@ pub struct VolumeClaimSpec {
     /// default (`Filesystem`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub volume_mode: Option<String>,
+}
+
+/// Backing medium of an [`EmptyDirSource`]. Absent means the node's disk (the
+/// Kubernetes default); `Memory` is a tmpfs, charged to the pod's memory limit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+pub enum EmptyDirMedium {
+    /// A tmpfs. Its contents count against the pod's memory limit.
+    Memory,
+}
+
+impl EmptyDirMedium {
+    /// The Kubernetes `emptyDir.medium` string.
+    pub fn as_k8s_str(self) -> &'static str {
+        match self {
+            Self::Memory => "Memory",
+        }
+    }
+}
+
+/// The `emptyDir` half of an [`EmptyDirVolume`]; mirrors the Kubernetes
+/// `EmptyDirVolumeSource` fields we support.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct EmptyDirSource {
+    /// `Memory` for a tmpfs. Absent uses the node's disk, which Kata shares
+    /// into the guest over virtio-fs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub medium: Option<EmptyDirMedium>,
+
+    /// Upper bound on the volume's size (e.g. `4Gi`). For `medium: Memory` it
+    /// also caps how much of the pod's memory limit the volume can use.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size_limit: Option<ResourceQuantity>,
+}
+
+/// An extra `emptyDir` volume and where it is mounted (issue #62).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct EmptyDirVolume {
+    /// Pod volume name: a DNS-1123 label, unique among the sandbox's volumes
+    /// and `volumeClaimTemplates` names.
+    #[schemars(regex(pattern = r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"), length(max = 63))]
+    pub name: String,
+
+    /// Absolute path the volume is mounted at in the workload container. Must
+    /// not equal another volume's or a `volumeClaimTemplate`'s mount path, nor
+    /// overlap envd's own paths (`/sandbawks/bin`, `/var/tmp/envd/run`).
+    pub mount_path: String,
+
+    /// The `emptyDir` settings.
+    #[serde(default)]
+    pub empty_dir: EmptyDirSource,
+}
+
+/// A set of [`EmptyDirVolume`]s that cannot be mounted (issue #62).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("invalid volumes: {0}")]
+pub struct InvalidVolumes(pub String);
+
+/// Whether `s` is a valid DNS-1123 label: 1..=63 chars, lowercase `[a-z0-9-]`,
+/// starting and ending alphanumeric. Mirrors the `pattern`/`maxLength` the CRD
+/// schema emits for volume names.
+pub fn is_dns1123_label(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    if bytes.is_empty() || bytes.len() > 63 {
+        return false;
+    }
+    let is_alnum = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit();
+    is_alnum(bytes[0])
+        && is_alnum(bytes[bytes.len() - 1])
+        && bytes.iter().all(|&b| is_alnum(b) || b == b'-')
+}
+
+/// The container mount path of one `volumeClaimTemplate`: the
+/// [`crate::VCT_MOUNT_PATH_ANNOTATION`] annotation, else `/<name>`. A blank
+/// annotation falls back, so an empty override never yields an empty path.
+pub fn vct_mount_path(template: &VolumeClaimTemplate) -> String {
+    template
+        .metadata
+        .annotations
+        .get(crate::VCT_MOUNT_PATH_ANNOTATION)
+        .map(|p| p.trim())
+        .filter(|p| !p.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("/{}", template.metadata.name))
+}
+
+/// Split an absolute path into its components, dropping empty and `.` ones.
+/// `None` when it is relative, has a `..`, or has a NUL or `:`.
+fn mount_components(path: &str) -> Option<Vec<&str>> {
+    if !path.starts_with('/') || path.contains(['\0', ':']) {
+        return None;
+    }
+    let mut parts = Vec::new();
+    for c in path.split('/') {
+        match c {
+            "" | "." => {}
+            ".." => return None,
+            c => parts.push(c),
+        }
+    }
+    Some(parts)
+}
+
+impl PersistenceMode {
+    /// Reject extra `emptyDir` volumes in `snapshot` mode (issue #62). The
+    /// node's pause-time mount-set gate (#237) fails any writable mount that is not
+    /// overlay or tmpfs backed, and a kubelet `emptyDir` is a gofer-backed bind, so
+    /// it fails every `runsc checkpoint`. `filesystem` mode
+    /// deletes the Pod on pause and is fine.
+    ///
+    /// # Errors
+    ///
+    /// [`InvalidVolumes`] when `has_volumes` and `self` is `Snapshot`.
+    pub fn validate_volumes(self, has_volumes: bool) -> Result<(), InvalidVolumes> {
+        if has_volumes && self == PersistenceMode::Snapshot {
+            return Err(InvalidVolumes(
+                "volumes are not allowed with persistenceMode 'snapshot': the node's pause-time \
+                 mount-set check fails on a writable emptyDir, so every pause would fail. Set \
+                 persistenceMode 'filesystem' (or declare volumeClaimTemplates, which implies it)."
+                    .into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Whether `s` is a non-negative Kubernetes quantity: digits with an optional
+/// fraction (`.5` and `1.` are valid), then no suffix, a binary (`Ki`..`Ei`) or
+/// decimal (`n`, `u`, `m`, `k`, `M`..`E`) SI suffix, or a decimal exponent
+/// (`1e9`, `12E-3`). [`ResourceQuantity`]'s own parser is shape-only and would
+/// accept `4Bananas` and reject `1e9`.
+fn is_k8s_quantity(s: &str) -> bool {
+    let s = s.strip_prefix('+').unwrap_or(s);
+    let digits = |t: &str| t.bytes().take_while(u8::is_ascii_digit).count();
+    let int = digits(s);
+    let rest = &s[int..];
+    let (frac, rest) = match rest.strip_prefix('.') {
+        Some(r) => (digits(r), &r[digits(r)..]),
+        None => (0, rest),
+    };
+    if int + frac == 0 {
+        return false;
+    }
+    if matches!(
+        rest,
+        "" | "Ki"
+            | "Mi"
+            | "Gi"
+            | "Ti"
+            | "Pi"
+            | "Ei"
+            | "n"
+            | "u"
+            | "m"
+            | "k"
+            | "M"
+            | "G"
+            | "T"
+            | "P"
+            | "E"
+    ) {
+        return true;
+    }
+    rest.strip_prefix(['e', 'E']).is_some_and(|e| {
+        let e = e.strip_prefix(['+', '-']).unwrap_or(e);
+        !e.is_empty() && e.bytes().all(|b| b.is_ascii_digit())
+    })
+}
+
+/// Validate the extra `emptyDir` volumes of a *resolved* sandbox against its
+/// `volumeClaimTemplates` (issue #62).
+///
+/// Rejects an invalid or duplicate name (also against the claim names and envd's
+/// own volume), a `mountPath` that is not absolute or has `..`, one equal to
+/// another volume's or a claim's mount path, one that is, contains or lies under
+/// an envd path (including `/`), and a malformed `sizeLimit`. Both the gateway
+/// at create and the controller at pod-input resolution call it, so a
+/// hand-applied CR gets the same answer.
+///
+/// # Errors
+///
+/// [`InvalidVolumes`] naming the first offending volume.
+pub fn validate_volumes(
+    volumes: &[EmptyDirVolume],
+    claims: &[VolumeClaimTemplate],
+) -> Result<(), InvalidVolumes> {
+    let err = |m: String| Err(InvalidVolumes(m));
+    let reserved: [(&str, Vec<&str>); 2] = [
+        (
+            crate::ENVD_BIN_DIR,
+            mount_components(crate::ENVD_BIN_DIR).unwrap_or_default(),
+        ),
+        (
+            crate::ENVD_RUN_DIR,
+            mount_components(crate::ENVD_RUN_DIR).unwrap_or_default(),
+        ),
+    ];
+    let mut names: Vec<&str> = claims.iter().map(|c| c.metadata.name.as_str()).collect();
+    names.push(crate::ENVD_BIN_VOLUME);
+    let claim_paths: Vec<(String, Vec<String>)> = claims
+        .iter()
+        .filter_map(|c| {
+            let p = vct_mount_path(c);
+            let parts = mount_components(&p)?
+                .into_iter()
+                .map(str::to_owned)
+                .collect();
+            Some((p, parts))
+        })
+        .collect();
+    let mut seen_paths: Vec<Vec<&str>> = Vec::with_capacity(volumes.len());
+
+    for v in volumes {
+        let name = v.name.as_str();
+        if !is_dns1123_label(name) {
+            return err(format!(
+                "volume name {name:?} is not a lowercase DNS-1123 label (alphanumerics and \
+                 '-', starting and ending alphanumeric, at most 63 characters)"
+            ));
+        }
+        if names.contains(&name) {
+            return err(format!(
+                "volume name {name:?} is already used by another volume, a \
+                 volumeClaimTemplate or envd's own volume"
+            ));
+        }
+        names.push(name);
+
+        let Some(parts) = mount_components(&v.mount_path) else {
+            return err(format!(
+                "volume {name:?}: mountPath {:?} must be an absolute path without '..'",
+                v.mount_path
+            ));
+        };
+        if let Some((path, _)) = reserved
+            .iter()
+            .find(|(_, r)| parts.starts_with(r) || r.starts_with(&parts))
+        {
+            return err(format!(
+                "volume {name:?}: mountPath {:?} overlaps envd's {path}",
+                v.mount_path
+            ));
+        }
+        if seen_paths.contains(&parts) {
+            return err(format!(
+                "volume {name:?}: mountPath {:?} is already used by another volume",
+                v.mount_path
+            ));
+        }
+        if let Some((path, _)) = claim_paths.iter().find(|(_, c)| c.iter().eq(parts.iter())) {
+            return err(format!(
+                "volume {name:?}: mountPath {:?} collides with a volumeClaimTemplate \
+                 mounted at {path:?}",
+                v.mount_path
+            ));
+        }
+        seen_paths.push(parts);
+
+        if let Some(limit) = &v.empty_dir.size_limit {
+            if !is_k8s_quantity(limit.as_str()) {
+                return err(format!(
+                    "volume {name:?}: sizeLimit {:?} is not a Kubernetes quantity",
+                    limit.as_str()
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// How envd decides a [`ServiceSpec`] is ready (issue #64). Exactly one of
+/// `unixSocket` and `tcpPort` is set.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceReady {
+    /// Absolute path of a Unix socket the service listens on. Ready once a
+    /// connection to it succeeds (a stale socket file does not count).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unix_socket: Option<String>,
+
+    /// TCP port the service listens on at `127.0.0.1`. Ready once a connection
+    /// succeeds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = 1, max = 65535))]
+    pub tcp_port: Option<u16>,
+
+    /// How long envd waits for the check to pass before it fails startup.
+    /// Defaults to 60, at most 600.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = 1, max = 600))]
+    pub timeout_seconds: Option<u32>,
+}
+
+/// A background daemon envd starts at boot, before it accepts connections, and
+/// restarts with backoff when it exits (issue #64).
+///
+/// envd stops it with `SIGTERM` (then `SIGKILL` after a grace period) when it
+/// shuts down. Its output goes to envd's log and to
+/// `/var/tmp/envd/run/services/<name>.log`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceSpec {
+    /// Unique DNS-1123 label; names the log file.
+    #[schemars(regex(pattern = r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"), length(max = 63))]
+    pub name: String,
+
+    /// Executable, resolved through `PATH` unless it contains a `/`.
+    pub command: String,
+
+    /// Arguments.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub args: Vec<String>,
+
+    /// Extra environment variables, on top of envd's own.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub env: BTreeMap<String, String>,
+
+    /// User to run as. Unset runs as envd itself (root in the Docker case).
+    /// Naming a user other than envd's own needs envd to be root, and the user
+    /// must exist in the image. When a root envd switches to the user, the
+    /// service gets that account's `HOME`, `USER` and `LOGNAME` and starts in
+    /// its home directory; `env` can override those variables.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user: Option<String>,
+
+    /// Readiness check. Without one the service counts as ready once started.
+    /// envd starts the next service only after this one is ready, and reports
+    /// ready only after every check passes, so a sandbox is never handed out
+    /// before, say, `/var/run/docker.sock` exists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ready: Option<ServiceReady>,
+}
+
+/// Most services one sandbox may declare.
+pub const MAX_SERVICES: usize = 16;
+
+/// Longest `timeoutSeconds` of a readiness check.
+pub const MAX_SERVICE_READY_TIMEOUT_SECS: u32 = 600;
+
+/// A set of [`ServiceSpec`]s envd cannot run (issue #64).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("invalid services: {0}")]
+pub struct InvalidServices(pub String);
+
+impl PersistenceMode {
+    /// Reject `services` in `snapshot` mode (issue #64). A gVisor checkpoint
+    /// captures the daemons' process state, but the pause-time rootfs
+    /// fingerprint (#236) assumes a quiescent filesystem, and a daemon such as
+    /// dockerd keeps writing to it. In `filesystem` mode the Pod is deleted on
+    /// pause and envd starts the services again on resume, which is well
+    /// defined.
+    ///
+    /// # Errors
+    ///
+    /// [`InvalidServices`] when `has_services` and `self` is `Snapshot`.
+    pub fn validate_services(self, has_services: bool) -> Result<(), InvalidServices> {
+        if has_services && self == PersistenceMode::Snapshot {
+            return Err(InvalidServices(
+                "services are not allowed with persistenceMode 'snapshot': a daemon keeps \
+                 writing to the rootfs the pause-time fingerprint must see quiescent. Set \
+                 persistenceMode 'filesystem' (or declare volumeClaimTemplates, which implies \
+                 it); envd then restarts the services on every resume."
+                    .into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Validate a sandbox's [`ServiceSpec`]s (issue #64): at most [`MAX_SERVICES`];
+/// unique DNS-1123 names; a non-empty `command` and `user`; no NUL in any
+/// string; environment names that are non-empty and have no `=`; a readiness
+/// check with exactly one of an absolute `unixSocket` and a non-zero `tcpPort`,
+/// and a `timeoutSeconds` of 1 to [`MAX_SERVICE_READY_TIMEOUT_SECS`]. The gateway
+/// at create and the controller at pod-input resolution both call it.
+///
+/// # Errors
+///
+/// [`InvalidServices`] naming the first offending service.
+pub fn validate_services(services: &[ServiceSpec]) -> Result<(), InvalidServices> {
+    let err = |m: String| Err(InvalidServices(m));
+    if services.len() > MAX_SERVICES {
+        return err(format!(
+            "at most {MAX_SERVICES} services, got {}",
+            services.len()
+        ));
+    }
+    let mut seen: Vec<&str> = Vec::with_capacity(services.len());
+    for s in services {
+        let name = s.name.as_str();
+        if !is_dns1123_label(name) {
+            return err(format!(
+                "service name {name:?} is not a lowercase DNS-1123 label"
+            ));
+        }
+        if seen.contains(&name) {
+            return err(format!("service name {name:?} is used twice"));
+        }
+        seen.push(name);
+        if s.command.trim().is_empty() {
+            return err(format!("service {name:?}: command is empty"));
+        }
+        let strings = std::iter::once(s.command.as_str())
+            .chain(s.args.iter().map(String::as_str))
+            .chain(s.user.as_deref())
+            .chain(s.env.iter().flat_map(|(k, v)| [k.as_str(), v.as_str()]));
+        if strings.into_iter().any(|t| t.contains('\0')) {
+            return err(format!("service {name:?}: a NUL byte is not allowed"));
+        }
+        if s.env.keys().any(|k| k.is_empty() || k.contains('=')) {
+            return err(format!(
+                "service {name:?}: environment names must be non-empty and have no '='"
+            ));
+        }
+        if s.user.as_deref().is_some_and(|u| u.trim().is_empty()) {
+            return err(format!("service {name:?}: user is empty"));
+        }
+        if let Some(r) = &s.ready {
+            match (&r.unix_socket, r.tcp_port) {
+                (Some(_), Some(_)) | (None, None) => {
+                    return err(format!(
+                        "service {name:?}: ready needs exactly one of unixSocket and tcpPort"
+                    ))
+                }
+                (Some(p), None) if !p.starts_with('/') => {
+                    return err(format!(
+                        "service {name:?}: ready.unixSocket {p:?} must be an absolute path"
+                    ))
+                }
+                (None, Some(0)) => {
+                    return err(format!("service {name:?}: ready.tcpPort must not be 0"))
+                }
+                _ => {}
+            }
+            if r.timeout_seconds
+                .is_some_and(|t| t == 0 || t > MAX_SERVICE_READY_TIMEOUT_SECS)
+            {
+                return err(format!(
+                    "service {name:?}: ready.timeoutSeconds must be 1 to \
+                     {MAX_SERVICE_READY_TIMEOUT_SECS}"
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Platform-owner control over whether a tenant-authored `Sandbox` may
@@ -1274,6 +1932,8 @@ mod tests {
         UnsupportedPersistenceMode, VctSuppressionReason, VolumeClaimSpec, VolumeClaimTemplate,
         VolumeClaimTemplateMetadata, VolumeClaimTemplatesPolicy,
     };
+    use super::{validate_services, ServiceReady, ServiceSpec, MAX_SERVICES};
+    use std::collections::BTreeMap;
 
     /// Build a minimal claim with `name` and a `storage` size, so tests can
     /// assert the merge picked the *template's* vs the *tenant's* spec by size.
@@ -1424,6 +2084,273 @@ mod tests {
         assert_eq!(names(&overrides.effective), ["cache"]);
         assert_eq!(overrides.effective[0].spec.storage.as_str(), "2Gi");
         assert!(overrides.suppressed.is_empty());
+    }
+
+    fn svc(name: &str) -> ServiceSpec {
+        ServiceSpec {
+            name: name.into(),
+            command: "dockerd".into(),
+            args: vec![],
+            env: BTreeMap::new(),
+            user: None,
+            ready: None,
+        }
+    }
+
+    #[test]
+    fn services_validation() {
+        let sock = |p: &str| ServiceReady {
+            unix_socket: Some(p.into()),
+            ..Default::default()
+        };
+        let mut ok = svc("dockerd");
+        ok.user = Some("root".into());
+        ok.ready = Some(sock("/var/run/docker.sock"));
+        assert!(validate_services(&[ok.clone(), svc("other")]).is_ok());
+        assert!(validate_services(&[]).is_ok());
+
+        let bad = |f: &dyn Fn(&mut ServiceSpec)| {
+            let mut s = ok.clone();
+            f(&mut s);
+            validate_services(&[s]).unwrap_err().to_string()
+        };
+        assert!(bad(&|s| s.name = "Docker_D".into()).contains("DNS-1123"));
+        assert!(bad(&|s| s.command = "  ".into()).contains("command"));
+        assert!(bad(&|s| s.args = vec!["a\0b".into()]).contains("NUL"));
+        assert!(bad(&|s| {
+            s.env.insert("A=B".into(), "x".into());
+        })
+        .contains("environment"));
+        assert!(bad(&|s| s.user = Some(" ".into())).contains("user"));
+        assert!(bad(&|s| s.ready = Some(ServiceReady::default())).contains("exactly one"));
+        assert!(bad(&|s| {
+            s.ready = Some(ServiceReady {
+                tcp_port: Some(80),
+                ..sock("/x")
+            })
+        })
+        .contains("exactly one"));
+        assert!(bad(&|s| s.ready = Some(sock("relative.sock"))).contains("absolute"));
+        assert!(bad(&|s| {
+            s.ready = Some(ServiceReady {
+                tcp_port: Some(0),
+                ..Default::default()
+            })
+        })
+        .contains("tcpPort"));
+        assert!(bad(&|s| {
+            s.ready = Some(ServiceReady {
+                timeout_seconds: Some(601),
+                ..sock("/x")
+            })
+        })
+        .contains("timeoutSeconds"));
+        let dup = validate_services(&[svc("a"), svc("a")]).unwrap_err();
+        assert!(dup.to_string().contains("twice"));
+        let many: Vec<_> = (0..=MAX_SERVICES).map(|i| svc(&format!("s{i}"))).collect();
+        assert!(validate_services(&many).is_err());
+    }
+
+    #[test]
+    fn services_need_filesystem_persistence() {
+        use PersistenceMode::{Filesystem, Snapshot};
+        assert!(Snapshot.validate_services(true).is_err());
+        assert!(Snapshot.validate_services(false).is_ok());
+        assert!(Filesystem.validate_services(true).is_ok());
+    }
+
+    #[test]
+    fn services_serialize_camel_case_and_omit_empty() {
+        let mut s = svc("dockerd");
+        s.ready = Some(ServiceReady {
+            unix_socket: Some("/var/run/docker.sock".into()),
+            tcp_port: None,
+            timeout_seconds: Some(30),
+        });
+        let v = serde_json::to_value(&s).unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!({
+                "name": "dockerd",
+                "command": "dockerd",
+                "ready": {"unixSocket": "/var/run/docker.sock", "timeoutSeconds": 30}
+            })
+        );
+        assert_eq!(serde_json::from_value::<ServiceSpec>(v).unwrap(), s);
+    }
+
+    #[test]
+    fn container_security_context_gated_on_kata() {
+        use super::{
+            ContainerCapabilities, ContainerSecurityContext, UnsupportedContainerSecurityContext,
+        };
+        let caps = |add: &[&str]| ContainerSecurityContext {
+            capabilities: Some(ContainerCapabilities {
+                add: add.iter().map(|s| (*s).to_owned()).collect(),
+                drop: vec!["ALL".into()],
+            }),
+            ..Default::default()
+        };
+        let privileged = ContainerSecurityContext {
+            privileged: Some(true),
+            ..Default::default()
+        };
+        // Kata allows everything.
+        assert!(privileged
+            .validate_for_runtime_class(Some("kata-qemu"))
+            .is_ok());
+        assert!(caps(&["SYS_ADMIN", "NET_ADMIN"])
+            .validate_for_runtime_class(Some("kata"))
+            .is_ok());
+        // Elsewhere privileged and non-default adds are rejected.
+        for class in [None, Some("gvisor"), Some("runc")] {
+            assert!(matches!(
+                privileged.validate_for_runtime_class(class),
+                Err(UnsupportedContainerSecurityContext::PrivilegedOnNonKata { .. })
+            ));
+            assert!(matches!(
+                caps(&["NET_ADMIN"]).validate_for_runtime_class(class),
+                Err(UnsupportedContainerSecurityContext::CapabilitiesOnNonKata { .. })
+            ));
+        }
+        // Docker-default adds (any case, CAP_ prefix), drops, privileged:false
+        // and allowPrivilegeEscalation are fine everywhere.
+        assert!(caps(&["chown", "CAP_NET_RAW", "KILL"])
+            .validate_for_runtime_class(None)
+            .is_ok());
+        let benign = ContainerSecurityContext {
+            privileged: Some(false),
+            allow_privilege_escalation: Some(true),
+            ..Default::default()
+        };
+        assert!(benign.validate_for_runtime_class(Some("gvisor")).is_ok());
+        let err = caps(&["SYS_ADMIN", "CHOWN"])
+            .validate_for_runtime_class(Some("gvisor"))
+            .unwrap_err();
+        assert_eq!(
+            err,
+            UnsupportedContainerSecurityContext::CapabilitiesOnNonKata {
+                capabilities: vec!["SYS_ADMIN".into()],
+                runtime_class: "gvisor".into(),
+            }
+        );
+    }
+
+    fn dir(name: &str, path: &str) -> super::EmptyDirVolume {
+        super::EmptyDirVolume {
+            name: name.into(),
+            mount_path: path.into(),
+            empty_dir: super::EmptyDirSource::default(),
+        }
+    }
+
+    #[test]
+    fn volumes_accept_docker_memory_volume_and_roundtrip() {
+        let json = r#"{"name":"docker","mountPath":"/var/lib/docker",
+            "emptyDir":{"medium":"Memory","sizeLimit":"4Gi"}}"#;
+        let v: super::EmptyDirVolume = serde_json::from_str(json).expect("parses");
+        assert_eq!(v.empty_dir.medium, Some(super::EmptyDirMedium::Memory));
+        assert_eq!(
+            v.empty_dir.size_limit.as_ref().map(|q| q.as_str()),
+            Some("4Gi")
+        );
+        super::validate_volumes(std::slice::from_ref(&v), &[vct("workspace", "1Gi")])
+            .expect("valid");
+        let back: super::EmptyDirVolume =
+            serde_json::from_str(&serde_json::to_string(&v).unwrap()).unwrap();
+        assert_eq!(back, v);
+        // `emptyDir` may be omitted: a node-disk emptyDir.
+        let bare: super::EmptyDirVolume =
+            serde_json::from_str(r#"{"name":"scratch","mountPath":"/scratch"}"#).unwrap();
+        assert_eq!(bare.empty_dir, super::EmptyDirSource::default());
+    }
+
+    #[test]
+    fn volumes_rejected_in_snapshot_mode_only() {
+        use super::PersistenceMode::{Filesystem, Snapshot};
+        assert!(Snapshot.validate_volumes(true).is_err());
+        assert!(Snapshot.validate_volumes(false).is_ok());
+        assert!(Filesystem.validate_volumes(true).is_ok());
+    }
+
+    #[test]
+    fn volumes_reject_bad_names_and_paths() {
+        let bad = |vols: Vec<super::EmptyDirVolume>, claims: &[VolumeClaimTemplate]| {
+            super::validate_volumes(&vols, claims)
+                .expect_err("must be rejected")
+                .0
+        };
+        assert!(bad(vec![dir("Bad_Name", "/a")], &[]).contains("DNS-1123"));
+        assert!(bad(vec![dir("a", "/x"), dir("a", "/y")], &[]).contains("already used"));
+        assert!(
+            bad(vec![dir("workspace", "/x")], &[vct("workspace", "1Gi")]).contains("already used")
+        );
+        assert!(bad(vec![dir("sandbawks-envd-bin", "/x")], &[]).contains("already used"));
+        assert!(bad(vec![dir("a", "relative")], &[]).contains("absolute"));
+        assert!(bad(vec![dir("a", "/x/../etc")], &[]).contains("absolute"));
+        assert!(bad(vec![dir("a", "/x"), dir("b", "/x/")], &[]).contains("another volume"));
+        // `/workspace` is the default mount path of the claim named `workspace`.
+        assert!(
+            bad(vec![dir("a", "/workspace")], &[vct("workspace", "1Gi")])
+                .contains("volumeClaimTemplate")
+        );
+        // envd's own paths: equal, under, and an ancestor (including `/`).
+        for p in [
+            "/sandbawks/bin",
+            "/sandbawks/bin/x",
+            "/sandbawks",
+            "/",
+            "/var/tmp/envd/run",
+            "/var/tmp",
+        ] {
+            assert!(bad(vec![dir("a", p)], &[]).contains("envd"), "{p}");
+        }
+        let limit = |q: &str| {
+            let mut v = dir("a", "/x");
+            // `ResourceQuantity` deserializes any string, so `4Bananas` is representable.
+            v.empty_dir.size_limit = Some(serde_json::from_value(q.into()).unwrap());
+            super::validate_volumes(&[v], &[])
+        };
+        for ok in [
+            "4Gi", "512Mi", "1e9", "12E-3", "1.5G", "100", ".5", "1.", "+4Gi", "3E", "250m",
+        ] {
+            assert!(limit(ok).is_ok(), "{ok} should be accepted");
+        }
+        for bad in [
+            "4Bananas", "", "Gi", "-4Gi", "1e", "1e+", "4gi", "1.2.3", "4 Gi", "1ee9", "0x10",
+        ] {
+            assert!(limit(bad).is_err(), "{bad:?} should be rejected");
+        }
+    }
+
+    #[test]
+    fn container_security_context_serializes_camel_case_and_omits_empty() {
+        use super::{ContainerCapabilities, ContainerSecurityContext};
+        assert_eq!(
+            serde_json::to_value(ContainerSecurityContext::default()).unwrap(),
+            serde_json::json!({})
+        );
+        let sc = ContainerSecurityContext {
+            privileged: Some(true),
+            capabilities: Some(ContainerCapabilities {
+                add: vec!["SYS_ADMIN".into()],
+                drop: vec![],
+            }),
+            allow_privilege_escalation: Some(false),
+        };
+        let v = serde_json::to_value(&sc).unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!({
+                "privileged": true,
+                "capabilities": {"add": ["SYS_ADMIN"]},
+                "allowPrivilegeEscalation": false
+            })
+        );
+        assert_eq!(
+            serde_json::from_value::<ContainerSecurityContext>(v).unwrap(),
+            sc
+        );
     }
 
     #[test]

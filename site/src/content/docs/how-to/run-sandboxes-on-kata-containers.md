@@ -147,6 +147,213 @@ kubectl get sandboxes -n team-acme
 
 The `Runtime` column shows the Kata RuntimeClass.
 
+## Run a privileged container (Docker in the sandbox)
+
+Kata is the only runtime class that accepts a privileged workload container,
+because `privileged` applies inside the guest VM rather than on the node. Set
+`containerSecurityContext` on the template to run a Docker daemon:
+
+```yaml
+spec:
+  defaultRuntimeClass: kata-vm-isolation
+  persistenceMode: Filesystem
+  containerSecurityContext:
+    privileged: true
+```
+
+Instead of `privileged`, you can add capabilities, for example
+`capabilities.add: [SYS_ADMIN, NET_ADMIN]`. Adding capabilities outside Docker's
+default set is also Kata-only. On any other runtime class the API gateway rejects
+the create request with `unsupported_container_security_context`. See
+[Container security context](/reference/custom-resources/sandbox/#container-security-context).
+
+Set `privileged_without_host_devices = true` on the containerd `kata` runtime
+handler, so that a privileged container doesn't get the node's host devices passed
+into the guest:
+
+```toml
+[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.kata]
+  privileged_without_host_devices = true
+```
+
+Restart containerd after changing it.
+
+### Put Docker's storage on a memory-backed volume
+
+Kata shares the container's root filesystem and disk-backed `emptyDir` volumes
+into the guest over virtio-fs, and overlayfs rejects a virtio-fs upper layer.
+Without a fix, every `docker run` and `docker build` fails with
+`failed to mount ... fstype: overlay ... err: invalid argument`. Mount
+`/var/lib/docker` on a memory-backed `emptyDir`, which is a tmpfs inside the
+guest:
+
+```yaml
+spec:
+  defaultResources:
+    cpu: "2"
+    memory: 8Gi
+  volumes:
+    - name: docker
+      mountPath: /var/lib/docker
+      emptyDir:
+        medium: Memory
+        sizeLimit: 4Gi
+```
+
+Kata templates already use `persistenceMode: Filesystem`, which `volumes` requires (it is rejected with `Snapshot`).
+
+The volume counts against the pod's memory limit, so `memory` here has to cover
+Docker's images and layers as well as the workload. After a `Filesystem` pause
+and resume the volume is empty, so Docker pulls its images again. See
+[Volumes](/reference/custom-resources/sandbox/#volumes).
+
+### Start the Docker daemon at boot
+
+A client shouldn't have to start `dockerd` as root before its first `docker`
+command. Declare it as a template service, and set the user SDK work runs as to
+the image's non-root user, which must be in the `docker` group. The SDK always
+sends the username `user`; when `defaultUser` names a different account, envd
+runs those requests as that account (a request naming any other user, such as
+`root`, still runs as that user):
+
+```yaml
+spec:
+  defaultUser: user
+  services:
+    - name: dockerd
+      user: root
+      command: dockerd
+      args: ["--host=unix:///var/run/docker.sock", "--group=docker"]
+      ready:
+        unixSocket: /var/run/docker.sock
+```
+
+envd runs as root in this setup, so it starts `dockerd` as root and runs
+SDK commands as `user`. It starts the daemon before it accepts connections and
+reports ready only once `/var/run/docker.sock` accepts a connection, so the
+sandbox isn't handed out earlier. It restarts `dockerd` if it exits. The log is
+`/var/tmp/envd/run/services/dockerd.log`. After a `Filesystem` pause and resume
+envd starts `dockerd` again. See [Services](/reference/custom-resources/sandbox/#services).
+
+### How envd comes to run as root
+
+envd needs root to start `dockerd` as root and to run SDK work as another
+account. It runs as root in either of two cases:
+
+- the image's `USER` is root (or unset), and the template doesn't set
+  `securityContext.runAsUser`; or
+- the template sets `securityContext.runAsUser: 0`.
+
+Set `defaultUser` to the non-root account that SDK work should run as. The
+account must exist in the image, and for Docker it must be in the `docker`
+group. A request that names `user` (what the SDK always sends) runs as that
+account.
+
+### Seed the home directory of the default user
+
+A volume mounted at the default user's home hides the image's copy of that
+directory, so seed it from `/etc/skel` with the `sandbawks.dev/populate-from`
+annotation (see
+[Seed a volume from the image](/how-to/keep-sandbox-files-on-persistent-volumes/#seed-a-volume-from-the-image-for-example-etcskel)).
+When envd runs as root, the template sets `defaultUser`, and the pod gives no
+non-root `runAsUser`, envd gives the seeded files, directories, symlinks and the
+`.sandbawks-populated` marker to the default user's uid and primary gid, which
+it reads from the image's `/etc/passwd`. Without that, the files would stay owned
+by root, and a typical `/etc/skel` (directories `755`, files `644`) would leave
+the default user unable to write to its own home.
+
+An explicit non-root `runAsUser` still wins: envd then uses that uid and the
+pod's `runAsGroup` or `fsGroup`, as before. If the image has no account named
+`defaultUser`, envd logs a warning and seeds as it did before, without failing.
+
+### A complete template
+
+This template puts the pieces together: the Kata RuntimeClass, `Filesystem`
+persistence, a privileged container, Docker's storage on a memory-backed volume,
+the default user, the `dockerd` service, and a home volume seeded from
+`/etc/skel`. It assumes the image runs as root, has an account named `dev` in
+the `docker` group with home `/home/dev`, and has `dockerd` on the `PATH`.
+
+```yaml
+apiVersion: sandbawks.dev/v1alpha1
+kind: SandboxTemplate
+metadata:
+  name: docker-kata
+  namespace: team-acme
+spec:
+  image: registry.example.com/sandboxes/docker:latest
+  defaultRuntimeClass: kata-vm-isolation
+  defaultTimeoutSeconds: 1800
+  defaultResources:
+    cpu: "2"
+    memory: 8Gi
+  persistenceMode: Filesystem
+  containerSecurityContext:
+    privileged: true
+  tolerations:
+    - key: kata
+      operator: Equal
+      value: "true"
+      effect: NoSchedule
+  volumes:
+    - name: docker
+      mountPath: /var/lib/docker
+      emptyDir:
+        medium: Memory
+        sizeLimit: 4Gi
+  defaultUser: dev
+  services:
+    - name: dockerd
+      user: root
+      command: dockerd
+      args: ["--host=unix:///var/run/docker.sock", "--group=docker"]
+      ready:
+        unixSocket: /var/run/docker.sock
+  volumeClaimTemplates:
+    - metadata:
+        name: home
+        annotations:
+          sandbawks.dev/mount-path: /home/dev
+          sandbawks.dev/populate-from: /etc/skel
+      spec:
+        storage: 10Gi
+        accessModes:
+          - ReadWriteOnce
+```
+
+`securityContext.runAsUser` is left unset, so envd runs as the image's root. The
+field names are those of the `SandboxTemplate` CRD in `deploy/crds`.
+
+### Use Docker from the E2B SDK
+
+:::note
+This session is illustrative: it shows the intended workflow and hasn't been run
+against a live cluster for this guide.
+:::
+
+```python
+from e2b import Sandbox
+
+sbx = Sandbox.create(template="docker-kata", timeout=1800)
+
+# Runs as `dev`, the default user, which is in the docker group.
+sbx.commands.run("docker run -d --name web -p 8080:80 nginx:alpine")
+print(sbx.commands.run("curl -s localhost:8080").stdout)
+
+sbx.files.write("/home/dev/app/Dockerfile", "FROM alpine\nCMD [\"echo\", \"built\"]\n")
+sbx.commands.run("docker build -t app /home/dev/app")
+print(sbx.commands.run("docker run --rm app").stdout)
+
+sbx.files.write(
+    "/home/dev/stack/compose.yaml",
+    "services:\n  web:\n    image: nginx:alpine\n",
+)
+sbx.commands.run("docker compose up -d", cwd="/home/dev/stack")
+```
+
+`docker run -p` publishes a port inside the sandbox's VM, so `curl localhost:8080`
+reaches it from a command in the same sandbox.
+
 ## See also
 
 - [Keep sandbox files on persistent volumes](/how-to/keep-sandbox-files-on-persistent-volumes/)

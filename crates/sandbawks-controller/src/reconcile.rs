@@ -2811,6 +2811,14 @@ async fn resolve_pod_inputs<'s>(
     // `None` on the CR inherits the template's; an explicit value wins.
     let fill_security_context =
         sandbox.spec.security_context.is_none() && spec.security_context.is_some();
+    // Container securityContext inherits on the same rule (issue #61).
+    let fill_container_security_context = sandbox.spec.container_security_context.is_none()
+        && spec.container_security_context.is_some();
+    // Extra emptyDir volumes inherit on the same rule (issue #62).
+    let fill_volumes = sandbox.spec.volumes.is_none() && spec.volumes.is_some();
+    // Background services and the default user inherit the same way (issue #64).
+    let fill_services = sandbox.spec.services.is_none() && spec.services.is_some();
+    let fill_default_user = sandbox.spec.default_user.is_none() && spec.default_user.is_some();
     // PVC requests resolve in two steps (epic #603 Phase 5 / issue #608):
     //   - An *absent* tenant list (`None`) inherits the template's wholesale,
     //     the same empty-slot rule as the scheduling hints. There is no tenant
@@ -2869,6 +2877,10 @@ async fn resolve_pod_inputs<'s>(
         || fill_tolerations
         || fill_node_selector
         || fill_security_context
+        || fill_container_security_context
+        || fill_volumes
+        || fill_services
+        || fill_default_user
         || fill_persistence
         || set_vcts
     {
@@ -2898,6 +2910,18 @@ async fn resolve_pod_inputs<'s>(
         }
         if fill_security_context {
             owned.spec.security_context = spec.security_context;
+        }
+        if fill_container_security_context {
+            owned.spec.container_security_context = spec.container_security_context;
+        }
+        if fill_volumes {
+            owned.spec.volumes = spec.volumes;
+        }
+        if fill_services {
+            owned.spec.services = spec.services;
+        }
+        if fill_default_user {
+            owned.spec.default_user = spec.default_user;
         }
         // `persistence_mode` is `Copy`. Stamp the resolved effective mode
         // (explicit-wins, else template, else VCT inference) so the adapter and
@@ -2943,6 +2967,47 @@ async fn resolve_pod_inputs<'s>(
     // it opts into `filesystem`.
     effective_persistence
         .validate_for_runtime_class(effective.spec.runtime_class_name.as_deref())?;
+
+    // Guardrail (issue #61): `privileged` and non-default capability adds are
+    // Kata-only. Checked here for the same reason as the persistence guard
+    // above: the runtime class and the container context are both resolved, and
+    // every pod-materializing path flows through. The error surfaces the same
+    // way as `SnapshotOnKata`.
+    if let Some(csc) = effective.spec.container_security_context.as_ref() {
+        csc.validate_for_runtime_class(effective.spec.runtime_class_name.as_deref())?;
+    }
+
+    // Guardrail (issue #62): a writable emptyDir fails the node's pause-time
+    // mount-set check, so volumes need `filesystem` persistence. Uses the
+    // resolved mode, so an inherited template volume is caught too.
+    effective_persistence.validate_volumes(
+        effective
+            .spec
+            .volumes
+            .as_deref()
+            .is_some_and(|v| !v.is_empty()),
+    )?;
+
+    // Guardrail (issue #62): the extra emptyDir volumes must not collide with
+    // each other, a claim or envd's own mounts. Checked against the effective
+    // claims, which only exist after the merge above.
+    if let Some(volumes) = effective.spec.volumes.as_deref() {
+        sandbawks_types::validate_volumes(
+            volumes,
+            effective
+                .spec
+                .volume_claim_templates
+                .as_deref()
+                .unwrap_or_default(),
+        )?;
+    }
+
+    // Guardrail (issue #64): background services need `filesystem` persistence
+    // (see `PersistenceMode::validate_services`), and each must be well formed.
+    if let Some(services) = effective.spec.services.as_deref() {
+        effective_persistence.validate_services(!services.is_empty())?;
+        sandbawks_types::validate_services(services)?;
+    }
 
     Ok((spec.image, effective, vct_suppressions))
 }
@@ -4148,6 +4213,10 @@ mod tests {
                 tolerations: None,
                 node_selector: None,
                 security_context: None,
+                container_security_context: None,
+                volumes: None,
+                services: None,
+                default_user: None,
                 persistence_mode: None,
                 volume_claim_templates: None,
                 restore_from: None,
@@ -5578,6 +5647,10 @@ mod tests {
                     tolerations: None,
                     node_selector: None,
                     security_context: None,
+                    container_security_context: None,
+                    volumes: None,
+                    services: None,
+                    default_user: None,
                     persistence_mode: mode,
                     volume_claim_templates: None,
                     volume_claim_templates_policy: None,
@@ -5693,6 +5766,10 @@ mod tests {
                     tolerations: None,
                     node_selector: None,
                     security_context: None,
+                    container_security_context: None,
+                    volumes: None,
+                    services: None,
+                    default_user: None,
                     persistence_mode: None,
                     volume_claim_templates: vcts,
                     volume_claim_templates_policy: None,
@@ -5801,6 +5878,10 @@ mod tests {
                     tolerations: None,
                     node_selector: None,
                     security_context: None,
+                    container_security_context: None,
+                    volumes: None,
+                    services: None,
+                    default_user: None,
                     persistence_mode: None,
                     volume_claim_templates: Some(vec![vct("workspace")]),
                     volume_claim_templates_policy: policy,
@@ -5912,6 +5993,10 @@ mod tests {
                         fs_group: Some(fs_group),
                         ..Default::default()
                     }),
+                    container_security_context: None,
+                    volumes: None,
+                    services: None,
+                    default_user: None,
                     persistence_mode: None,
                     volume_claim_templates: None,
                     volume_claim_templates_policy: None,
@@ -5968,5 +6053,360 @@ mod tests {
             Some(2000),
             "an explicit securityContext wins over the template default"
         );
+    }
+
+    /// Issue #61: the container securityContext inherits from the template, and
+    /// `privileged` / non-default capability adds are rejected unless the
+    /// resolved runtime class is Kata.
+    #[tokio::test]
+    async fn resolve_pod_inputs_gates_container_security_context_on_kata() {
+        use std::sync::Arc;
+
+        use sandbawks_types::{
+            ContainerCapabilities, ContainerSecurityContext, PersistenceMode, SandboxTemplate,
+            SandboxTemplateSpec,
+        };
+
+        use super::{resolve_pod_inputs, PvcRetentionConfig, ReconcileContext};
+        use crate::{
+            FakeRuntimeAdapter, FakeSandboxStore, FakeSandboxTemplateStore, FakeSnapshotJobStore,
+        };
+
+        fn template(name: &str, class: &str, csc: ContainerSecurityContext) -> SandboxTemplate {
+            SandboxTemplate::new(
+                name,
+                SandboxTemplateSpec {
+                    image: "ghcr.io/hypotheosis/test-workload:latest".into(),
+                    default_runtime_class: class.into(),
+                    default_resources: ResourceRequests {
+                        cpu: "1".parse().expect("valid cpu"),
+                        memory: "1Gi".parse().expect("valid memory"),
+                        ephemeral_storage: None,
+                    },
+                    envd_image: None,
+                    default_timeout_seconds: 60,
+                    network_policy: None,
+                    tolerations: None,
+                    node_selector: None,
+                    security_context: None,
+                    container_security_context: Some(csc),
+                    volumes: None,
+                    services: None,
+                    default_user: None,
+                    // Kata rejects the default `snapshot`; opt into filesystem.
+                    persistence_mode: Some(PersistenceMode::Filesystem),
+                    volume_claim_templates: None,
+                    volume_claim_templates_policy: None,
+                },
+            )
+        }
+
+        let privileged = ContainerSecurityContext {
+            privileged: Some(true),
+            ..Default::default()
+        };
+        let templates = Arc::new(FakeSandboxTemplateStore::strict());
+        templates.insert(template("tpl-kata", "kata-qemu", privileged.clone()));
+        templates.insert(template("tpl-gvisor", "gvisor", privileged.clone()));
+        templates.insert(template(
+            "tpl-gvisor-caps",
+            "gvisor",
+            ContainerSecurityContext {
+                capabilities: Some(ContainerCapabilities {
+                    add: vec!["SYS_ADMIN".into()],
+                    drop: vec![],
+                }),
+                ..Default::default()
+            },
+        ));
+        let ctx = ReconcileContext {
+            store: Arc::new(FakeSandboxStore::new()),
+            adapter: Arc::new(FakeRuntimeAdapter::new("fake")),
+            snapshot_jobs: Arc::new(FakeSnapshotJobStore::new()),
+            templates,
+            client: None,
+            pvc_retention: PvcRetentionConfig::default(),
+            usage_sink: Arc::new(crate::usage::NoopUsageSink),
+            usage_spill: Arc::new(crate::usage_spill::NoopUsageSpillQueue),
+        };
+
+        // Kata: admitted, and the template's context is inherited.
+        let mut sb = sandbox_with(60, false, None);
+        sb.spec.template_ref = "tpl-kata".into();
+        let (_image, resolved, _) = resolve_pod_inputs(&ctx, "ns", &sb)
+            .await
+            .expect("privileged is allowed on Kata");
+        assert_eq!(resolved.spec.container_security_context, Some(privileged));
+
+        // gVisor: rejected, for both privileged and a non-default cap add.
+        for tpl in ["tpl-gvisor", "tpl-gvisor-caps"] {
+            let mut sb = sandbox_with(60, false, None);
+            sb.spec.template_ref = tpl.into();
+            let err = resolve_pod_inputs(&ctx, "ns", &sb)
+                .await
+                .expect_err("must be rejected off Kata");
+            assert!(err.to_string().contains("Kata"), "{tpl}: {err}");
+        }
+    }
+
+    /// Issue #62: the template's emptyDir volumes are inherited, an explicit
+    /// Sandbox list wins, and a mount path colliding with envd's or with a
+    /// volumeClaimTemplate's default mount is rejected.
+    #[tokio::test]
+    async fn resolve_pod_inputs_inherits_and_validates_volumes() {
+        use std::sync::Arc;
+
+        use sandbawks_types::{
+            EmptyDirMedium, EmptyDirSource, EmptyDirVolume, SandboxTemplate, SandboxTemplateSpec,
+        };
+
+        use super::{resolve_pod_inputs, PvcRetentionConfig, ReconcileContext};
+        use crate::{
+            FakeRuntimeAdapter, FakeSandboxStore, FakeSandboxTemplateStore, FakeSnapshotJobStore,
+        };
+
+        fn vol(name: &str, path: &str) -> EmptyDirVolume {
+            EmptyDirVolume {
+                name: name.into(),
+                mount_path: path.into(),
+                empty_dir: EmptyDirSource {
+                    medium: Some(EmptyDirMedium::Memory),
+                    size_limit: None,
+                },
+            }
+        }
+        fn template(name: &str, volumes: Vec<EmptyDirVolume>) -> SandboxTemplate {
+            template_on(name, "kata-qemu", volumes)
+        }
+        fn template_on(name: &str, class: &str, volumes: Vec<EmptyDirVolume>) -> SandboxTemplate {
+            SandboxTemplate::new(
+                name,
+                SandboxTemplateSpec {
+                    image: "ghcr.io/hypotheosis/test-workload:latest".into(),
+                    default_runtime_class: class.into(),
+                    default_resources: ResourceRequests {
+                        cpu: "1".parse().expect("valid cpu"),
+                        memory: "1Gi".parse().expect("valid memory"),
+                        ephemeral_storage: None,
+                    },
+                    envd_image: None,
+                    default_timeout_seconds: 60,
+                    network_policy: None,
+                    tolerations: None,
+                    node_selector: None,
+                    security_context: None,
+                    container_security_context: None,
+                    services: None,
+                    default_user: None,
+                    volumes: Some(volumes),
+                    persistence_mode: (class != "gvisor")
+                        .then_some(sandbawks_types::PersistenceMode::Filesystem),
+                    volume_claim_templates: None,
+                    volume_claim_templates_policy: None,
+                },
+            )
+        }
+
+        let templates = Arc::new(FakeSandboxTemplateStore::strict());
+        templates.insert(template("tpl-ok", vec![vol("docker", "/var/lib/docker")]));
+        templates.insert(template_on(
+            "tpl-gvisor",
+            "gvisor",
+            vec![vol("docker", "/var/lib/docker")],
+        ));
+        templates.insert(template("tpl-envd", vec![vol("x", "/sandbawks/bin")]));
+        let ctx = ReconcileContext {
+            store: Arc::new(FakeSandboxStore::new()),
+            adapter: Arc::new(FakeRuntimeAdapter::new("fake")),
+            snapshot_jobs: Arc::new(FakeSnapshotJobStore::new()),
+            templates,
+            client: None,
+            pvc_retention: PvcRetentionConfig::default(),
+            usage_sink: Arc::new(crate::usage::NoopUsageSink),
+            usage_spill: Arc::new(crate::usage_spill::NoopUsageSpillQueue),
+        };
+
+        let mut sb = sandbox_with(60, false, None);
+        sb.spec.template_ref = "tpl-ok".into();
+        let (_, resolved, _) = resolve_pod_inputs(&ctx, "ns", &sb).await.expect("inherits");
+        let inherited = resolved.spec.volumes.clone().expect("inherited");
+        assert_eq!(inherited.len(), 1);
+        assert_eq!(inherited[0].mount_path, "/var/lib/docker");
+
+        // An explicit Sandbox list replaces the template's wholesale.
+        sb.spec.volumes = Some(vec![vol("other", "/other")]);
+        let (_, resolved, _) = resolve_pod_inputs(&ctx, "ns", &sb).await.expect("explicit");
+        let names: Vec<_> = resolved
+            .spec
+            .volumes
+            .iter()
+            .flatten()
+            .map(|v| v.name.as_str())
+            .collect();
+        assert_eq!(names, ["other"]);
+
+        // gVisor defaults to snapshot mode, which rejects an inherited volume.
+        let mut snap = sandbox_with(60, false, None);
+        snap.spec.template_ref = "tpl-gvisor".into();
+        let err = resolve_pod_inputs(&ctx, "ns", &snap)
+            .await
+            .expect_err("snapshot with volumes");
+        assert!(err.to_string().contains("volumes are not allowed"), "{err}");
+        // An explicit empty list opts out; explicit filesystem mode allows them.
+        snap.spec.volumes = Some(Vec::new());
+        resolve_pod_inputs(&ctx, "ns", &snap)
+            .await
+            .expect("opt out");
+        snap.spec.volumes = None;
+        snap.spec.persistence_mode = Some(sandbawks_types::PersistenceMode::Filesystem);
+        resolve_pod_inputs(&ctx, "ns", &snap)
+            .await
+            .expect("filesystem");
+
+        let mut bad = sandbox_with(60, false, None);
+        bad.spec.template_ref = "tpl-envd".into();
+        let err = resolve_pod_inputs(&ctx, "ns", &bad)
+            .await
+            .expect_err("envd path");
+        assert!(err.to_string().contains("envd"), "{err}");
+    }
+
+    /// Issue #64: the template's services and default user are inherited, an
+    /// explicit Sandbox value wins, and a malformed service is rejected.
+    #[tokio::test]
+    async fn resolve_pod_inputs_inherits_and_validates_services() {
+        use std::sync::Arc;
+
+        use sandbawks_types::{
+            PersistenceMode, SandboxTemplate, SandboxTemplateSpec, ServiceReady, ServiceSpec,
+        };
+
+        use super::{resolve_pod_inputs, PvcRetentionConfig, ReconcileContext};
+        use crate::{
+            FakeRuntimeAdapter, FakeSandboxStore, FakeSandboxTemplateStore, FakeSnapshotJobStore,
+        };
+
+        fn svc(name: &str) -> ServiceSpec {
+            ServiceSpec {
+                name: name.into(),
+                command: "dockerd".into(),
+                args: vec![],
+                env: Default::default(),
+                user: Some("root".into()),
+                ready: Some(ServiceReady {
+                    unix_socket: Some("/var/run/docker.sock".into()),
+                    ..Default::default()
+                }),
+            }
+        }
+        fn template(name: &str, services: Vec<ServiceSpec>) -> SandboxTemplate {
+            template_on(
+                name,
+                "kata-qemu",
+                Some(PersistenceMode::Filesystem),
+                services,
+            )
+        }
+        fn template_on(
+            name: &str,
+            class: &str,
+            mode: Option<PersistenceMode>,
+            services: Vec<ServiceSpec>,
+        ) -> SandboxTemplate {
+            SandboxTemplate::new(
+                name,
+                SandboxTemplateSpec {
+                    image: "ghcr.io/hypotheosis/test-workload:latest".into(),
+                    default_runtime_class: class.into(),
+                    default_resources: ResourceRequests {
+                        cpu: "1".parse().expect("valid cpu"),
+                        memory: "1Gi".parse().expect("valid memory"),
+                        ephemeral_storage: None,
+                    },
+                    envd_image: None,
+                    default_timeout_seconds: 60,
+                    network_policy: None,
+                    tolerations: None,
+                    node_selector: None,
+                    security_context: None,
+                    container_security_context: None,
+                    volumes: None,
+                    services: Some(services),
+                    default_user: Some("dev".into()),
+                    persistence_mode: mode,
+                    volume_claim_templates: None,
+                    volume_claim_templates_policy: None,
+                },
+            )
+        }
+
+        let templates = Arc::new(FakeSandboxTemplateStore::strict());
+        templates.insert(template("tpl-ok", vec![svc("dockerd")]));
+        // gVisor with no mode resolves to the snapshot default.
+        templates.insert(template_on(
+            "tpl-snap",
+            "gvisor",
+            None,
+            vec![svc("dockerd")],
+        ));
+        templates.insert(template("tpl-bad", vec![svc("Bad_Name")]));
+        let ctx = ReconcileContext {
+            store: Arc::new(FakeSandboxStore::new()),
+            adapter: Arc::new(FakeRuntimeAdapter::new("fake")),
+            snapshot_jobs: Arc::new(FakeSnapshotJobStore::new()),
+            templates,
+            client: None,
+            pvc_retention: PvcRetentionConfig::default(),
+            usage_sink: Arc::new(crate::usage::NoopUsageSink),
+            usage_spill: Arc::new(crate::usage_spill::NoopUsageSpillQueue),
+        };
+
+        let mut sb = sandbox_with(60, false, None);
+        sb.spec.template_ref = "tpl-ok".into();
+        let (_, resolved, _) = resolve_pod_inputs(&ctx, "ns", &sb).await.expect("inherits");
+        let names: Vec<_> = resolved
+            .spec
+            .services
+            .iter()
+            .flatten()
+            .map(|s| s.name.as_str())
+            .collect();
+        assert_eq!(names, ["dockerd"]);
+        assert_eq!(resolved.spec.default_user.as_deref(), Some("dev"));
+
+        // Explicit Sandbox values replace the template's.
+        sb.spec.services = Some(Vec::new());
+        sb.spec.default_user = Some("agent".into());
+        let (_, resolved, _) = resolve_pod_inputs(&ctx, "ns", &sb).await.expect("explicit");
+        assert_eq!(resolved.spec.services, Some(Vec::new()));
+        assert_eq!(resolved.spec.default_user.as_deref(), Some("agent"));
+
+        // `snapshot` mode (here the default) rejects inherited services; an
+        // explicit empty list opts out; filesystem mode allows them.
+        let mut snap = sandbox_with(60, false, None);
+        snap.spec.template_ref = "tpl-snap".into();
+        let err = resolve_pod_inputs(&ctx, "ns", &snap)
+            .await
+            .expect_err("snapshot with services");
+        assert!(
+            err.to_string().contains("services are not allowed"),
+            "{err}"
+        );
+        snap.spec.services = Some(Vec::new());
+        resolve_pod_inputs(&ctx, "ns", &snap)
+            .await
+            .expect("opt out");
+        snap.spec.services = None;
+        snap.spec.persistence_mode = Some(PersistenceMode::Filesystem);
+        resolve_pod_inputs(&ctx, "ns", &snap)
+            .await
+            .expect("filesystem");
+
+        let mut bad = sandbox_with(60, false, None);
+        bad.spec.template_ref = "tpl-bad".into();
+        let err = resolve_pod_inputs(&ctx, "ns", &bad)
+            .await
+            .expect_err("bad name");
+        assert!(err.to_string().contains("DNS-1123"), "{err}");
     }
 }
