@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 342,
+  "next_claim_seq": 355,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "1dcd54e556c0e9e75792601647002ec34e2cc387045e396034b2cedc5f24e0a8"
+    "mac": "355a0bd38249736d0234e36c95de5fc2cff6442cd48d88771db3a1e66c70c0ab"
   },
-  "next_evidence_seq": 465,
+  "next_evidence_seq": 496,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "7124118471f689c3b466a385bfd321e1d618f631c18ed288db0eecf1ac5fb45c"
+    "mac": "36ea15b11b7a482d59e938c92cc750c0cd8df6c817f0da61557994ada89c2275"
   },
   "claims": [
     {
@@ -7380,6 +7380,50 @@
             "by": "server",
             "mac": "adc4fee2dff0f2c7c1bc70d2d6506b42b09c5939218bb7ba165f972c2c538b53"
           }
+        },
+        {
+          "id": "EVD-0487",
+          "kind": "inspection",
+          "locator": "crates/envd/src/lib.rs:1-44 on 5bcfc3d",
+          "summary": "The 'remain stubs' sentence is fixed, but the crate docs still say 'this crate's job at T1 is to land the workspace scaffolding' (lines 5-9), 'They are filled in across the Plan 03 tasks' (13-14) and, on CRATE_NAME, 'the real surface area is still empty' (~43). Those no longer describe the crate, so the docs are still not accurate as a whole.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/lib.rs",
+              "lines": {
+                "start": 1,
+                "end": 44
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:18.665643896Z",
+          "seal": {
+            "by": "server",
+            "mac": "47a888aa6fd045fa2226a3c1693e6129af7b66f3533c080ca5bf6aa7296d6360"
+          }
+        },
+        {
+          "id": "EVD-0494",
+          "kind": "inspection",
+          "locator": "crates/envd/src/lib.rs:1-37 on 5b88c0d (read in full)",
+          "summary": "The intro now describes the agent as filesystem, process and PTY surface; the T1/scaffolding, 'filled in across Plan 03', 'remain stubs' and CRATE_NAME 'still empty' text is gone, and the module map lists every pub mod (proto, filesystem, process, pty, state, fingerprint, gen_ai, populate, user, services). Two small gaps: grpc_metrics and trace are pub mods not in the map, and the list keeps historical task markers ('T3+', 'Wired up at T2'). Neither makes a statement that is false.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/lib.rs",
+              "lines": {
+                "start": 1,
+                "end": 37
+              },
+              "commit": "5b88c0da5cdde3274caf0995b799a319bf2384b2"
+            }
+          },
+          "recorded_at": "2026-12-01T00:15:11.055693078Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba7fca7132a920f4b510a96526810643b564ab1b94600ca0cd8f7165ee476cfb"
+          }
         }
       ],
       "verdicts": [
@@ -7395,13 +7439,39 @@
             "by": "server",
             "mac": "1240e6438cbf4f47ced5f96b133659dee3d67268aaa5f1720a50d2e23b98e3a6"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The stub sentence is fixed but the crate intro still says the crate is T1 scaffolding, modules are filled in later, and CRATE_NAME says the surface is still empty. Fix: rewrite lib.rs lines 1-15 and the CRATE_NAME doc to describe the implemented agent; drop 'T1', 'filled in across the Plan 03 tasks' and 'still empty'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0487"
+          ],
+          "recorded_at": "2026-12-01T00:13:46.248809999Z",
+          "seal": {
+            "by": "server",
+            "mac": "88fb4df7b7d1be1911894a1c204e705923108d39bcbd455f270cd8f2a00f3ef7"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "lib.rs rewritten and read in full; no stale scaffold, stub or empty-surface statements remain.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0494"
+          ],
+          "recorded_at": "2026-12-01T00:15:19.429764346Z",
+          "seal": {
+            "by": "server",
+            "mac": "389bc935e31dd6eca2441a7b56fd91656fc630cbd2fc3cc0b6519c31c62deaac"
+          }
         }
       ],
       "created_at": "2026-10-29T11:55:56.835615683Z",
-      "updated_at": "2026-10-29T12:12:33.226205537Z",
+      "updated_at": "2026-12-01T00:15:19.429764346Z",
       "seal": {
         "by": "server",
-        "mac": "a0925d6abaf6c53d5cae2c1d585d35f77e8b2fa4247993e6f45be9b726ec4d8f"
+        "mac": "d6622ee2545d496364767b07cd8defcec5800acaeda837dece1cf271afd8244a"
       }
     },
     {
@@ -13857,6 +13927,28 @@
             "by": "server",
             "mac": "1d8db3cb3605c95f6386c9c4efbbf402b2018ca1fd091b526dfa4877be2acad1"
           }
+        },
+        {
+          "id": "EVD-0478",
+          "kind": "inspection",
+          "locator": "crates/envd/src/bin/envd.rs:786-860 on 5bcfc3d",
+          "summary": "populate_volumes (spawn_blocking, errors propagated with ?) still runs at 790-793, ahead of Services::start_from_env and of both binds in serve(). The serve() split did not reorder it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/bin/envd.rs",
+              "lines": {
+                "start": 786,
+                "end": 860
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:18.101029420Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d710e20f8100449f030f64df29cae3f32f7f868b802ee0d39072032680d6c53"
+          }
         }
       ],
       "verdicts": [
@@ -13885,13 +13977,26 @@
             "by": "server",
             "mac": "6fd8cd85b240cbbfe558c3dd8628d39761227cb73d836b3ff55506b7e28fd6ed"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 5bcfc3d: populate still precedes the servers.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0478"
+          ],
+          "recorded_at": "2026-12-01T00:13:46.286308434Z",
+          "seal": {
+            "by": "server",
+            "mac": "786b70704890846e06ac9f2bce3e1be95243501302059ed13fc0c605cfe2f979"
+          }
         }
       ],
       "created_at": "2026-11-30T12:55:58.164342931Z",
-      "updated_at": "2026-11-30T23:59:29.250404112Z",
+      "updated_at": "2026-12-01T00:13:46.286308434Z",
       "seal": {
         "by": "server",
-        "mac": "4dc1eeb9254ad07a269052dfab9502deb99b89a0b9366a146451f74e15758c1c"
+        "mac": "53c1c73f22092c062af241525215ad23c61bf373c0edc164f068129613548532"
       }
     },
     {
@@ -21776,6 +21881,30 @@
             "by": "server",
             "mac": "995d6f269988803ae846ac6a1bcff828d8899c250687b8cefa5712da9a57a067"
           }
+        },
+        {
+          "id": "EVD-0490",
+          "kind": "analysis",
+          "locator": "children of CLM-0316",
+          "summary": "On 5bcfc3d every functional child is supported (round 3 additions CLM-0342-0349, 0351-0354 included). Open: CLM-0334 (kind-smoke) not_enough_info; CLM-0339 refuted only for a stale test count (1230 vs 1235); CLM-0350 refuted (the 11 s per-service grace allowance is 12 s worst case with an escapee holding both pipes); CLM-0123 (pre-existing doc) still refuted for other stale lines in lib.rs.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-01T00:13:52.133691915Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b55df045602c1b576656d720afbb8e1a273179d04e2ca2091e99093199d753d"
+          }
+        },
+        {
+          "id": "EVD-0495",
+          "kind": "analysis",
+          "locator": "children of CLM-0316",
+          "summary": "On 5b88c0d every functional child is supported, including CLM-0350 and CLM-0123 after the drain and lib.rs fixes. Open: CLM-0334 (CI kind-smoke) not_enough_info, and CLM-0339 whose text still says 1230 (superseded by supported CLM-0354, 1235; it should be retired or reworded).",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T00:15:23.400312853Z",
+          "seal": {
+            "by": "server",
+            "mac": "01df4dd1296002d5ef9ba818309b738da5d6f64b38e42b90e61b2e833d2bb146"
+          }
         }
       ],
       "verdicts": [
@@ -21804,13 +21933,39 @@
             "by": "server",
             "mac": "08d4bf7aeee8a9ce02ecb269b1936bd38b41234a9c1ba8c99c38d50fb138f7fd"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The feature works as specified, but two children of this change are refuted (CLM-0350 grace allowance worst case, CLM-0339 stale count) and kind-smoke is unrun. Fix: (1) drain the log readers under one shared deadline or use 12 s per service in service_termination_grace_seconds, test and sandbox.md; (2) update the PR body counts to 1235; (3) let CI kind-smoke run on the head and record it in CLM-0334.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0490"
+          ],
+          "recorded_at": "2026-12-01T00:13:56.786711976Z",
+          "seal": {
+            "by": "server",
+            "mac": "02c3cba159691ee4eec164e7aa56dba462c86cc68775d5ef04e05a64771ceef4"
+          }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Every functional child is supported on 5b88c0d. What remains is the end-to-end kind-smoke claim (CLM-0334), which nobody has run, plus the stale-number claim CLM-0339. Fix: let CI kind-smoke run on the PR head and record it in CLM-0334; retire CLM-0339 (superseded by CLM-0354) or leave it as a refuted record of the old 1230 text.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0495"
+          ],
+          "recorded_at": "2026-12-01T00:15:28.114747109Z",
+          "seal": {
+            "by": "server",
+            "mac": "78d80aaa305ecdc784e12279b11fa46737f2c299d8f3885ac668c02ab963f17b"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-12-01T00:01:24.105526560Z",
+      "updated_at": "2026-12-01T00:15:28.114747109Z",
       "seal": {
         "by": "server",
-        "mac": "98923f08f4c6fa8b30f1fabb4ff55d1a92505d4c94a7c323bc492683213c04e5"
+        "mac": "dbccb77e2eaa69b53d5309d865d42ff06b099f990d4182da396586fe73f972a8"
       }
     },
     {
@@ -21922,6 +22077,28 @@
             "by": "server",
             "mac": "fd0e76874d9cc9fc203ab018129bfadce0c54e9aea10078a553a296a9d6b730c"
           }
+        },
+        {
+          "id": "EVD-0477",
+          "kind": "inspection",
+          "locator": "crates/envd/src/bin/envd.rs:796-860 on 5bcfc3d",
+          "summary": "After the serve() split, run() still awaits Services::start_from_env (with .context, so failure returns before serve) and only then calls serve(), where http_listener (846) and grpc_listener (857) are bound. Ordering and abort-on-failure unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/bin/envd.rs",
+              "lines": {
+                "start": 796,
+                "end": 860
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:18.065074782Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c2b1197472d8e9aa08601a1bddfa2a85dc525ced0b711301340dea3c2a0e09d"
+          }
         }
       ],
       "verdicts": [
@@ -21937,13 +22114,26 @@
             "by": "server",
             "mac": "70484cb4430962f8719333372206ba4fe66074638254a5557f27e49443d61f21"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 5bcfc3d: ordering preserved through the serve() split.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0477"
+          ],
+          "recorded_at": "2026-12-01T00:13:46.267725427Z",
+          "seal": {
+            "by": "server",
+            "mac": "e21d20b2be3c4b09e22713afbbd2dcfa5f8d7f7ba39a5eca00d950db97524b95"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:04.071504598Z",
+      "updated_at": "2026-12-01T00:13:46.267725427Z",
       "seal": {
         "by": "server",
-        "mac": "5ebe70d66f0ba0124f728ce1e2fd3d16a442854ae593e8e36497393cdd0772cc"
+        "mac": "d7e49944a856ec3cd1c2543274896c1617cd8f0dc0bd67d5a72a2b069ab6d7ad"
       }
     },
     {
@@ -22321,6 +22511,28 @@
             "by": "server",
             "mac": "8e99bcef149b7f3e5421910750223dfb11dce7c1e4bb61e21042231df07f4937"
           }
+        },
+        {
+          "id": "EVD-0479",
+          "kind": "inspection",
+          "locator": "crates/envd/src/services.rs:431-480 on 5bcfc3d",
+          "summary": "Backoff logic unchanged: starts at BACKOFF_MIN 1 s, reset when started.elapsed() >= HEALTHY_RUN (30 s), doubled after each sleep up to BACKOFF_MAX 30 s. The new first-launch oneshot and kill_group/drain add time before the sleep but do not touch the schedule.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 431,
+                "end": 480
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:18.146708848Z",
+          "seal": {
+            "by": "server",
+            "mac": "ebdb47d112c729eed0930fbc73ac5e1cebecc9e2627e47701e489da8c93943b8"
+          }
         }
       ],
       "verdicts": [
@@ -22336,13 +22548,26 @@
             "by": "server",
             "mac": "9bb4795ec3fce24b2bab5633043a3f9fa828ad1c2214b43505ae6bb517558315"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 5bcfc3d: backoff schedule unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0479"
+          ],
+          "recorded_at": "2026-12-01T00:13:46.305099741Z",
+          "seal": {
+            "by": "server",
+            "mac": "a38750eb5ec28d8c9517035f7bd8341d63db02969be5632ffbfcf201ac08c0e0"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:04.211544536Z",
+      "updated_at": "2026-12-01T00:13:46.305099741Z",
       "seal": {
         "by": "server",
-        "mac": "a3cb22683c7cf58f7db6e1471efa0bdb98a5c256d8ca65374fde828705857467"
+        "mac": "4e8149a1c4c5059dc3a70882b955cf1551f767768116a391d9f7382447456311"
       }
     },
     {
@@ -22409,6 +22634,28 @@
             "by": "server",
             "mac": "92e1055168a65d5a92ddc00c66a3eff066d7a7d1042d29dfd3894953ef983ee9"
           }
+        },
+        {
+          "id": "EVD-0480",
+          "kind": "test",
+          "locator": "services.rs:336-376 and test runs_logs_and_stops_a_service (618-645) on 5bcfc3d; r3-envd-services.log",
+          "summary": "open_log truncates and spawn_log_reader writes each line to tracing (service field) and the file, unchanged. The test passed again in the 11-test services:: run. New abort of readers after 1 s can only drop output a descendant writes after the leader died.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 336,
+                "end": 376
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:18.212689940Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9cbd0ea5aac97cfe9f6286f6cc6ef13dd8961739e937adde6a08ae42972912c"
+          }
         }
       ],
       "verdicts": [
@@ -22424,13 +22671,26 @@
             "by": "server",
             "mac": "1d9407e75d172d015fb41f35995f2ba2454d7aed593da955e6015b753aeb82cb"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 5bcfc3d: log sinks unchanged, test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0480"
+          ],
+          "recorded_at": "2026-12-01T00:13:46.326635790Z",
+          "seal": {
+            "by": "server",
+            "mac": "42c6a43544194e1f94c140bd8de13e83677cc19e2bb497d2186438f18bc2b100"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:04.232370628Z",
+      "updated_at": "2026-12-01T00:13:46.326635790Z",
       "seal": {
         "by": "server",
-        "mac": "a6556e1751aed30b5888500b43183aa9f971b0c502c9b45c46ca413386f0d98f"
+        "mac": "968e0a49d8d5e5fce87f3da2c2177e2e3d7c432d7de4f45b8a99d26c35fa6639"
       }
     },
     {
@@ -22475,6 +22735,28 @@
             "by": "server",
             "mac": "55001f42a993dc7b04f466a322e432d55dfdc0cc4d2a00f6a4048f3023b734e4"
           }
+        },
+        {
+          "id": "EVD-0481",
+          "kind": "inspection",
+          "locator": "crates/envd/src/bin/envd.rs:940-962,1001-1008 on 5bcfc3d",
+          "summary": "After the gRPC drain on the serve-error path, services.take() then stop() precede write_snapshot (958-961); on the normal path stop() (1003-1005) follows both servers' drain and precedes write_snapshot (1007). Order unchanged, now via Option::take.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/bin/envd.rs",
+              "lines": {
+                "start": 940,
+                "end": 1008
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:18.253849010Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4a78a705514b8ef2803c394839ae5a3f5c64eb26f84f6750d3ef22a15fa519d"
+          }
         }
       ],
       "verdicts": [
@@ -22490,13 +22772,26 @@
             "by": "server",
             "mac": "db815b4b1b9c05ba84a885d29c879f533e4cc3855d7311bfc712a926649cad90"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 5bcfc3d: stop before write_snapshot on both paths.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0481"
+          ],
+          "recorded_at": "2026-12-01T00:13:46.345612288Z",
+          "seal": {
+            "by": "server",
+            "mac": "e15d11481cd1a2491ac1a957bf0ebca15bc5d27d278c49e02ddb5784ef6e8490"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:04.252922677Z",
+      "updated_at": "2026-12-01T00:13:46.345612288Z",
       "seal": {
         "by": "server",
-        "mac": "357b9e13df7701832087308094ed10b71ebf756a0b9ddaf777866ece6ef35968"
+        "mac": "433b0d0d4d342db95aeef6adadcd57b144e066c4721b137d980e078a2a6981f6"
       }
     },
     {
@@ -22541,6 +22836,28 @@
             "by": "server",
             "mac": "099c750f40a0da83dbb09a1d63170b634ef24b559fb2e1ab5d2f6066a3be8f7f"
           }
+        },
+        {
+          "id": "EVD-0482",
+          "kind": "inspection",
+          "locator": "crates/envd/src/services.rs:258-270,482-499 on 5bcfc3d",
+          "summary": "stop() still iterates running.into_iter().rev(), signalling and awaiting each supervisor; terminate() sends SIGTERM to the leader, waits STOP_GRACE (10 s), then SIGKILLs the group. Additions only follow: kill_group and drain_readers after the leader has exited.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 258,
+                "end": 270
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:18.297218958Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6650142ee351117b92184d9133b1f6b987d5ff3d12de5046b84179199482ec4"
+          }
         }
       ],
       "verdicts": [
@@ -22556,13 +22873,26 @@
             "by": "server",
             "mac": "ad8677869f3a18575d28b308f744282ccb60c34db33f82d00a1d4918526d523f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 5bcfc3d: reverse order, SIGTERM then group SIGKILL after 10 s unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0482"
+          ],
+          "recorded_at": "2026-12-01T00:13:46.364593386Z",
+          "seal": {
+            "by": "server",
+            "mac": "9953264ac8d41ba44a94a7832b120502234300cf936a0da08e449fc4d8030748"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:04.273591478Z",
+      "updated_at": "2026-12-01T00:13:46.364593386Z",
       "seal": {
         "by": "server",
-        "mac": "821b75b08f8f940d3cdb53795485cb764fc69ed8a3703d5bb45a23d23cbb2d1b"
+        "mac": "397d4f5379998792e9006b4509d1ae4a3a747af095d33132f93fb42e13013e7e"
       }
     },
     {
@@ -22811,6 +23141,28 @@
             "by": "server",
             "mac": "f67bfdefa32ddc995bd46a7ba4bfc8c2ec3f16644cc7f6b2207e5d3dcc89fd59"
           }
+        },
+        {
+          "id": "EVD-0484",
+          "kind": "test",
+          "locator": "pod_adapter.rs:1822-1855; r3-ctl-podadapter.log",
+          "summary": "DEFAULT_USER env is still pushed only for a non-blank trimmed default_user, name ENVD_DEFAULT_USER_ENV; the strip now precedes it. Test envd_gets_services_and_default_user_env passes on 5bcfc3d. Inheritance covered by resolve_pod_inputs_inherits_and_validates_services (passed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 1822,
+                "end": 1855
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:18.391049545Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a16344a150f49f82110f8b8c45960e152a4f1c1540b6fbd81f4dabe4a5b25a6"
+          }
         }
       ],
       "verdicts": [
@@ -22826,13 +23178,26 @@
             "by": "server",
             "mac": "97203b1c89f15ddc23c9a10763a4cee6abc84d4d9375fc67781def814774a18e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 5bcfc3d.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0484"
+          ],
+          "recorded_at": "2026-12-01T00:13:46.401624789Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d6fd107cb829596852483208a2065b5894be224f9ab2ad086df90066fe6513a"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:04.356242599Z",
+      "updated_at": "2026-12-01T00:13:46.401624789Z",
       "seal": {
         "by": "server",
-        "mac": "10793bf24fe0baf2afaa3140107d4d73ec2a895a14ec3ecc3acefdb524d60ef8"
+        "mac": "f85ce8fa17103b4089c401cbc5c78e4a1e614a10f89ffe1fb1ff4e81d98b9162"
       }
     },
     {
@@ -22877,6 +23242,28 @@
             "by": "server",
             "mac": "a93fb4d80df03344f569647c7d691114601d202888a7b8f8848f14d27fc8e377"
           }
+        },
+        {
+          "id": "EVD-0483",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller --lib pod_adapter:: (r3-ctl-podadapter.log, 70 passed); pod_adapter.rs:1822-1850,3645-3702",
+          "summary": "Re-run on 5bcfc3d. With neither field set the new unconditional retain removes only the two reserved names (nothing present for a plain Sandbox) and adds none, and termination_grace_period_seconds stays None, so the no-services Pod is unchanged. envd_gets_services_and_default_user_env and the new tests passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 1822,
+                "end": 1855
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:18.341733372Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d15a54ca0147c28c72ead9a7ed256f6f09c370ab6298921c2b857f2b66fb930"
+          }
         }
       ],
       "verdicts": [
@@ -22892,13 +23279,26 @@
             "by": "server",
             "mac": "0880bdff6d6782e320f78ab09e1377924128591833eadb55ca95719fd5486b20"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 5bcfc3d: no-services Pod still has neither env var nor a grace period.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0483"
+          ],
+          "recorded_at": "2026-12-01T00:13:46.383018412Z",
+          "seal": {
+            "by": "server",
+            "mac": "997fc8a28d7731a5debb6e57e7990220b67349db978a00f0ffbac5fd8787cd13"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:04.378654808Z",
+      "updated_at": "2026-12-01T00:13:46.383018412Z",
       "seal": {
         "by": "server",
-        "mac": "d673150dc6c60f388a68963d9bc53cc523d90b397b4a8e516422ae29f83aad50"
+        "mac": "467f128cf73c777178c4229891251138ddd8e53b24aeccea2a69b1654c3f88ce"
       }
     },
     {
@@ -23068,6 +23468,28 @@
             "by": "server",
             "mac": "2d0bf005dc50e4988accb5c559732db3cd528fbfc309e34cf92342686a55baa2"
           }
+        },
+        {
+          "id": "EVD-0486",
+          "kind": "test",
+          "locator": "reconcile.rs:3004-3010,6382-6406; r3-ctl-resolve.log",
+          "summary": "The controller leg of the snapshot rejection is now exercised directly by a test that resolves a snapshot-mode Sandbox with services and expects 'services are not allowed' (the earlier evidence covered the guard by inspection). Gateway leg unchanged by this diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 3004,
+                "end": 3010
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:18.492977325Z",
+          "seal": {
+            "by": "server",
+            "mac": "08ebc487667ddfcd77dd7394a1a88b11915718bdb5469598076942ce48a440c1"
+          }
         }
       ],
       "verdicts": [
@@ -23083,13 +23505,26 @@
             "by": "server",
             "mac": "ab7ba872c3aeedef7e4b46a1243512d0d6f6f3889f91a7ea0e4d32a49366ce3b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 5bcfc3d; the controller leg is now test-backed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0486"
+          ],
+          "recorded_at": "2026-12-01T00:13:46.454355306Z",
+          "seal": {
+            "by": "server",
+            "mac": "d8010bb5a2a59283ad0ff423c9575297d0b333bf2c9179f64a83a084e083d68c"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:29.085677692Z",
+      "updated_at": "2026-12-01T00:13:46.454355306Z",
       "seal": {
         "by": "server",
-        "mac": "d3c1bfbbf59aee625dfb53399cef5c68e34bae8ef8910db4b5364da15feb6896"
+        "mac": "5bb3af0f937eba694407289adf2cb47ede2d4ecc9a3154fb0f43757d08a51b96"
       }
     },
     {
@@ -23201,6 +23636,28 @@
             "by": "server",
             "mac": "156e36f81d2cf7da39ddc01370e26abc215560a68370f4c7cf8527a8224442b1"
           }
+        },
+        {
+          "id": "EVD-0485",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller resolve_pod_inputs_inherits (r3-ctl-resolve.log); reconcile.rs:6341-6410 on 5bcfc3d",
+          "summary": "The test was extended (tpl-snap, snapshot rejection, opt-out, filesystem) but its earlier assertions (inherit, override with an explicit empty list, defaultUser 'agent', Bad_Name rejected) are intact and the test passes on 5bcfc3d.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 6361,
+                "end": 6412
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:18.433266519Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f4858693ce407ea8b8d4131c6f277c814e3863567d0068fec5cc2bca7e490d3"
+          }
         }
       ],
       "verdicts": [
@@ -23216,13 +23673,26 @@
             "by": "server",
             "mac": "ff3aea1acf7a61e20bab67faab8cd606c5c7a8208293723eda33cf62fb449c6e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 5bcfc3d.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0485"
+          ],
+          "recorded_at": "2026-12-01T00:13:46.429489554Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7c64161ae25f62719bdb330ca98d697fb35ec4a37814a191a8f60a81d01e859"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-11-30T23:59:29.140767686Z",
+      "updated_at": "2026-12-01T00:13:46.429489554Z",
       "seal": {
         "by": "server",
-        "mac": "40f3c55c9130208d42527ed9cca89aabd7c07b21edf43593b0d074df6e59bf1e"
+        "mac": "1f1f3b45470bdceadac59d6419326604e985ad060a12b7ee76ac80ccfc0a3863"
       }
     },
     {
@@ -23346,6 +23816,18 @@
             "by": "server",
             "mac": "36ccb5c6924dfede76907390631464400c56e2da2155e53e66385f7b4a47d7db"
           }
+        },
+        {
+          "id": "EVD-0489",
+          "kind": "log",
+          "locator": "target/i64-logs/check-gate3.log; target/pr-64-body.md:20,29",
+          "summary": "The newest gate log sums to 1235 passed, 0 failed, exit 0 (five tests were added). The statement and the PR body still say 1230, so the number is stale at head though the 0 failed part holds.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-01T00:13:26.301783727Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5dc87cdc898bb73a3181f785a2e9bfd4515163e80c1fcfb7768285b70bc29c5"
+          }
         }
       ],
       "verdicts": [
@@ -23374,13 +23856,26 @@
             "by": "server",
             "mac": "30fc79d1e4cbd5db1b6dcc06dd45091b0de92313eafde70469e46b2206925e53"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The gate at head is 1235 passed, not 1230. Fix: change the PR body (line 20 and the claims table row) to 1235 passed, 0 failed (CLM-0354 covers the new figure).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0489"
+          ],
+          "recorded_at": "2026-12-01T00:13:46.229481440Z",
+          "seal": {
+            "by": "server",
+            "mac": "2bc1c68f4a42bd00773fdb4dc88af94f2c2cee1a89d5c35eeb3ce635e0ceacd2"
+          }
         }
       ],
       "created_at": "2026-11-30T23:56:52.066146544Z",
-      "updated_at": "2026-12-01T00:01:19.687021756Z",
+      "updated_at": "2026-12-01T00:13:46.229481440Z",
       "seal": {
         "by": "server",
-        "mac": "79da47e3fc1bd3eed3c893b7121fec25a06f6fc8257107453ed7fe783ec40b9e"
+        "mac": "bbbb611b738804b113f4e940fb73f755b2458a010a747c593b729227fc3bd8cc"
       }
     },
     {
@@ -23551,6 +24046,952 @@
       "seal": {
         "by": "server",
         "mac": "e32bb508e2ec8ace542e15523fdb669dd89f0d89b380027180e5495704383b6a"
+      }
+    },
+    {
+      "id": "CLM-0342",
+      "statement": "A service with no `ready` check counts as ready only after its first launch succeeded; a failed first launch returns ServiceError::Spawn and stops the services already started.",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "test",
+      "source": "PR #71 review round 1; changelog/20261130T235134Z-issue-64-template-services.md",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "from-issue:64",
+        "round3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0465",
+          "kind": "test",
+          "locator": "cargo test -p envd services:: (target/i64-audit-logs/r3-envd-services.log); crates/envd/src/services.rs:195-245,709-722",
+          "summary": "supervise() reports the first launch result over a oneshot; start() awaits every one before the readiness loop and, on Err, calls services.stop() then returns ServiceError::Spawn. The test a_missing_executable_fails_startup_without_a_ready_check (sh \"ok\" + a ghost with no ready, command /nonexistent/...) passed in my run (11 passed in services::).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 195,
+                "end": 250
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:11:50.058986987Z",
+          "seal": {
+            "by": "server",
+            "mac": "4131da72fb6bca123b289133ce662e0252fa7931cb56e2a3a195142a498d56ee"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code path and passing test agree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0465"
+          ],
+          "recorded_at": "2026-12-01T00:12:12.874755924Z",
+          "seal": {
+            "by": "server",
+            "mac": "af25b2d5d1e7b523e43f1c2ee125853c57a0c7a0832cb54a849b1ea403b3195d"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:11:15.923649265Z",
+      "updated_at": "2026-12-01T00:12:12.874755924Z",
+      "seal": {
+        "by": "server",
+        "mac": "6ded2b4502dc02ae7e6920f3b5f95a12ffe65e13acb22a846152cf870fbea7fd"
+      }
+    },
+    {
+      "id": "CLM-0343",
+      "statement": "When a service's leader process exits, envd SIGKILLs its process group, gives the log readers 1 s to reach EOF and then aborts them; the same cleanup runs on stop. A leader exiting while a descendant holds the log pipes is therefore restarted, and stop() is bounded.",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "test",
+      "source": "PR #71 review round 1",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "from-issue:64",
+        "round3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0466",
+          "kind": "test",
+          "locator": "cargo test -p envd services:: (r3-envd-services.log); crates/envd/src/services.rs:431-515,725-745",
+          "summary": "supervise() calls kill_group(run.pid) then drain_readers (1 s READER_DRAIN per reader, then abort) when the leader exits; terminate() does the same after stop. Test a_descendant_holding_the_pipes_does_not_stall_restart_or_stop (leader backgrounds sleep 3600 and exits 1) saw 2 runs within 15 s and stop() within 5 s; passed in my run. Caveat: the 1 s bound is per reader (two readers), see CLM-0350.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 431,
+                "end": 515
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:11:50.094745851Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc68910325d36ccbaa12849050ce035c3b1f56e1d4c74044871c3b39955cd746"
+          }
+        },
+        {
+          "id": "EVD-0492",
+          "kind": "test",
+          "locator": "services.rs:431-520 on 5b88c0d; r4-envd-services.log",
+          "summary": "Re-audit after the drain rewrite: kill_group then drain_readers (one shared 1 s deadline, abort on timeout) still runs on leader exit and on stop. a_descendant_holding_the_pipes_does_not_stall_restart_or_stop passed again (11 of 11 in services::).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 431,
+                "end": 520
+              },
+              "commit": "5b88c0da5cdde3274caf0995b799a319bf2384b2"
+            }
+          },
+          "recorded_at": "2026-12-01T00:15:11.012147816Z",
+          "seal": {
+            "by": "server",
+            "mac": "371e1842255d4a07f8e50ed76ba8af4692bbb04b763ad25a934b40afd21e8729"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and passing test agree. The 1 s bound applies per reader; see CLM-0350 for the consequence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0466"
+          ],
+          "recorded_at": "2026-12-01T00:12:12.901420149Z",
+          "seal": {
+            "by": "server",
+            "mac": "3720eb9ec8090a4e5e35c6068202c44fc410d7eb7ffa564cfa9d99e9bd2549ed"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 5b88c0d; the test passes and the drain is now one shared 1 s deadline.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0492"
+          ],
+          "recorded_at": "2026-12-01T00:15:19.382197960Z",
+          "seal": {
+            "by": "server",
+            "mac": "c5a78e7364a9290a408f675bd0b730b6cc5d1cb353c4975e5fc5f073b4d177fa"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:11:15.923649265Z",
+      "updated_at": "2026-12-01T00:15:19.382197960Z",
+      "seal": {
+        "by": "server",
+        "mac": "4cfedf0a9b89e06a5d5154b7e946a081055c1149b755b442975c57f3dd357315"
+      }
+    },
+    {
+      "id": "CLM-0344",
+      "statement": "The controller strips SANDBAWKS_ENVD_SERVICES and SANDBAWKS_ENVD_DEFAULT_USER from the sandbox's env unconditionally (also when the structured field is unset, empty or blank), including Secret-backed spec.env entries.",
+      "kind": "security",
+      "level": "component",
+      "verification_method": "test",
+      "source": "PR #71 review round 1",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/pod_adapter.rs"
+      ],
+      "tags": [
+        "from-issue:64",
+        "round3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0467",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller reserved_envd_env_pins (r3-ctl-pins.log); pod_adapter.rs:1822-1830,3709-3770",
+          "summary": "env.retain(name != SERVICES && name != DEFAULT_USER) runs before and independent of the structured-field branches, on the env list that already holds the Secret-backed spec.env entries (secretKeyRef built at ~1684-1700). Test reserved_envd_env_pins_are_always_stripped covers unset, empty list plus blank default user, keeps KEEP_ME; passed in my run (1 passed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 1818,
+                "end": 1855
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:11:50.118838711Z",
+          "seal": {
+            "by": "server",
+            "mac": "e66b7f4dec329e40de5e21a132a36222075333cb516bac90b02c868787fe7020"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Unconditional retain; test covers unset, empty and blank.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0467"
+          ],
+          "recorded_at": "2026-12-01T00:12:12.928883556Z",
+          "seal": {
+            "by": "server",
+            "mac": "989145bb640ed773ec43ef708950f2f2f2a11f5f5860b014dfe935b813ba1a5a"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:11:15.923649265Z",
+      "updated_at": "2026-12-01T00:12:12.928883556Z",
+      "seal": {
+        "by": "server",
+        "mac": "7bfadabc075a9b25ab8591cfdba63251b3e5aaa6a7cb0099e9abd79a6c371b3e"
+      }
+    },
+    {
+      "id": "CLM-0345",
+      "statement": "When services and defaultUser are set, the Pod has exactly one SANDBAWKS_ENVD_SERVICES and one SANDBAWKS_ENVD_DEFAULT_USER entry, each a plain value (not Secret-backed) taken from the structured field, even if spec.env pins the same names.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "PR #71 review round 1",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/pod_adapter.rs"
+      ],
+      "tags": [
+        "from-issue:64",
+        "round3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0468",
+          "kind": "test",
+          "locator": "pod_adapter.rs:3743-3768 (test, set case); r3-ctl-pins.log",
+          "summary": "The set case pins both names in spec.env and sets services plus default_user; the test asserts exactly one entry per key with value_from None. Passed in my run. The push after the unconditional retain produces the single entry.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 3743,
+                "end": 3768
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:11:50.144031475Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e7256d15a2664df9252b9261f9863b01ef14d04aa117049af3e1f3129faa6f9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts one plain entry per key.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0468"
+          ],
+          "recorded_at": "2026-12-01T00:12:12.955805581Z",
+          "seal": {
+            "by": "server",
+            "mac": "718590d1ad935d8879698cc9a52f8f789acdc35b25bb7266198094740240eba9"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:11:15.923649265Z",
+      "updated_at": "2026-12-01T00:12:12.955805581Z",
+      "seal": {
+        "by": "server",
+        "mac": "ee4fa7dc44743eb29be41035114cbafc38424d836e14dc5dbc92542112a20f4f"
+      }
+    },
+    {
+      "id": "CLM-0346",
+      "statement": "The API gateway does not validate spec.env names or values (the create body's envVars map is copied into spec.env as is), so the controller's strip is the only enforcement of the reserved env names.",
+      "kind": "security",
+      "level": "component",
+      "verification_method": "inspection",
+      "source": "PR #71 review round 1 (changelog states the gateway does not validate spec.env names)",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/sandboxes.rs"
+      ],
+      "tags": [
+        "from-issue:64",
+        "round3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0469",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-api/src/routes/sandboxes.rs:104,801; search over crates/sandbawks-api and sandbawks-types",
+          "summary": "create_sandbox copies body.env_vars straight into spec.env (line 801). A search of the gateway and types crates for validation of spec.env (name checks, reserved names) finds none; the only env-name check is validate_services on a service's own env (sandbox.rs:1420), not spec.env. So the author's belief is right; the controller strip is the sole enforcement.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/sandboxes.rs",
+              "lines": {
+                "start": 796,
+                "end": 803
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:11:50.171136846Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7fe8ac02fce77704eae24a404fc5b7496fd2842d94090d499edb133659bf4ea"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No spec.env validation in the gateway; envVars is passed through.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0469"
+          ],
+          "recorded_at": "2026-12-01T00:12:12.986271400Z",
+          "seal": {
+            "by": "server",
+            "mac": "88cff96fc6d20df10c8acadcbab0dace853e443473f4461882e907e8affb202a"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:11:15.923649265Z",
+      "updated_at": "2026-12-01T00:12:12.986271400Z",
+      "seal": {
+        "by": "server",
+        "mac": "43cce819334284dbb55db8f1a134cbbcc387af44447867ebbe27f95fae384e80"
+      }
+    },
+    {
+      "id": "CLM-0347",
+      "statement": "A spec.env pin of the same key as SANDBAWKS_ENVD_SERVICES or SANDBAWKS_ENVD_DEFAULT_USER is dropped, so the controller's value always wins.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "Draft PR body target/pr-64-body.md and changelog: 'a spec.env pin of the same key is dropped'",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/pod_adapter.rs"
+      ],
+      "tags": [
+        "from-issue:64",
+        "round3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0470",
+          "kind": "test",
+          "locator": "pod_adapter.rs:1822-1850; test reserved_envd_env_pins_are_always_stripped",
+          "summary": "Both names are removed from env before the controller's own entry is pushed, so a pin never survives next to or instead of the controller's value; the test's set case finds exactly one non-Secret entry per key. Passed in my run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 1822,
+                "end": 1855
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:11:50.197562165Z",
+          "seal": {
+            "by": "server",
+            "mac": "33f87cbdc7b2cbeb2e2107777ce0f456708be66e177ec81e86960a9d8b9db251"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Retain then push; test confirms.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0470"
+          ],
+          "recorded_at": "2026-12-01T00:12:13.015417343Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbc9407ffacdf6ca274a0333ade503aed96e0fe0e21fc3752ce0d06be5a92fce"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:11:15.923649265Z",
+      "updated_at": "2026-12-01T00:12:13.015417343Z",
+      "seal": {
+        "by": "server",
+        "mac": "3c95ad30438733eb55e0c536a3f8fbd6184d831ff4530dcec3272af716f92d28"
+      }
+    },
+    {
+      "id": "CLM-0348",
+      "statement": "A Pod whose sandbox has services gets terminationGracePeriodSeconds = 30 + 11 per service (service_termination_grace_seconds); a Pod with no services, or an empty list, leaves it unset.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "PR #71 review round 1",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/pod_adapter.rs",
+        "crates/sandbawks-types/src/runtime.rs"
+      ],
+      "tags": [
+        "from-issue:64",
+        "round3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0471",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller pod_with_services (r3-ctl-grace.log); pod_adapter.rs:2230-2240,3773-3800; runtime.rs:98-103",
+          "summary": "termination_grace_period_seconds is Some(30 + n*11) for a non-empty list and None otherwise. Test asserts None (no services), None (empty list), Some(52) for two services; passed in my run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/pod_adapter.rs",
+              "lines": {
+                "start": 2230,
+                "end": 2242
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:11:50.227716517Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1051d57bb82ba730aed1112355e74d475eacd476a059a2f281063abb23bb167"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and test agree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0471"
+          ],
+          "recorded_at": "2026-12-01T00:12:13.042283458Z",
+          "seal": {
+            "by": "server",
+            "mac": "1385537a5ef47c4e30c765839e5df26fb457ceb063b6b9f79c22ba08922f04d2"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:11:15.923649265Z",
+      "updated_at": "2026-12-01T00:12:13.042283458Z",
+      "seal": {
+        "by": "server",
+        "mac": "a64e6435a9406e855b9a46ceddd9e8e05a72659220f453a94ada2fd9799bd616"
+      }
+    },
+    {
+      "id": "CLM-0349",
+      "statement": "envd's STOP_GRACE equals the controller's SERVICE_STOP_GRACE_SECS, pinned by a test.",
+      "kind": "interface",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "PR #71 review round 1",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs",
+        "crates/sandbawks-types/src/runtime.rs"
+      ],
+      "tags": [
+        "from-issue:64",
+        "round3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0472",
+          "kind": "test",
+          "locator": "services.rs:64,587-592; runtime.rs:95; r3-envd-services.log",
+          "summary": "STOP_GRACE = 10 s and SERVICE_STOP_GRACE_SECS = 10; test stop_grace_matches_the_controllers_pod_grace passed in my run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 585,
+                "end": 593
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:11:50.254729368Z",
+          "seal": {
+            "by": "server",
+            "mac": "908208f60bf6b0cec7df8212181fa19a5be7d07d49c7a5006aace2fce861e500"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0472"
+          ],
+          "recorded_at": "2026-12-01T00:12:13.066534063Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4dd5a683c26bc3f732c8e84d151882bf17bce7c417117639893cbd3f051e22e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:11:15.923649265Z",
+      "updated_at": "2026-12-01T00:12:13.066534063Z",
+      "seal": {
+        "by": "server",
+        "mac": "94f49c0ebf830fbf7fa42959da349ed71383a5c4acd1ea5e0444b2f69537b824"
+      }
+    },
+    {
+      "id": "CLM-0350",
+      "statement": "The 11 s per-service allowance in terminationGracePeriodSeconds (10 s SIGTERM grace plus 1 s log-pipe drain) covers a service's worst-case stop time in envd.",
+      "kind": "non_functional",
+      "level": "component",
+      "verification_method": "analysis",
+      "source": "Doc comment on service_termination_grace_seconds (runtime.rs) and changelog",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs",
+        "crates/sandbawks-types/src/runtime.rs"
+      ],
+      "tags": [
+        "from-issue:64",
+        "round3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0473",
+          "kind": "analysis",
+          "locator": "services.rs:388-428 (two piped readers), 482-513 (terminate, drain_readers); runtime.rs:98-103",
+          "summary": "launch() starts two log readers (stdout and stderr). drain_readers awaits them one after another, each under its own READER_DRAIN (1 s). If a descendant that left the group (setsid) holds both pipes, kill_group cannot close them and drain takes 2 s, so one service's worst-case stop is 10 + 2 = 12 s, not the 11 s the doc comment and formula assume. Only an edge case (escapee holding both pipes after a service ignored SIGTERM) and the shortfall is 1 s per service, but the stated bound is not exact. By inspection; not exercised by a test.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 482,
+                "end": 513
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:11:50.277912415Z",
+          "seal": {
+            "by": "server",
+            "mac": "0137f0c6515215aa30f79403e1e9d83127a0d2094425f5e1d14bc98d0aa21255"
+          }
+        },
+        {
+          "id": "EVD-0491",
+          "kind": "analysis",
+          "locator": "crates/envd/src/services.rs:505-520 on 5b88c0d; runtime.rs:98-103",
+          "summary": "drain_readers now keeps abort handles, then awaits join_all(readers) under one timeout(READER_DRAIN) and aborts all handles on timeout (dropping a JoinHandle only detaches, so the saved abort handles are needed and are used). Both pipes share a single 1 s deadline, so one service's worst-case stop is STOP_GRACE 10 s + 1 s = 11 s, matching service_termination_grace_seconds. No test forces the setsid-escapee case; the bound follows from the code. futures is a workspace dependency of envd. services:: 11 passed on 5b88c0d.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/services.rs",
+              "lines": {
+                "start": 482,
+                "end": 520
+              },
+              "commit": "5b88c0da5cdde3274caf0995b799a319bf2384b2"
+            }
+          },
+          "recorded_at": "2026-12-01T00:15:10.969290677Z",
+          "seal": {
+            "by": "server",
+            "mac": "9fa69bfa0df8f2e46c047185e4a92c7e05ff883f31ce12fa067730eb7cef8b5d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "drain_readers waits on two readers sequentially at 1 s each, so the worst case per service is 10 s + 2 s. Fix: drain the readers under one shared 1 s deadline (for example tokio::time::timeout(READER_DRAIN, join_all(readers)), aborting what is left), or raise the per-service allowance to STOP_GRACE + 2 * READER_DRAIN (12 s) in service_termination_grace_seconds and its test and docs (sandbox.md says 11).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0473"
+          ],
+          "recorded_at": "2026-12-01T00:12:13.087543985Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6b54fa154e9b542b35068b8e06b937e0a1c3548ab6f2009f51b89f8b0ce0f24"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The shared drain deadline makes the per-service worst case 10 s + 1 s, matching the 11 s allowance. Inspection-based; no test forces the escapee case.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0491"
+          ],
+          "recorded_at": "2026-12-01T00:15:19.360008250Z",
+          "seal": {
+            "by": "server",
+            "mac": "931234f2ce968588efe8b1e9cf9890f8758a8bf0aca715c1fd01a8cda635cf7b"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:11:15.923649265Z",
+      "updated_at": "2026-12-01T00:15:19.360008250Z",
+      "seal": {
+        "by": "server",
+        "mac": "683c5ba0de32aff67d2d2d9f1ceb4851dcb36ad2ba27ac849684b2af35a184a0"
+      }
+    },
+    {
+      "id": "CLM-0351",
+      "statement": "envd's run() stops the template services on every return path after they started (serve() is split out and takes the services as &mut Option); on the normal and serve-error paths they are stopped before write_snapshot.",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "inspection",
+      "source": "PR #71 review round 1",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/bin/envd.rs"
+      ],
+      "tags": [
+        "from-issue:64",
+        "round3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0474",
+          "kind": "inspection",
+          "locator": "crates/envd/src/bin/envd.rs:795-830,955-962,1001-1008",
+          "summary": "run() starts services into Some(..) (a start failure stops them inside Services::start), then calls serve(..., &mut services) and stops whatever is left in the option on any result, including errors from binds or load_boot_seed. serve() takes the option and stops it before write_snapshot on the serve-error path (958-961) and the normal path (1003-1007), so the run() fallback only fires for early returns. Not covered by a unit test (no bin test); read only. A panic or process::exit would bypass it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/bin/envd.rs",
+              "lines": {
+                "start": 795,
+                "end": 830
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:11:50.307230824Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac71d92a5a70eb45add6efe09fd9be77c66fca27e5c0a0554827887fa33f4bdb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "By inspection every return path of serve() reaches the fallback stop in run(); the two inline stops precede write_snapshot. No test covers it (bin function), noted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0474"
+          ],
+          "recorded_at": "2026-12-01T00:12:13.106960071Z",
+          "seal": {
+            "by": "server",
+            "mac": "abe47e84884793d79a19cba2095f8e677130646e0a447de0c18d178f322cda85"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:11:15.923649265Z",
+      "updated_at": "2026-12-01T00:12:13.106960071Z",
+      "seal": {
+        "by": "server",
+        "mac": "c87660fa393c629483cdad0c9df87bc03e3da9446071e8b2eaa9725edf4b9371"
+      }
+    },
+    {
+      "id": "CLM-0352",
+      "statement": "A controller test feeds a snapshot-mode Sandbox (inherited services, gVisor default mode) to resolve_pod_inputs and expects rejection; an explicit empty services list opts out, and filesystem mode allows services.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "PR #71 review round 1",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:64",
+        "round3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0475",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller resolve_pod_inputs_inherits (r3-ctl-resolve.log); reconcile.rs:6341-6410,3004-3010",
+          "summary": "Test adds template tpl-snap (gvisor, persistence None, one service) and asserts resolve_pod_inputs errors with 'services are not allowed'; Some(empty) opts out and succeeds; filesystem mode succeeds. The guard at reconcile.rs:3007-3010 is what rejects. resolve_pod_inputs_inherits_and_validates_services passed in my run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 6382,
+                "end": 6406
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:11:50.330988073Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3425b6d9287acdac543777373bde5b75baac50bb36e6c50fd82904912c3e6d9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test passes and exercises all three cases.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0475"
+          ],
+          "recorded_at": "2026-12-01T00:12:13.126756728Z",
+          "seal": {
+            "by": "server",
+            "mac": "0df92566dc541fcd14c06ce677052ee62646e7ff7db2d0029bf06827ff2d2a62"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:11:15.923649265Z",
+      "updated_at": "2026-12-01T00:12:13.126756728Z",
+      "seal": {
+        "by": "server",
+        "mac": "67cccf08cf0782fa9fef76fc6f06fbfacac1a4ed5b9c29b61af79acb8318f092"
+      }
+    },
+    {
+      "id": "CLM-0353",
+      "statement": "The envd crate docs in lib.rs no longer call the services stubs and list the populate, user and services modules.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "PR #71 review round 1 (CLM-0123)",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/lib.rs"
+      ],
+      "tags": [
+        "from-issue:64",
+        "round3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0476",
+          "kind": "inspection",
+          "locator": "crates/envd/src/lib.rs:28-38",
+          "summary": "The 'remain stubs after T2' paragraph is replaced by 'filesystem, process, pty and state services are implemented'; populate, user and services modules are listed with issue numbers. A search for 'stubs' in lib.rs no longer matches the services text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/envd/src/lib.rs",
+              "lines": {
+                "start": 28,
+                "end": 40
+              },
+              "commit": "5bcfc3d462513ee4d0a01d9abae3b69ffb20f493"
+            }
+          },
+          "recorded_at": "2026-12-01T00:11:50.354530221Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b1934f56b1d864bf5c7109c12cee994ce0e1ee15e8f8e14c81cc4489d6ae949"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "lib.rs text updated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0476"
+          ],
+          "recorded_at": "2026-12-01T00:12:13.145956493Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf95c9f1cfa74c2e6f3dbe950e751a762ce202f51714951f5908a61babb077a8"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:11:15.923649265Z",
+      "updated_at": "2026-12-01T00:12:13.145956493Z",
+      "seal": {
+        "by": "server",
+        "mac": "9b87fcd7ec40b8e6a22c714a6a2c4fd23d11ba6ff565d4878b0bfc545a23d2f9"
+      }
+    },
+    {
+      "id": "CLM-0354",
+      "statement": "The author's gate on 5bcfc3d (just check, cargo test --workspace --all-targets) exited 0 with 1235 tests passed and 0 failed (log target/i64-logs/check-gate3.log).",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "Author's round 3 message; replaces the stale 1230 in CLM-0339 and the PR body",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "target/i64-logs/check-gate3.log"
+      ],
+      "tags": [
+        "from-issue:64",
+        "round3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0488",
+          "kind": "log",
+          "locator": "target/i64-logs/check-gate3.log (summed `test result` lines; last line exit=0)",
+          "summary": "I summed the passed and failed fields of every `test result:` line in the log: 1235 passed, 0 failed; the log ends with exit=0. I did not rerun the full suite (not allowed); the log is the author's, written at 19:06, the commit time. Only the log's contents are checked, not that it ran on exactly 5bcfc3d.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:13:26.260009205Z",
+          "seal": {
+            "by": "server",
+            "mac": "900d876df9c1ce0a9dc13b75881062f52b83755c9c812d8dbe8827e21f8afa99"
+          }
+        },
+        {
+          "id": "EVD-0493",
+          "kind": "log",
+          "locator": "target/i64-logs/check-gate4.log",
+          "summary": "The gate log for 5b88c0d sums to 1235 passed, 0 failed over its `test result` lines and ends with exit=0. I read the log only; I did not rerun the workspace suite.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:15:11.033521431Z",
+          "seal": {
+            "by": "server",
+            "mac": "65ddbe093f437efc828989b362173e2d881cb58b777918c13f66820b91e58ea9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log sums to 1235 passed, 0 failed, exit 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0488"
+          ],
+          "recorded_at": "2026-12-01T00:13:46.207794380Z",
+          "seal": {
+            "by": "server",
+            "mac": "14dcd0abc76b3c59e21506e47cb348d5e3f0a5703334eed7bd4b2301e3c22f8a"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The gate4 log shows 1235 passed, 0 failed, exit 0 at 5b88c0d.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0493"
+          ],
+          "recorded_at": "2026-12-01T00:15:19.406148599Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9a4296988fbb229bf2b2163f553b594c14427e6a7f86bf3b81511de36d4212b"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:13:21.537927950Z",
+      "updated_at": "2026-12-01T00:15:19.406148599Z",
+      "seal": {
+        "by": "server",
+        "mac": "274363743b0ad12ac3453253a2986928654fe43773ae299c509502fb5aebc875"
       }
     }
   ]
