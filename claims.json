@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 364,
+  "next_claim_seq": 371,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "7a5bb260ab55d61089a2778665e805d4af6752664a4ef9ef62124d1a2b2ad9cc"
+    "mac": "f977156395929389be041903a2e01fb4400977ab2afba54555a89636cabe96aa"
   },
   "next_evidence_seq": 511,
   "next_evidence_seq_seal": {
@@ -25298,7 +25298,9 @@
         "round5"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-0367 in review round 3: the separate first-launch wait it names no longer exists (first launches now happen inline in start_until, ordered ready-before-next).",
+        "retired_at": "2026-12-01T00:43:10.996899343Z"
       },
       "evidence": [
         {
@@ -25340,10 +25342,10 @@
         }
       ],
       "created_at": "2026-12-01T00:24:18.386424315Z",
-      "updated_at": "2026-12-01T00:25:11.401216303Z",
+      "updated_at": "2026-12-01T00:43:10.996899343Z",
       "seal": {
         "by": "server",
-        "mac": "17aedcc37c06db862a1aa0540e77cc6fe201cbf0d48f93786e4fedd3f676c724"
+        "mac": "92d123bd97909268a49f0fe6cd3b69b39c402f432b6486a4c442be20e534953e"
       }
     },
     {
@@ -25808,6 +25810,264 @@
       "seal": {
         "by": "server",
         "mac": "6aea72171a2e125a60360c28d9743f4f563a9f611a50d9d2cc14b135850d508d"
+      }
+    },
+    {
+      "id": "CLM-0364",
+      "statement": "Services::start_until starts services one at a time in list order: it launches each service's first process itself (not inside the spawned supervisor task) and, when the service has a readiness check, waits for that check to pass before it launches the next service.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "PR #71 review 6122995417, comment 4747498196: 'envd starts the services, in order' was not enforced",
+      "source_anchor": {
+        "path": "crates/envd/src/services.rs",
+        "lines": {
+          "start": 269,
+          "end": 316
+        },
+        "commit": "346645cf70897e4403de2396b8f67ec29ffe0c0c"
+      },
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "issue-64",
+        "review-round-3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-01T00:43:04.498428792Z",
+      "updated_at": "2026-12-01T00:43:04.498428792Z",
+      "seal": {
+        "by": "server",
+        "mac": "c21a4f1ae821d3f43f49f4e59338741f6c79443fadc9a2eb9dc3d58639231c68"
+      }
+    },
+    {
+      "id": "CLM-0365",
+      "statement": "The test a_later_service_starts_only_after_the_earlier_one_is_ready (first service's readiness socket left unbound, second service writes a marker) passes at head and fails against the round-2 code (6b23734), where the second service launched before the first was ready.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "Round-3 regression test",
+      "source_anchor": {
+        "path": "crates/envd/src/services.rs",
+        "lines": {
+          "start": 831,
+          "end": 865
+        },
+        "commit": "346645cf70897e4403de2396b8f67ec29ffe0c0c"
+      },
+      "derived_from": [
+        "CLM-0364"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs",
+        "target/i64-logs/r3-old-code-new-tests.log"
+      ],
+      "tags": [
+        "issue-64",
+        "review-round-3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-01T00:43:04.498428792Z",
+      "updated_at": "2026-12-01T00:43:04.498428792Z",
+      "seal": {
+        "by": "server",
+        "mac": "297a745f02d21090450f2dc6a4b3b9577356123dd439b77e3295e7f66d3aa7f6"
+      }
+    },
+    {
+      "id": "CLM-0366",
+      "statement": "When a service's first launch fails or its readiness check times out, Services::start_until stops the services already started and returns the error without launching any later service (test a_failed_readiness_check_keeps_later_services_from_starting).",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "Round-3 change; services.md 'the services after it are never started'",
+      "source_anchor": {
+        "path": "crates/envd/src/services.rs",
+        "lines": {
+          "start": 866,
+          "end": 890
+        },
+        "commit": "346645cf70897e4403de2396b8f67ec29ffe0c0c"
+      },
+      "derived_from": [
+        "CLM-0364"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "issue-64",
+        "review-round-3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-01T00:43:04.498428792Z",
+      "updated_at": "2026-12-01T00:43:04.498428792Z",
+      "seal": {
+        "by": "server",
+        "mac": "8d27f01147111939535b2122b19ea3602f1f8801e434b4e71ce85879d48d2062"
+      }
+    },
+    {
+      "id": "CLM-0367",
+      "statement": "Services::start_until stops the services already started and returns ServiceError::Cancelled when its cancel future completes during a readiness wait or has completed before the next service's launch; in the latter case that service is never launched (tests cancelling_startup_stops_the_services_already_started and an_already_cancelled_startup_launches_nothing).",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "Round-3 restatement of CLM-0356 (the separate first-launch wait no longer exists)",
+      "source_anchor": {
+        "path": "crates/envd/src/services.rs",
+        "lines": {
+          "start": 269,
+          "end": 316
+        },
+        "commit": "346645cf70897e4403de2396b8f67ec29ffe0c0c"
+      },
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "issue-64",
+        "review-round-3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-01T00:43:04.498428792Z",
+      "updated_at": "2026-12-01T00:43:04.498428792Z",
+      "seal": {
+        "by": "server",
+        "mac": "37c1020e96ba88105bb17622f4d8e5040185dd7373d8f62e602316dd5ff44706"
+      }
+    },
+    {
+      "id": "CLM-0368",
+      "statement": "terminate() sends SIGTERM (and the SIGKILL fallback) to a service leader only while its exit status has not been reported (oneshot try_recv is Empty), so a leader already reaped is not signalled by pid; the group SIGKILL and bounded reader drain still run.",
+      "kind": "safety",
+      "level": "unit",
+      "verification_method": "inspection",
+      "source": "Round-3 extra pass over services.rs",
+      "source_anchor": {
+        "path": "crates/envd/src/services.rs",
+        "lines": {
+          "start": 558,
+          "end": 585
+        },
+        "commit": "346645cf70897e4403de2396b8f67ec29ffe0c0c"
+      },
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "issue-64",
+        "review-round-3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-01T00:43:04.498428792Z",
+      "updated_at": "2026-12-01T00:43:04.498428792Z",
+      "seal": {
+        "by": "server",
+        "mac": "abd00f9f1712adf393150fa2909e3ce1477f9ebcea4a332df73acb183279acd9"
+      }
+    },
+    {
+      "id": "CLM-0369",
+      "statement": "The services.rs module docs, the Sandbox and SandboxTemplate reference pages, the CRD field descriptions (regenerated into deploy/crds) and the changelog describe start order as one at a time in list order with each service ready before the next starts, and sandbox.md says startup can take up to the sum of the readiness timeouts.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "Round-3 docs",
+      "source_anchor": {
+        "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+        "lines": {
+          "start": 259,
+          "end": 270
+        },
+        "commit": "346645cf70897e4403de2396b8f67ec29ffe0c0c"
+      },
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/custom-resources/sandbox.md",
+        "site/src/content/docs/reference/custom-resources/sandboxtemplate.md",
+        "crates/sandbawks-types/src/sandbox.rs",
+        "crates/sandbawks-types/src/sandbox_template.rs",
+        "deploy/crds",
+        "changelog/20261130T235134Z-issue-64-template-services.md",
+        "crates/envd/src/services.rs"
+      ],
+      "tags": [
+        "issue-64",
+        "review-round-3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-01T00:43:04.498428792Z",
+      "updated_at": "2026-12-01T00:43:04.498428792Z",
+      "seal": {
+        "by": "server",
+        "mac": "48f7cb92e82607fed1ec87531d8429aab3aa242ef208733b5d22000730e7cee7"
+      }
+    },
+    {
+      "id": "CLM-0370",
+      "statement": "At head 346645c `just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) exited 0 with 1246 tests passed and 0 failed (target/i64-logs/r3-check.log), and a crdgen rerun leaves deploy/crds unchanged.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "Round-3 gate",
+      "derived_from": [
+        "CLM-0316"
+      ],
+      "artifacts": [
+        "target/i64-logs/r3-check.log"
+      ],
+      "tags": [
+        "issue-64",
+        "review-round-3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-01T00:43:04.498428792Z",
+      "updated_at": "2026-12-01T00:43:04.498428792Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ebf80cf6f0a5cd821b58cc615f0650cbe8ddc88b5d715196701d59f5d020d29"
       }
     }
   ]
