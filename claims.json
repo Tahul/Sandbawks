@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 565,
+  "next_claim_seq": 585,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "8badfba22a9c87cd68f46c8e02fc238a3906d4837fd14aee9090cb03295a22c2"
+    "mac": "a4d69e7531c9f608da48e34263557339322f39973e2e7866e6cf758bcc357560"
   },
-  "next_evidence_seq": 836,
+  "next_evidence_seq": 862,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "f614c3c81e96ac65c1bd31a9748e7667e3013f17e3ef2d06bb227a96a00a604f"
+    "mac": "9761e75afa15eda3e65049853fa8b9125b50c4ce924ff547b6bec87a21213327"
   },
   "claims": [
     {
@@ -41303,6 +41303,28 @@
             "by": "server",
             "mac": "f9e95fa340bc73c248b42ec4b89ec14c4c9dc3b12e6b0404936b42084e98be49"
           }
+        },
+        {
+          "id": "EVD-0860",
+          "kind": "inspection",
+          "locator": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:24-29 at da2dc0f vs reconcile.rs:3837-3850",
+          "summary": "Re-read after this PR edited the bullet: it still states the edge, Pod delete, kept PVCs/snapshotRef, ResumeBlocked/resumeParkedAt, and now names the Warning Event ResumeUnschedulable; the code emits exactly that. The added ReparkCleanupRetried sentence matches reconcile.rs:3837-3843.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+              "lines": {
+                "start": 24,
+                "end": 29
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:56:57.060516471Z",
+          "seal": {
+            "by": "server",
+            "mac": "534efe0533652b85d7eb21548e08fff84fb8f5b20c42c52c82879afcba6fd263"
+          }
         }
       ],
       "verdicts": [
@@ -41318,13 +41340,26 @@
             "by": "server",
             "mac": "3d6099a70806ef56ee26df2ef6bfc8f214116614d3d8569b40ac67f52a6bd577"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at da2dc0f after the PR edited these lines; still matches code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0860"
+          ],
+          "recorded_at": "2026-12-03T18:57:01.264981437Z",
+          "seal": {
+            "by": "server",
+            "mac": "a5a276019c8653891f26c326af12519b30db9287305713360087fa1d587e0d1b"
+          }
         }
       ],
       "created_at": "2026-12-03T16:32:31.466538740Z",
-      "updated_at": "2026-12-03T16:34:55.348773943Z",
+      "updated_at": "2026-12-03T18:57:01.264981437Z",
       "seal": {
         "by": "server",
-        "mac": "1cfb633bdd5d2fb73fa4187d76b413a85a2a07a8a8610ab1b13f4537e2447c00"
+        "mac": "292f0896a1d48494e1e90566372430692b3e35fcb7e613a2832e13a84529b7f5"
       }
     },
     {
@@ -41791,6 +41826,28 @@
             "by": "server",
             "mac": "c6a45f5f61e658e5e1b3103ed41bc7e4002de1250f9e2ca31e4030dc23ea65a3"
           }
+        },
+        {
+          "id": "EVD-0861",
+          "kind": "inspection",
+          "locator": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:46-53 at da2dc0f vs warm_pool.rs:851-858,1140-1152",
+          "summary": "Re-read after this PR appended sentences: the first sentence still says Resuming with AwaitingCapacity=True and Normal RefillHeld, matching refill_held and the Normal event; the added refill-timing sentences are verified under the issue #103 claims.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+              "lines": {
+                "start": 46,
+                "end": 53
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:56:57.097384174Z",
+          "seal": {
+            "by": "server",
+            "mac": "f13899ede769cbeeca662a46777f0026c9f2b24867747fabffc7dfe8d05d833e"
+          }
         }
       ],
       "verdicts": [
@@ -41819,13 +41876,26 @@
             "by": "server",
             "mac": "b6719a6f9204a2f24f0844c4fdd189d785adff9c05b96c266e900b02533bde29"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at da2dc0f after the PR edited these lines; still matches refill_held and the Normal RefillHeld Event.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0861"
+          ],
+          "recorded_at": "2026-12-03T18:57:01.301184608Z",
+          "seal": {
+            "by": "server",
+            "mac": "74d18f6654927c7841ac1fe36b280ab2f0aa2ae41d72aab101a99fb51f255953"
+          }
         }
       ],
       "created_at": "2026-12-03T16:32:31.466538740Z",
-      "updated_at": "2026-12-03T16:36:03.274155081Z",
+      "updated_at": "2026-12-03T18:57:01.301184608Z",
       "seal": {
         "by": "server",
-        "mac": "42d3dd3331d9f7ee1da5ec4e3f21959bf8ffe4266794a4ab4ff476b336fbd467"
+        "mac": "c7fe9445ce7f94cffbf439916d9d5a2ad6ab2bcd07074e380d88611ac69984fa"
       }
     },
     {
@@ -42601,6 +42671,1427 @@
       "seal": {
         "by": "server",
         "mac": "e4a8b7de252353a27877afae41ffd8d0dd808efeffea59eb85b4d8a2693ca2b2"
+      }
+    },
+    {
+      "id": "CLM-0565",
+      "statement": "Issue #103 close-out: docs state the correct refill timing, document the new Events and record the Task 7 test rename, with no code change",
+      "kind": "documentation",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "GitHub hypotheosis/Sandbawks#103",
+      "derived_from": [],
+      "artifacts": [
+        "docs/superpowers/specs/2026-12-03-resume-unschedulable-capacity-design.md",
+        "site/src/content/docs/reference/events.md"
+      ],
+      "tags": [
+        "from-issue:103"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0859",
+          "kind": "analysis",
+          "locator": "children of CLM-0565",
+          "summary": "Children cover issue requirements 1 (B4 and changelog timing), 2 (four new Event rows, RestorePodLost fix, ReparkCleanupRetried in spec and changelog), 3 (plan note) and 4 (dated changelog, docs only, no emoji), plus the PR body's validation and #104 statements. All supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T18:56:32.402530862Z",
+          "seal": {
+            "by": "server",
+            "mac": "a3a972deec1275097ae1b77092247fe872626381beb51c85119c3f4d723d30e6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0859"
+          ],
+          "recorded_at": "2026-12-03T18:56:36.984477041Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7332d8748c2f607c74a406ec47a3df14bcbb4573f4ac46f6cb965445b799ed7"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:36.984477041Z",
+      "seal": {
+        "by": "server",
+        "mac": "e12a58e103750bea244bc777928a700aa89a7f22f29f31d9bc112ae6fb63d5bc"
+      }
+    },
+    {
+      "id": "CLM-0566",
+      "statement": "Spec B4 says refill after a claimed sandbox's AwaitingCapacity clears happens on the pool's next periodic pass WARM_POOL_REQUEUE (10 s), because the pool controller watches only WARM_POOL_LABEL Sandboxes and a claim removes that label",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #103 requirement 1",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-03-resume-unschedulable-capacity-design.md",
+        "lines": {
+          "start": 165,
+          "end": 175
+        },
+        "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+      },
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [
+        "docs/superpowers/specs/2026-12-03-resume-unschedulable-capacity-design.md"
+      ],
+      "tags": [
+        "from-issue:103"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0836",
+          "kind": "inspection",
+          "locator": "docs/superpowers/specs/2026-12-03-resume-unschedulable-capacity-design.md:165-175",
+          "summary": "B4 now says the pool controller watches only WARM_POOL_LABEL Sandboxes, a claim removes the label so AwaitingCapacity clearing does not wake the pool, refill resumes on the next periodic pass WARM_POOL_REQUEUE (10 s), and the eviction's own delete of a labelled member wakes it. The old 'refills as soon as the condition clears' text is gone.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/specs/2026-12-03-resume-unschedulable-capacity-design.md",
+              "lines": {
+                "start": 165,
+                "end": 175
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:09.885795838Z",
+          "seal": {
+            "by": "server",
+            "mac": "9854ebd961906c5e4c8bbcaf4fce350469de6c1286188891213e0f1772dcb45f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "B4 text states exactly the required mechanism and 10 s interval; premises verified in code (CLM-0568, CLM-0569).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0836"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.416052790Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5aeeb1752af9c876e75f131fc6ff2c63ad6df4e6d47e50198d09da6d441ce21"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.416052790Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ca8cec3240eb18dc724d72e46cf69938eb2ade1445a30b26dcd30d995f75561"
+      }
+    },
+    {
+      "id": "CLM-0567",
+      "statement": "The milestone changelog repeats the corrected refill-timing statement (next periodic pass WARM_POOL_REQUEUE, 10 s; claim removes the label the pool watches) instead of the old prompt-refill claim",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #103 requirement 1",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 46,
+          "end": 53
+        },
+        "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+      },
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:103"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0837",
+          "kind": "inspection",
+          "locator": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:46-53",
+          "summary": "The RefillHeld bullet now carries the same explanation: only labelled Sandboxes are watched, a claim removes the label, refill resumes on the next periodic pass (WARM_POOL_REQUEUE, 10 s), eviction's delete wakes the pool, prompt requeue is #104.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+              "lines": {
+                "start": 46,
+                "end": 53
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:09.925990723Z",
+          "seal": {
+            "by": "server",
+            "mac": "7f3dabb4bef5032d119185ccd69d118bcaf0fbcb197bd4dc6024c54e378eb9e5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog lines 46-53 repeat the corrected claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0837"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.453421435Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c576ccc70b09c4aaa98f296e90347dcd9d162eb703a74848022b3723ed5003b"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.453421435Z",
+      "seal": {
+        "by": "server",
+        "mac": "0f522348c4404543fcac335c339569b8f544d04575992822d6a3987fd4bf40e9"
+      }
+    },
+    {
+      "id": "CLM-0568",
+      "statement": "The warm-pool controller's Sandbox watch is restricted by label selector WARM_POOL_LABEL, and a claim patches that label to null",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Spec B4 premise",
+      "derived_from": [
+        "CLM-0566"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/bin/sandbawks-controller.rs",
+        "crates/sandbawks-api/src/warm_claim.rs"
+      ],
+      "tags": [
+        "from-issue:103"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0838",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/bin/sandbawks-controller.rs:399-402",
+          "summary": "The pool Controller's .watches(warm_members, watcher::Config::default().labels(WARM_POOL_LABEL), ...) selects only Sandboxes carrying the label, mapping to the controlling SandboxWarmPool owner.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/bin/sandbawks-controller.rs",
+              "lines": {
+                "start": 399,
+                "end": 402
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:09.964746523Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8f21c5540aed626249015427f55505436adccdebde86efc1cf17bf0f5890ee1"
+          }
+        },
+        {
+          "id": "EVD-0839",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-api/src/warm_claim.rs:400-406",
+          "summary": "The claim merge patch sets labels {WARM_POOL_LABEL: null} (removing the key) plus the claimed-at annotation, so a claimed sandbox leaves the pool's label-selected watch.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/warm_claim.rs",
+              "lines": {
+                "start": 400,
+                "end": 406
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:10.004292126Z",
+          "seal": {
+            "by": "server",
+            "mac": "47c388d420da08dad99cb88895b927146d11c4c4c9c21cb6de340d06a7b41796"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Watch config uses labels(WARM_POOL_LABEL); claim patch nulls that label.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0838",
+            "EVD-0839"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.499171870Z",
+          "seal": {
+            "by": "server",
+            "mac": "655505b2ef89503edbb42492d3cab193aa6bbb4379ddaec79f9122a16ad105ac"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.499171870Z",
+      "seal": {
+        "by": "server",
+        "mac": "1cbd8289e582c5ab7276a381af10a591ae45d84ef44adba086e82f354121d744"
+      }
+    },
+    {
+      "id": "CLM-0569",
+      "statement": "WARM_POOL_REQUEUE is 10 seconds and reconcile_pool returns Action::requeue(WARM_POOL_REQUEUE)",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Spec B4 premise",
+      "derived_from": [
+        "CLM-0566"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:103"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0840",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:122,1292",
+          "summary": "const WARM_POOL_REQUEUE: Duration = Duration::from_secs(10) at line 122; reconcile_pool ends with Ok(Action::requeue(WARM_POOL_REQUEUE)) at line 1292.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1290,
+                "end": 1292
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:10.044126550Z",
+          "seal": {
+            "by": "server",
+            "mac": "97639dbad2e4348f09e5db99edd209da65e34eb4dfdf93b3bcd86d07dc964856"
+          }
+        },
+        {
+          "id": "EVD-0841",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:122",
+          "summary": "Constant definition: Duration::from_secs(10).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 122,
+                "end": 122
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:10.082096167Z",
+          "seal": {
+            "by": "server",
+            "mac": "bfec9f9e14af4cd27e832717184c61f5339bc8964d0471279a3098342574f5b2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Constant is 10 s and is the requeue returned by reconcile_pool.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0840",
+            "EVD-0841"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.536234534Z",
+          "seal": {
+            "by": "server",
+            "mac": "3224b0af78fffb4321f507cd6fd3cc4610c60e4cc2ab9870948d8ba61e4d1b39"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.536234534Z",
+      "seal": {
+        "by": "server",
+        "mac": "3fe951bfa7729ee9a18cf4cda0b78fe7acd894da48aa45448c0052efbc7e200b"
+      }
+    },
+    {
+      "id": "CLM-0570",
+      "statement": "The eviction's delete of a labelled member wakes the pool: the evicted candidate carries WARM_POOL_LABEL and the pool watch maps it to its controlling SandboxWarmPool owner",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Spec B4 / changelog statement",
+      "derived_from": [
+        "CLM-0566"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/capacity_eviction.rs",
+        "crates/sandbawks-controller/src/bin/sandbawks-controller.rs"
+      ],
+      "tags": [
+        "from-issue:103"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0842",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-controller/src/capacity_eviction.rs:52-54 and sandbawks-controller.rs:399-418",
+          "summary": "is_eviction_candidate requires the candidate to carry WARM_POOL_LABEL==pool and be unclaimed, so the deleted member is label-selected; the watch maps any such Sandbox event (including the deletionTimestamp update and delete) to its controller=true SandboxWarmPool owner ref. I did not run a cluster to observe the wake; this is by reading the watch config.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/capacity_eviction.rs",
+              "lines": {
+                "start": 52,
+                "end": 54
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:10.117438424Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb06de00d87d80178f28c4b6702b0d982d00309030a7b9cf5baed9f8d1edaa0e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Candidates must be label-selected members, which the watch maps to the owning pool; established by reading code, not by a cluster run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0842"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.570660988Z",
+          "seal": {
+            "by": "server",
+            "mac": "d42448b164335f87e818365f0cd8e61ebcff138626cc2fb6b929c853d66ada35"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.570660988Z",
+      "seal": {
+        "by": "server",
+        "mac": "23ff25fe0570e344a541e3cd4a4f4e5099624d253b90c4bf10da9e049dd3244f"
+      }
+    },
+    {
+      "id": "CLM-0571",
+      "statement": "events.md lists ResumeUnschedulable as a Warning Event on Sandbox, with the meaning that the restore Pod stayed unbound past the schedule deadline, was deleted, and the sandbox returned to Paused",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #103 requirement 2",
+      "source_anchor": {
+        "path": "site/src/content/docs/reference/events.md",
+        "lines": {
+          "start": 36,
+          "end": 36
+        },
+        "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+      },
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/events.md"
+      ],
+      "tags": [
+        "from-issue:103"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0843",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:3837-3850 (phase_transition_event); emit at :1076",
+          "summary": "Trigger::ResumeUnschedulable from a non-Paused phase maps to (EventType::Warning, \"ResumeUnschedulable\", ...); emitted via emit_event on the Sandbox. Trigger fires past resume_schedule_deadline for an unbound Pod (unbound_resume_trigger, :2222-2231); dispatch re-parks to Paused. Unit test :6545-6550 asserts Warning/ResumeUnschedulable.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 3837,
+                "end": 3850
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:41.713642414Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc3ba7d92385f24c3b39d32fdc68a2d4e959dbc79e401cff82097ab6f1f4ffd0"
+          }
+        },
+        {
+          "id": "EVD-0844",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/reference/events.md:36",
+          "summary": "Row: `ResumeUnschedulable` | Warning | restore Pod unbound past schedule deadline, no capacity; Pod deleted, sandbox back to Paused (re-parked). Under the Sandbox events table.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/events.md",
+              "lines": {
+                "start": 36,
+                "end": 36
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:41.752246513Z",
+          "seal": {
+            "by": "server",
+            "mac": "fbb182f1e0fad46cebaa96537560208d90489389adb9e104cfbe238203c9c558"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reason string, Warning type, Sandbox object and meaning match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0843",
+            "EVD-0844"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.603322126Z",
+          "seal": {
+            "by": "server",
+            "mac": "f3c36aa5bd87e319230a2ed2a6366579a3579d9ca56742e3d6a1a3ad09d3fd8e"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.603322126Z",
+      "seal": {
+        "by": "server",
+        "mac": "9824ae5df6f9791f53ac6fc1dbc00bf2631c45c0ad8b19ca564b1ae03cc8ae55"
+      }
+    },
+    {
+      "id": "CLM-0572",
+      "statement": "events.md lists ReparkCleanupRetried as a Warning Event on Sandbox, recorded on each retry of the Pod delete for an already re-parked (Paused) sandbox",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #103 requirement 2",
+      "source_anchor": {
+        "path": "site/src/content/docs/reference/events.md",
+        "lines": {
+          "start": 37,
+          "end": 37
+        },
+        "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+      },
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/events.md"
+      ],
+      "tags": [
+        "from-issue:103"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0845",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:3837-3843; test :6559-6564",
+          "summary": "Trigger::ResumeUnschedulable with from == SandboxPhase::Paused maps to (Warning, \"ReparkCleanupRetried\"); the test asserts Paused->Paused yields Warning/ReparkCleanupRetried. Emitted on the Sandbox object at :1076 for each transition including the self-loop. The docs row (events.md:37) matches.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 3837,
+                "end": 3843
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:41.788970075Z",
+          "seal": {
+            "by": "server",
+            "mac": "75a0d7382e7f18607cdb1725b74aa83dc266be71a321a698b49c000bf5ba7c85"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code emits Warning ReparkCleanupRetried on the Paused self-loop; doc row matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0845"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.640092909Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba39d3cfe8a1c747c2c8d7a7479c91e4bd0cb9de9a510c61d529da4c3411a6f0"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.640092909Z",
+      "seal": {
+        "by": "server",
+        "mac": "3e531eec3d1cbb551982d155db08ff24c34545b9fa4acce8e7a2fb320e2f858c"
+      }
+    },
+    {
+      "id": "CLM-0573",
+      "statement": "events.md lists CapacityEviction as a Normal Event on the resuming Sandbox, recorded once the apiserver acknowledges the delete of an unclaimed warm-pool member",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #103 requirement 2",
+      "source_anchor": {
+        "path": "site/src/content/docs/reference/events.md",
+        "lines": {
+          "start": 38,
+          "end": 38
+        },
+        "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+      },
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/events.md"
+      ],
+      "tags": [
+        "from-issue:103"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0846",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:2425-2450",
+          "summary": "On crate::DeleteOutcome::Deleted (apiserver acknowledged) emit_event(client, sandbox, EventType::Normal, \"CapacityEviction\", ...) where sandbox is the resuming Sandbox; the AlreadyGone/unknown cases are not announced (doc at :2274).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2425,
+                "end": 2450
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:41.824130312Z",
+          "seal": {
+            "by": "server",
+            "mac": "2309cd841ff75b0e3d6dfbf25fbfeac28c7359147fb991e718310d32e4e216e8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Normal CapacityEviction is emitted on the resuming Sandbox only on acknowledged delete; doc row says the same.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0846"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.677037142Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4dae4b215f605c6bc70ef1c525d11637b65ada58997005dc83c04287a01fd39"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.677037142Z",
+      "seal": {
+        "by": "server",
+        "mac": "935f0223721475075e6f1ade65490e6de751376b7d757765ebbdbab594b289c9"
+      }
+    },
+    {
+      "id": "CLM-0574",
+      "statement": "events.md lists RefillHeld as a Normal Event on SandboxWarmPool, emitted when the pool would create members but holds the refill because an owned sandbox is Resuming with AwaitingCapacity",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #103 requirement 2",
+      "source_anchor": {
+        "path": "site/src/content/docs/reference/events.md",
+        "lines": {
+          "start": 58,
+          "end": 58
+        },
+        "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+      },
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/events.md"
+      ],
+      "tags": [
+        "from-issue:103"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0847",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:1135-1152, 851-859, test :1773",
+          "summary": "When refill_hold (plan.create > 0 and refill_held(owned): a non-deleting owned Sandbox in phase Resuming with AwaitingCapacity=True), store.record_event(pool, PoolEvent::normal(\"RefillHeld\", ...)) on the SandboxWarmPool. Test asserts reason RefillHeld and !warning.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1135,
+                "end": 1152
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:41.859191549Z",
+          "seal": {
+            "by": "server",
+            "mac": "447e422e27284ef733cd8187b2989eef22e2a1cfdb9e2784b30a755489035420"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Normal RefillHeld recorded on the SandboxWarmPool when refill_hold; doc row matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0847"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.712947052Z",
+          "seal": {
+            "by": "server",
+            "mac": "2639c94cfd808005b43b033e67b1e54d513f6931da3faf95e5d9bbeb8da6647d"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.712947052Z",
+      "seal": {
+        "by": "server",
+        "mac": "87fe4959921aa67e98bf7de9d91dd951adecf1e7287482df463a3f2d04fc693d"
+      }
+    },
+    {
+      "id": "CLM-0575",
+      "statement": "The events.md RestorePodLost row says a terminal/missing or scheduled-but-stuck restore Pod is recreated within a bounded retry budget, and that a Pod that never got a node is not recreated (it is re-parked)",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #103 requirement 2",
+      "source_anchor": {
+        "path": "site/src/content/docs/reference/events.md",
+        "lines": {
+          "start": 35,
+          "end": 35
+        },
+        "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+      },
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/events.md"
+      ],
+      "tags": [
+        "from-issue:103"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0848",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:1872-1885, 2530-2596",
+          "summary": "Recovery trigger (1) covers a restore Pod terminal/404 or scheduled-but-not-Ready past resume_ready_deadline, folded to RestorePodLost (recreate) or Failure{ResumeExhausted} once the retry budget is spent. An unbound Pod instead goes to unbound_resume_trigger (1b): eviction or ResumeUnschedulable re-park. Matches the new row; event type Warning at :3796-3800.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 1872,
+                "end": 1885
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:41.898532071Z",
+          "seal": {
+            "by": "server",
+            "mac": "1bbe71145b0c76f38df8e8c7f14ef3999c07af38d8a1f888fd8528315c899f4f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Recovery path applies only to terminal/404/wedged scheduled Pods; unbound Pods are re-parked; the row says so.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0848"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.747590077Z",
+          "seal": {
+            "by": "server",
+            "mac": "03d7adf68c6025759265a76e4d146dc4055e773072d4099dddeff7cf03817fab"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.747590077Z",
+      "seal": {
+        "by": "server",
+        "mac": "157df11f5bfdf4287f1c42a661828e8f55295f13be5657768a5a3f5e2bb9343c"
+      }
+    },
+    {
+      "id": "CLM-0576",
+      "statement": "The spec's A4 text and Error handling text name ReparkCleanupRetried as the Warning event for the (Paused, ResumeUnschedulable) self-loop retry",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #103 requirement 2; PR body: 'Spec A4/error handling and milestone changelog name ReparkCleanupRetried.'",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-03-resume-unschedulable-capacity-design.md",
+        "lines": {
+          "start": 100,
+          "end": 103
+        },
+        "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+      },
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [
+        "docs/superpowers/specs/2026-12-03-resume-unschedulable-capacity-design.md"
+      ],
+      "tags": [
+        "from-issue:103",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0849",
+          "kind": "inspection",
+          "locator": "docs/superpowers/specs/2026-12-03-resume-unschedulable-capacity-design.md:100-103,209-212",
+          "summary": "A4 paragraph (lines 100-103) names the self-loop's Warning event ReparkCleanupRetried; Error handling (lines 209-212) says each retry emits it on the Sandbox and the first re-park emitted ResumeUnschedulable. Both match reconcile.rs:3837-3843.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/specs/2026-12-03-resume-unschedulable-capacity-design.md",
+              "lines": {
+                "start": 100,
+                "end": 103
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:41.936361768Z",
+          "seal": {
+            "by": "server",
+            "mac": "40b364b247459546b0f3e9d17f1273272a358e8f96442e2b8689ed86d3a1746d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both spec passages present and consistent with code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0849"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.780849137Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8758fb011451e9bb38e9fbc71681262e330b55c8e75d93b4fe0ff4bf1885d8f"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.780849137Z",
+      "seal": {
+        "by": "server",
+        "mac": "b7952f56683f2e10f634f9fece95ffedd813aff43e789a30d8726d9124a470fd"
+      }
+    },
+    {
+      "id": "CLM-0577",
+      "statement": "The milestone changelog names ReparkCleanupRetried as the Warning Event emitted on each retry of the re-park Pod delete",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #103 requirement 2; PR body: 'Spec A4/error handling and milestone changelog name ReparkCleanupRetried.'",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 24,
+          "end": 29
+        },
+        "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+      },
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:103",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0850",
+          "kind": "inspection",
+          "locator": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:24-29",
+          "summary": "The re-park bullet says a failed Pod delete is retried via the (Paused, ResumeUnschedulable) self-loop that emits a Warning Event ReparkCleanupRetried on each retry; the first emits Warning ResumeUnschedulable. Matches code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+              "lines": {
+                "start": 24,
+                "end": 29
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:41.976125551Z",
+          "seal": {
+            "by": "server",
+            "mac": "d780f6bc9c8c03ea758b0b105f0f2c2fcc5bf60a2bd9febbec598888951f8e1d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog names the Event and its Warning type.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0850"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.817579500Z",
+          "seal": {
+            "by": "server",
+            "mac": "a3a3564099e215a403d2a2f2c9c09b8df6b56a275263a310df6cbae246c9f51a"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.817579500Z",
+      "seal": {
+        "by": "server",
+        "mac": "210ef0607b931945b2134204352bfa6c9aa621ff393f3f4f0ee2d94c53ec267e"
+      }
+    },
+    {
+      "id": "CLM-0578",
+      "statement": "Plan Task 7 has a dated Corrected note stating node_selector_must_be_a_subset_of_the_candidates shipped as selector_subset_rule and candidates_are_ordered_youngest_first_then_by_name_and_skip_unbound, and both tests exist in capacity_eviction.rs",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #103 requirement 3",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 3676,
+          "end": 3676
+        },
+        "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+      },
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md",
+        "crates/sandbawks-controller/src/capacity_eviction.rs"
+      ],
+      "tags": [
+        "from-issue:103"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0851",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md:3676; crates/sandbawks-controller/src/capacity_eviction.rs:307,325",
+          "summary": "The note sits after Task 7 (heading at :2932, Task 8 at :3680), is dated 'issue #103, 2026-12-03', and names both replacement tests. fn selector_subset_rule (:307) and fn candidates_are_ordered_youngest_first_then_by_name_and_skip_unbound (:325) exist in capacity_eviction.rs; the old name remains only in the plan (:3216) and git grep in crates finds no such fn.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md",
+              "lines": {
+                "start": 3676,
+                "end": 3676
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:42.013565117Z",
+          "seal": {
+            "by": "server",
+            "mac": "058953d16cc1018e4f0df607d7410912235322c2f1b22ffd00364ed5a6fc4d9e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Note present, dated, placed under Task 7, and both named tests exist.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0851"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.854378113Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8796bc4eccf1d9ff6032392d6df5e20b5bef084dfd79b85988b642275a44e21"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.854378113Z",
+      "seal": {
+        "by": "server",
+        "mac": "b1b06e3cdedffee093dc71a8a45b0e443e8c6653c85828fa5f44d62b1849cfaf"
+      }
+    },
+    {
+      "id": "CLM-0579",
+      "statement": "A dated, timestamped changelog note for issue #103 exists under changelog/",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #103 requirement 4; PR body: 'New changelog note changelog/20261203T170000Z-issue-103-closeout-doc-fixes.md.'",
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [
+        "changelog/20261203T170000Z-issue-103-closeout-doc-fixes.md"
+      ],
+      "tags": [
+        "from-issue:103",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0852",
+          "kind": "inspection",
+          "locator": "changelog/20261203T170000Z-issue-103-closeout-doc-fixes.md",
+          "summary": "File exists, name carries the timestamp 20261203T170000Z, body has 'Date: 2026-12-03T17:00:00Z' and summarises the four doc fixes accurately (the ones I verified separately).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261203T170000Z-issue-103-closeout-doc-fixes.md",
+              "lines": {
+                "start": 1,
+                "end": 19
+              },
+              "commit": "da2dc0f74fce899089100f6f2373d59bd8e34f2f"
+            }
+          },
+          "recorded_at": "2026-12-03T18:55:42.048048631Z",
+          "seal": {
+            "by": "server",
+            "mac": "9796558a8d6da7c2c519fac1e56c0f5b5aeec7b7010192948851d2ab8fbaa34b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Timestamped changelog note exists and is accurate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0852"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.890388353Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ca4082eec107bce6f4247270f046315b7375138863260aee489e6168803f8b5"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.890388353Z",
+      "seal": {
+        "by": "server",
+        "mac": "6c1366e41add183d738392496da39d8c45cf88bce8ad584a15ff73ba8326c1ae"
+      }
+    },
+    {
+      "id": "CLM-0580",
+      "statement": "The change modifies only markdown files: no file under crates/, deploy/ or other non-.md path differs from origin/milestone/81-resume-capacity",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #103 requirement 4; PR body: 'Docs only, no behaviour change.'",
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:103",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0853",
+          "kind": "log",
+          "locator": "git diff --name-only origin/milestone/81-resume-capacity..HEAD | grep -v '\\.md$'",
+          "summary": "The command printed nothing; the five changed files are all .md (git diff --stat listed 5 files). Nothing under crates/ or deploy/ changed.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T18:55:42.078800912Z",
+          "seal": {
+            "by": "server",
+            "mac": "858b4759c7894cb87c38aaf92accd8cdd7f70a109aaedd169731ed3b13f6dc7a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No non-markdown path changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0853"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.926470443Z",
+          "seal": {
+            "by": "server",
+            "mac": "dba1848571d503d017391c629b0de370fc5f21ff099be6d6a7304c4ff1620da8"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.926470443Z",
+      "seal": {
+        "by": "server",
+        "mac": "122a0ee3f9009829529dd6dbf4bc575c4d2dcf12eff2c04948fd1863b1589852"
+      }
+    },
+    {
+      "id": "CLM-0581",
+      "statement": "No added line in the change contains emoji or emoji-like unicode",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Issue #103 requirement 4; project CLAUDE.md",
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:103"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0854",
+          "kind": "log",
+          "locator": "git diff origin/milestone/81-resume-capacity..HEAD | grep '^+' | grep -nP '[\\x{1F300}-\\x{1FAFF}\\x{2713}\\x{2717}\\x{2705}]'",
+          "summary": "Zero matches for emoji and check/cross ranges in added lines; the new changelog file has no non-ASCII bytes (grep -P '[^\\x00-\\x7F]' empty).",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T18:55:42.115234824Z",
+          "seal": {
+            "by": "server",
+            "mac": "c06e64f283dc285a7bfb4d3f4e8b109aac1b166a1e1cd339ffd36430dd334c09"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No emoji found in added lines.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0854"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.961992341Z",
+          "seal": {
+            "by": "server",
+            "mac": "c94f75431baf9affafa049cc7ab87bee29699954ad296cd426fa5a0710127686"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.961992341Z",
+      "seal": {
+        "by": "server",
+        "mac": "30a546c3b48daa01a9bebd5cbfa6dfbb863f3d09ae5335d7ed8cd2e99c7a1efa"
+      }
+    },
+    {
+      "id": "CLM-0582",
+      "statement": "`just check` passes with 1357 tests passed and 0 failed across the workspace",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body: '`just check`: passed (1357 tests passed, 0 failed across the workspace).'",
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:103",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0855",
+          "kind": "log",
+          "locator": "target/i103-logs/check.log (just check = fmt-check clippy test)",
+          "summary": "Log begins with cargo fmt --check and clippy -D warnings, ends exit=0; summing every 'test result: ok' line gives 1357 passed, 0 failed (76 result lines). Only manifest warnings about unused deps appear. I did not rerun the 1357 tests; the tree is docs-only so the log is the author's, read by me, not independent execution.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T18:55:42.149764479Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d0bcf8b3fa94c733857175e6f435c91cfed291c459117ea20dd60c563a03081"
+          }
+        },
+        {
+          "id": "EVD-0858",
+          "kind": "test",
+          "locator": "just check (rerun at HEAD da2dc0f), output /tmp/claude-1000/s/203150481233/scratchpad/check-rerun.log",
+          "summary": "Reran just check myself: exit=0; summed 'test result' lines: 1357 passed, 0 failed.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T18:55:59.367504796Z",
+          "seal": {
+            "by": "server",
+            "mac": "18f4af1bdb290fa68254cc00e08f860f450cd11a027b8d43cb3f7b8916bebb3c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "My rerun of just check exited 0 with 1357 passed, 0 failed, matching the log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0858",
+            "EVD-0855"
+          ],
+          "recorded_at": "2026-12-03T18:56:26.997422139Z",
+          "seal": {
+            "by": "server",
+            "mac": "5fbeedcd8a98e97eae53e5b76df1e45d490d2092627dbab87a8b30053c9e9d59"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:26.997422139Z",
+      "seal": {
+        "by": "server",
+        "mac": "8173a59499aa6089a06f51046114f5a4418eec0489570c7ad017b6c7bb5fd71d"
+      }
+    },
+    {
+      "id": "CLM-0583",
+      "statement": "`cargo run -p sandbawks-types --bin crdgen -- deploy/crds` produces no diff",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body: '`cargo run -p sandbawks-types --bin crdgen -- deploy/crds`: no diff.'",
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:103",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0856",
+          "kind": "demonstration",
+          "locator": "cargo run -q -p sandbawks-types --bin crdgen -- deploy/crds; git status --short",
+          "summary": "Reran at head da2dc0f: crdgen wrote the CRD files and git status --short printed nothing, so no diff.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T18:55:42.182070035Z",
+          "seal": {
+            "by": "server",
+            "mac": "e695f3ccb37438384d1b9aadc182da9381d22d0504cfbb8e073ac71d86d3aace"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran crdgen; clean status.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0856"
+          ],
+          "recorded_at": "2026-12-03T18:56:27.033408239Z",
+          "seal": {
+            "by": "server",
+            "mac": "69a258188a640dbe064fe38120f3884676be3344536fbee799e5df04df416bd7"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:27.033408239Z",
+      "seal": {
+        "by": "server",
+        "mac": "287ff5bbf087b1999dfa1c9b55dd12d6c4312f3157be8ffd6db202308c6f3e46"
+      }
+    },
+    {
+      "id": "CLM-0584",
+      "statement": "Follow-up issue #104 exists and tracks prompt requeue of the pool on claimed-sandbox changes",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'Prompt requeue is follow-up #104.'",
+      "derived_from": [
+        "CLM-0565"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:103",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0857",
+          "kind": "other",
+          "locator": "gh issue view 104",
+          "summary": "Issue #104 is OPEN, titled 'Warm pool: requeue on changes to claimed (owned, unlabelled) Sandboxes so the refill hold releases promptly'.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T18:55:42.217192152Z",
+          "seal": {
+            "by": "server",
+            "mac": "1bf2ddd52c9d27f4087bb38506c644694305d8b8a620ba3663cd37fd35ae4e7e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Issue #104 open with matching title.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0857"
+          ],
+          "recorded_at": "2026-12-03T18:56:27.069064168Z",
+          "seal": {
+            "by": "server",
+            "mac": "5149f3851d65c03d94b886fecd5383d0735ebafaedbb7519292b0cf0f1dcf815"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T18:54:52.144316399Z",
+      "updated_at": "2026-12-03T18:56:27.069064168Z",
+      "seal": {
+        "by": "server",
+        "mac": "348a473eb850234f5fda972bc7e6097e419e94b16a964ca165a94f1ee870696b"
       }
     }
   ]
