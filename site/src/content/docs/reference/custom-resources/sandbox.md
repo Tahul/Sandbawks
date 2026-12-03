@@ -499,7 +499,7 @@ The controller sets these condition types:
 | `StateRestored` | The Pod was evicted and the controller is restoring the sandbox from its last snapshot (reason `EvictedRestoredFromSnapshot`). |
 | `StateLost` | The Pod was evicted with no snapshot to restore, so the controller is starting a fresh sandbox (reason `EvictedNoSnapshot`). |
 | `ResumeBlocked` | A resume was abandoned because no node had capacity for the resume Pod, and the sandbox returned to `Paused` (status `True`, reason `InsufficientCapacity`). Set to `False` when a later resume reaches `Running`. |
-| `AwaitingCapacity` | The resume Pod is `Unschedulable` and the controller is trying to free capacity (status `True`, reason `InsufficientCapacity`). Set to `False` once the Pod is scheduled, on re-park, or on promotion. While it is `True`, the owning warm pool doesn't create new members. |
+| `AwaitingCapacity` | The resume Pod is `Unschedulable` and the controller is trying to free capacity (status `True`, reason `InsufficientCapacity`). Set to `False` once the Pod is scheduled, on re-park, or on promotion. While it is `True` on a `Resuming` sandbox, the owning warm pool doesn't create new members. |
 | `OrphanReclaimed` | After an unrecoverable pause-checkpoint failure, the controller deleted the orphaned workload Pod (reason `PauseCheckpointOrphanGC`). |
 
 ## Phases

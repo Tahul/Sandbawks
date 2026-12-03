@@ -41,8 +41,8 @@ sandbox needed.
   recovery outcome and emits a Normal `CapacityEviction` Event, before the
   informational `capacityEvictedMember` patch. A 404, a 409 and a lost delete
   response are neither counted nor announced.
-- `reconcile_pool` creates no members while a sandbox it owns has
-  `AwaitingCapacity=True` (Normal Event `RefillHeld`).
+- `reconcile_pool` creates no members while a sandbox it owns is `Resuming`
+  with `AwaitingCapacity=True` (Normal Event `RefillHeld`).
 - The envd proxy answers "no capacity to resume this sandbox; call connect again
   later" for a re-parked sandbox, without the silent park.
 - New status fields `resumeParkedAt` and `capacityEvictedMember` (CRD
