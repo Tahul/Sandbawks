@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "a8b409b5732a0b512b7df7c78a2d3e413e718d5c80d3ef187e0a675f2e834d62"
   },
-  "next_evidence_seq": 679,
+  "next_evidence_seq": 683,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "81a05f2c470e70f4f1727238d90d2a4d70689c6cb8e7b615fb12a5ac496f078b"
+    "mac": "72d0188ed133b808fef12ce8e93e1d22e70942e48c934a33bcbccb805f6dd809"
   },
   "claims": [
     {
@@ -33184,6 +33184,28 @@
             "by": "server",
             "mac": "81a0e2ddc59e3384830b40801665d76f11ad8c251291f1c90d4bf8f985fbffba"
           }
+        },
+        {
+          "id": "EVD-0682",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller --test sandbox_store_kube list_pool_members_selects_by_pool_label_in_namespace (ok)",
+          "summary": "Mocked kube::Client captures the request: GET .../namespaces/team-a/sandboxes with labelSelector sandbawks.dev/warm-pool=py-pool; the empty SandboxList response yields Ok(empty).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/sandbox_store_kube.rs",
+              "lines": {
+                "start": 98,
+                "end": 128
+              },
+              "commit": "806a2f7dc06db420e5385e7a3e90fb4ce4b68187"
+            }
+          },
+          "recorded_at": "2026-12-03T14:11:07.027850993Z",
+          "seal": {
+            "by": "server",
+            "mac": "66989e3e3b67054ce63c7cee9fab4d340b2fb2115e675d55aae4478351230e4b"
+          }
         }
       ],
       "verdicts": [
@@ -33199,13 +33221,27 @@
             "by": "server",
             "mac": "be16bab77296fc4b1fc84d625dde6f9634871c3908160eb6dc176823977872ac"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Now covered by a mocked-client test asserting path, method and label selector, as well as the code reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0665",
+            "EVD-0682"
+          ],
+          "recorded_at": "2026-12-03T14:11:13.789978272Z",
+          "seal": {
+            "by": "server",
+            "mac": "45f16f5818912a1703c4035c322b3671bf1aad4b05a6de91078cccaaabeed957"
+          }
         }
       ],
       "created_at": "2026-12-03T14:07:14.141313054Z",
-      "updated_at": "2026-12-03T14:08:22.952427236Z",
+      "updated_at": "2026-12-03T14:11:13.789978272Z",
       "seal": {
         "by": "server",
-        "mac": "fa8da2587837a9eb2dfffe00668adfbac7488ba08ff6a220e9cce49f7c1a6872"
+        "mac": "e8aecdd2fdef2375a86ecf94009145d4359bcd32317ac558aab650beb4c9559b"
       }
     },
     {
@@ -33250,6 +33286,28 @@
             "by": "server",
             "mac": "2776eb3397dbfbc115620d692041c76cad6d3dc0c4aeac49767948a71ea4ebc0"
           }
+        },
+        {
+          "id": "EVD-0679",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller --test sandbox_store_kube delete_if_unchanged_* (2 ok)",
+          "summary": "Mocked kube::Client captures DELETE .../namespaces/team-a/sandboxes/sbx-1 with body preconditions.resourceVersion == \"42\" and propagationPolicy == \"Foreground\". A table over 200/404/409/500 returns Ok/Ok/StoreError::Conflict(sbx-1)/StoreError::Kube.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/sandbox_store_kube.rs",
+              "lines": {
+                "start": 40,
+                "end": 98
+              },
+              "commit": "806a2f7dc06db420e5385e7a3e90fb4ce4b68187"
+            }
+          },
+          "recorded_at": "2026-12-03T14:11:03.979571749Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a7bfa6d2206a80f5803be53eae0ad73aaea5018a8593dc0b547f649ae4716fa"
+          }
         }
       ],
       "verdicts": [
@@ -33265,13 +33323,27 @@
             "by": "server",
             "mac": "8e1e843376a55f69dcc9d1dd657f48678fa291eaac45c2acd48db35d26095312"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Mocked-client tests assert the DELETE path, resourceVersion precondition, Foreground propagation and the 200/404/409/500 mapping.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0666",
+            "EVD-0679"
+          ],
+          "recorded_at": "2026-12-03T14:11:13.816831894Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e35a20947438e3b85cd443b1775866762078ac69696c48deabc6be1290bbaca"
+          }
         }
       ],
       "created_at": "2026-12-03T14:07:14.141313054Z",
-      "updated_at": "2026-12-03T14:08:22.980073100Z",
+      "updated_at": "2026-12-03T14:11:13.816831894Z",
       "seal": {
         "by": "server",
-        "mac": "77586a94cbb3082336282ada40d6adcfa2d34fe55404ef92d578bfe1705c52d1"
+        "mac": "ff2da2d628f26a0a665a2bf7c33d03c644a9e9ec627e5127c12f76f0923418d6"
       }
     },
     {
@@ -33695,6 +33767,18 @@
             "by": "server",
             "mac": "62929753735d2476d09f3bfe5e4386a01fdab7293ac5d54b8cebda1dea3b9e6a"
           }
+        },
+        {
+          "id": "EVD-0680",
+          "kind": "test",
+          "locator": "just check -> target/i87-logs/check3.log (exit=0)",
+          "summary": "After the review-fix commit (adds tests/sandbox_store_kube.rs): fmt-check, clippy -D warnings and cargo test exit 0; 1275 passed, 0 failed.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T14:11:04.011413178Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c42b2148712c37075eaa09f397c2c9f40f8b89c787c9946a60b8f5f98e275a4"
+          }
         }
       ],
       "verdicts": [
@@ -33710,13 +33794,27 @@
             "by": "server",
             "mac": "95da347b3471ec5304f9b36e6e8d0921e6a1bd8afc2882d21088295a3b0c6291"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "just check exit 0 after the review fix, 1275 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0673",
+            "EVD-0680"
+          ],
+          "recorded_at": "2026-12-03T14:11:13.842011209Z",
+          "seal": {
+            "by": "server",
+            "mac": "c60e4b4cd6e8b7231fb1818dd6b64524c75d96a84d31ba2ff165bf01973f0966"
+          }
         }
       ],
       "created_at": "2026-12-03T14:07:14.141313054Z",
-      "updated_at": "2026-12-03T14:08:23.199348399Z",
+      "updated_at": "2026-12-03T14:11:13.842011209Z",
       "seal": {
         "by": "server",
-        "mac": "3cbe9764a3853b783991def91437da93371622540ef335e465d9aa5812eda992"
+        "mac": "973366924580d7e770f008c92d40dcc5662dd34c0d7ae7e6f80b0f4a432fade6"
       }
     },
     {
@@ -33809,6 +33907,18 @@
             "by": "server",
             "mac": "94d51f176989e0217262fa38eccfab1a4a121635545d0a4388fc9160a5ceb9ec"
           }
+        },
+        {
+          "id": "EVD-0681",
+          "kind": "inspection",
+          "locator": "git diff --name-only origin/milestone/81-resume-capacity",
+          "summary": "After the review-fix commit the diff adds crates/sandbawks-controller/tests/sandbox_store_kube.rs to the changelog note, claims.json, warm_claim.rs and store.rs; the PR body Changes list is updated to include it.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T14:11:04.041511650Z",
+          "seal": {
+            "by": "server",
+            "mac": "9351f34a4528664c3726569595e51aec2449022d4069b9af32d427996190ef9b"
+          }
         }
       ],
       "verdicts": [
@@ -33824,13 +33934,27 @@
             "by": "server",
             "mac": "f83b1c2737baa77d756b0c2fb1360ce443301a5e895be657c83b4e00e7993ec0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Diff file list including the new test file matches the updated Changes list.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0675",
+            "EVD-0681"
+          ],
+          "recorded_at": "2026-12-03T14:11:13.875235932Z",
+          "seal": {
+            "by": "server",
+            "mac": "77639223efeb93af5f7f36f00cc6c938468a6b35bde6f4f89da3594b610affca"
+          }
         }
       ],
       "created_at": "2026-12-03T14:07:14.141313054Z",
-      "updated_at": "2026-12-03T14:08:23.260477725Z",
+      "updated_at": "2026-12-03T14:11:13.875235932Z",
       "seal": {
         "by": "server",
-        "mac": "e07eb5e7d8a20a5910d220a03b542a21548203890a9b6e1358047c6c81f0f84e"
+        "mac": "832be31f0605ad82a38b36f4c4ed9173ae497e029c0157471191227783d1abaf"
       }
     }
   ]
