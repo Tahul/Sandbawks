@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 427,
+  "next_claim_seq": 440,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "14215f88bce6617b488964ab3db4832d153de825b28b1aa0927e341baff41135"
+    "mac": "a6e472d4dc1a06df9923697ec271e971a74040d3c369aeea9c8128244c411c34"
   },
-  "next_evidence_seq": 653,
+  "next_evidence_seq": 668,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "aa1516e5fb445028cdc29f69791581141ec71be1cba11db14303fce2e4e8e36e"
+    "mac": "2b6ec3d9637911ddb49287c1f29772a45940da4df57340dd872eca554ee9250c"
   },
   "claims": [
     {
@@ -5367,6 +5367,28 @@
             "by": "server",
             "mac": "e153cb3ecdc49e78a9f5d1cdf36533d2cd8cb3f6a87024fa86d4f56e2d344255"
           }
+        },
+        {
+          "id": "EVD-0666",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-api --lib warm_claim (17 passed); tests/warm_claim.rs in just check (exit 0)",
+          "summary": "Re-audit at daef54a: claim_for's loop now filters deleting candidates; lost-race retry, first-running-candidate and no-pool tests still pass, so claim/cold-boot behavior is unchanged for live members.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/warm_claim.rs",
+              "lines": {
+                "start": 233,
+                "end": 262
+              },
+              "commit": "daef54a29576b6431603ba6c374e075ebc28c1e5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:50:19.714309808Z",
+          "seal": {
+            "by": "server",
+            "mac": "a5e221a7e50f70de3624caf7aa4d0ea98aa2cdfc229ee5c2c824cc6e4e5aa0b2"
+          }
         }
       ],
       "verdicts": [
@@ -5382,13 +5404,26 @@
             "by": "server",
             "mac": "c09715ec585403ae410a9f844bc2d9de434df36753a59bf6eee472f74e32fc43"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at daef54a: warm_claim tests, including pre-existing claim and cold-boot ones, pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0666"
+          ],
+          "recorded_at": "2026-12-03T13:50:43.989390185Z",
+          "seal": {
+            "by": "server",
+            "mac": "660007c1ec2ddd95b139a75f681b73784725a030b8426d0a6040c1ac4f735143"
+          }
         }
       ],
       "created_at": "2026-10-29T11:55:27.607244627Z",
-      "updated_at": "2026-10-29T11:57:25.006699694Z",
+      "updated_at": "2026-12-03T13:50:43.989390185Z",
       "seal": {
         "by": "server",
-        "mac": "f9697775ce00ab7d0698fcb6c48dc29ba79664805da5eead796bddeef219dc38"
+        "mac": "44d1a46c1185f1ce16733550ccc45cfd4790c1d6c67010d9ec60efe768359cfd"
       }
     },
     {
@@ -8668,6 +8703,28 @@
             "by": "server",
             "mac": "3bfebe330d22841349e7dba7c579d17a971a77dc0c273008db3e5d90680f9b73"
           }
+        },
+        {
+          "id": "EVD-0665",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-controller/src/store.rs:345-386 (new Kube methods); cargo test -p sandbawks-controller --test reconcile namespace in just check",
+          "summary": "Re-audit at daef54a: the two new Kube methods take namespace per call and use self.api(namespace) like the others; the store gains no fixed namespace. just check (incl. reconcile namespace tests) passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/store.rs",
+              "lines": {
+                "start": 345,
+                "end": 386
+              },
+              "commit": "daef54a29576b6431603ba6c374e075ebc28c1e5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:50:19.673289640Z",
+          "seal": {
+            "by": "server",
+            "mac": "787ead615d136988979ea59883bb80680dadfb9d21f19ed4dc90123a066d3495"
+          }
         }
       ],
       "verdicts": [
@@ -8684,13 +8741,26 @@
             "by": "server",
             "mac": "428ead58b38c9fa47fa53fcba468cbe7b0220a2f444e5458cea5341fbad9fff1"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at daef54a: new store methods keep the per-call namespace; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0665"
+          ],
+          "recorded_at": "2026-12-03T13:50:43.961071001Z",
+          "seal": {
+            "by": "server",
+            "mac": "724b3bf026ec87a29e6ca8cc493c1df7bc64dbcd3297c77be1c9c6eb13dd1a41"
+          }
         }
       ],
       "created_at": "2026-10-29T11:56:01.335025102Z",
-      "updated_at": "2026-10-29T11:57:51.661948952Z",
+      "updated_at": "2026-12-03T13:50:43.961071001Z",
       "seal": {
         "by": "server",
-        "mac": "b2bf87e3f0e75708b8dccc9a36e555641dafd9f1b5bcee4d1b4396151e96756e"
+        "mac": "5c66018f081879284eae6d7166b5521dc0e68519b508c1ecdb23e71f40435c04"
       }
     },
     {
@@ -32348,6 +32418,840 @@
       "seal": {
         "by": "server",
         "mac": "49eb8618399060ae2b3e416f99b122a0badad8d41e61dac3ff44f00810c44e6f"
+      }
+    },
+    {
+      "id": "CLM-0427",
+      "statement": "Issue #87 (plan Task 6) is delivered: StoreError::Conflict, SandboxStore::list_pool_members and delete_if_unchanged, a fake modelling foreground deletion with injectable failures, and claim_for skipping deleting members",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "GitHub issue hypotheosis/Sandbawks#87; docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md ## Task 6",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 2369,
+          "end": 2383
+        },
+        "commit": "daef54a29576b6431603ba6c374e075ebc28c1e5"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/store.rs",
+        "crates/sandbawks-api/src/warm_claim.rs"
+      ],
+      "tags": [
+        "from-issue:87"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0667",
+          "kind": "analysis",
+          "locator": "children of CLM-0427",
+          "summary": "Children cover Task 6 steps 1-9: error variant, trait methods and Kube impls, merge-patch nulls, fake listing/foreground deletion/failure injection, claim_for filter, red-then-green tests, just check and crdgen. All children are supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T13:50:22.884835168Z",
+          "seal": {
+            "by": "server",
+            "mac": "7cc980b37ecddad9ebe1f0fc4e75a3b3fdd92d571e2bfb3d5509dbd030680986"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All twelve child claims are supported; plan Task 6 code matches the diff and its tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0667"
+          ],
+          "recorded_at": "2026-12-03T13:50:47.856891694Z",
+          "seal": {
+            "by": "server",
+            "mac": "813bcf38349658901ef3f83ad34d6810997290c6529c4f86f269f526bc2579d7"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:49:42.135840630Z",
+      "updated_at": "2026-12-03T13:50:47.856891694Z",
+      "seal": {
+        "by": "server",
+        "mac": "c6af750ebac98b82e9bac38bf8f875f36ae0f2a3d55add8659408e903e00cf1f"
+      }
+    },
+    {
+      "id": "CLM-0428",
+      "statement": "StoreError has a Conflict(String) variant whose Display is the fixed text \"precondition conflict\" (name kept out of Display)",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "plan Task 6 Step 3: StoreError variant",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 2593,
+          "end": 2600
+        },
+        "commit": "daef54a29576b6431603ba6c374e075ebc28c1e5"
+      },
+      "derived_from": [
+        "CLM-0427"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/store.rs"
+      ],
+      "tags": [
+        "from-issue:87"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0653",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/store.rs:30-36",
+          "summary": "Variant Conflict(String) with #[error(\"precondition conflict\")]; no name interpolated. Constructed with name in both impls and matched in tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/store.rs",
+              "lines": {
+                "start": 30,
+                "end": 36
+              },
+              "commit": "daef54a29576b6431603ba6c374e075ebc28c1e5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:50:13.011463997Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd114536338a03144d708cfb4bc04ed01ed8593f53e089d1c04c99169dad10aa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Variant and fixed Display text read directly at store.rs:35-36.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0653"
+          ],
+          "recorded_at": "2026-12-03T13:50:43.584108710Z",
+          "seal": {
+            "by": "server",
+            "mac": "6953bf5aea425bf16d631b80b3685898b8a679535d8450f6bf67e659ab7e8f03"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:49:42.135840630Z",
+      "updated_at": "2026-12-03T13:50:43.584108710Z",
+      "seal": {
+        "by": "server",
+        "mac": "e1a4cb2f085bb11d54ebfcdbd2ebfc6649bae9a0652b38e483804c41ecbd3174"
+      }
+    },
+    {
+      "id": "CLM-0429",
+      "statement": "The SandboxStore trait declares list_pool_members(namespace, pool_name) -> Result<Vec<Sandbox>, StoreError> and KubeSandboxStore implements it with a label selector sandbawks.dev/warm-pool=<pool_name> via WARM_POOL_LABEL",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "plan Task 6 Step 3: trait and Kube impl of list_pool_members",
+      "derived_from": [
+        "CLM-0427"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/store.rs"
+      ],
+      "tags": [
+        "from-issue:87"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0654",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-controller/src/store.rs:131-143 (trait), 345-354 (Kube impl)",
+          "summary": "Trait signature matches; Kube impl builds ListParams::default().labels(format!(\"{WARM_POOL_LABEL}={pool_name}\")) and lists in the given namespace via self.api(namespace). WARM_POOL_LABEL is asserted stable by sandbawks-types tests/warm_pool.rs (passed in just check). Fake counterpart is covered by a test (separate claim); the Kube impl itself has no cluster test, so this rests on reading.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/store.rs",
+              "lines": {
+                "start": 345,
+                "end": 354
+              },
+              "commit": "daef54a29576b6431603ba6c374e075ebc28c1e5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:50:13.041838189Z",
+          "seal": {
+            "by": "server",
+            "mac": "0262271d670a297542f3e484c8e85d82917114efba0a141bad639d47609bf325"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Trait and Kube impl read and match; the selector is built from WARM_POOL_LABEL. Kube impl has no live-cluster test, but the code is a single list call.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0654"
+          ],
+          "recorded_at": "2026-12-03T13:50:43.633640449Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc8e4f72577b15a4f93d6d148391340c5c14b11914d59cff53d931c5123ce1c0"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:49:42.135840630Z",
+      "updated_at": "2026-12-03T13:50:43.633640449Z",
+      "seal": {
+        "by": "server",
+        "mac": "67391987ec2027b142d32bbe8bcd353db195cca688a7bfd1581885fb206d9336"
+      }
+    },
+    {
+      "id": "CLM-0430",
+      "statement": "KubeSandboxStore::delete_if_unchanged issues a delete with a resourceVersion precondition and Foreground propagation, maps 404 to Ok(()), maps 409 to StoreError::Conflict, and surfaces other errors as transport errors",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "plan Task 6 Step 3: KubeSandboxStore::delete_if_unchanged",
+      "derived_from": [
+        "CLM-0427"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/store.rs"
+      ],
+      "tags": [
+        "from-issue:87"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0655",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-controller/src/store.rs:357-386; kube-core-0.97.0 params.rs:809 DeleteParams::foreground",
+          "summary": "DeleteParams{preconditions: Preconditions{resource_version: Some(rv), uid: None}, ..DeleteParams::foreground()}; kube-core 0.97.0 foreground() sets propagation_policy Foreground. Match arms: 404 -> Ok(()), 409 -> Conflict(name), other -> e.into() (StoreError::Kube). Code is identical to the plan's snippet apart from rustfmt wrapping. No test exercises the Kube impl (needs an apiserver); a mis-mapped code would not be caught by tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/store.rs",
+              "lines": {
+                "start": 357,
+                "end": 386
+              },
+              "commit": "daef54a29576b6431603ba6c374e075ebc28c1e5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:50:13.079791434Z",
+          "seal": {
+            "by": "server",
+            "mac": "8fc4c72607f2999dfe8391920e88b72155b55c9626fb3a46da08fae5431cffd3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code analysis shows precondition, Foreground policy (verified in kube-core 0.97.0 source) and the 404/409 mappings. Caveat: no automated test covers the Kube impl (needs an apiserver); the fake is tested separately.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0655"
+          ],
+          "recorded_at": "2026-12-03T13:50:43.661844293Z",
+          "seal": {
+            "by": "server",
+            "mac": "d03f09061a9da88d220a1378f95aa8db1ffc7235f08bece2ea589c9f8a9b36c8"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:49:42.135840630Z",
+      "updated_at": "2026-12-03T13:50:43.661844293Z",
+      "seal": {
+        "by": "server",
+        "mac": "fdd7b4284db607694780becffdcb92433f23e157c7db34702b7cab93fceddb93"
+      }
+    },
+    {
+      "id": "CLM-0431",
+      "statement": "status_merge_patch (extracted from KubeSandboxStore::patch_status) sends an explicit JSON null for every unset clearable field, including podStatus, resumeParkedAt and capacityEvictedMember in addition to the six previous fields, and patch_status uses it",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "plan Task 6 Step 1 test status_merge_patch_sends_explicit_null_for_clearable_fields; issue note that the merge patch must send explicit nulls for podStatus, resumeParkedAt, capacityEvictedMember",
+      "derived_from": [
+        "CLM-0427"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/store.rs"
+      ],
+      "tags": [
+        "from-issue:87"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0656",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-controller --lib store::tests (12 passed): status_merge_patch_sends_explicit_null_for_clearable_fields, store.rs:1121",
+          "summary": "Test passes on HEAD; asserts podRef, podStatus, resumeParkedAt, capacityEvictedMember are present as JSON null for a default status. CLEARABLE_STATUS_FIELDS (store.rs:43-53) lists all 9 fields (six previous + three new); patch_status calls status_merge_patch at store.rs:318.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/store.rs",
+              "lines": {
+                "start": 1120,
+                "end": 1135
+              },
+              "commit": "daef54a29576b6431603ba6c374e075ebc28c1e5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:50:13.118573662Z",
+          "seal": {
+            "by": "server",
+            "mac": "0753ae86250d07c5ad2cefed6b5395613c517f06f097187fb3b35754efbfbef8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Passing test asserts the three new fields plus podRef are explicit nulls; constant lists all nine fields and patch_status uses the helper.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0656"
+          ],
+          "recorded_at": "2026-12-03T13:50:43.689993438Z",
+          "seal": {
+            "by": "server",
+            "mac": "63dd8dd79ee46599d29a74437082c59e3f5985f5466ec3c2ccf61564805ba138"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:49:42.135840630Z",
+      "updated_at": "2026-12-03T13:50:43.689993438Z",
+      "seal": {
+        "by": "server",
+        "mac": "0b4aed312a3cac84c859879c8a9e54fedd07e034a4ed05b599426f2ea31f7f78"
+      }
+    },
+    {
+      "id": "CLM-0432",
+      "statement": "FakeSandboxStore::list_pool_members returns only Sandboxes whose warm-pool label equals the pool name",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "plan Task 6 Step 1 test fake_list_pool_members_filters_by_pool_label",
+      "derived_from": [
+        "CLM-0427"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/store.rs"
+      ],
+      "tags": [
+        "from-issue:87"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0657",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-controller --lib store::tests::fake_list_pool_members_filters_by_pool_label (ok)",
+          "summary": "Inserts pool p, pool other and unlabelled sandboxes; asserts list returns exactly [sbx-a].",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/store.rs",
+              "lines": {
+                "start": 1146,
+                "end": 1160
+              },
+              "commit": "daef54a29576b6431603ba6c374e075ebc28c1e5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:50:13.148717253Z",
+          "seal": {
+            "by": "server",
+            "mac": "2bcb236ca86a3db47909202bfd2cbd4678a961c6a5f8cf5ac6008f242a37e5a4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Passing test asserts only the matching pool's member is returned.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0657"
+          ],
+          "recorded_at": "2026-12-03T13:50:43.721432172Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6d146aaf33775daadae95677f8a112513ece06c29e4108dac856d1626f223a3"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:49:42.135840630Z",
+      "updated_at": "2026-12-03T13:50:43.721432172Z",
+      "seal": {
+        "by": "server",
+        "mac": "136f19ab2a9f1f573d3bca11838bc508c9c5e36b197b5c43c8ffa01d155244d1"
+      }
+    },
+    {
+      "id": "CLM-0433",
+      "statement": "FakeSandboxStore::delete_if_unchanged models foreground deletion: a matching resourceVersion sets deletionTimestamp and a new resourceVersion and keeps the object until finish_deletion; an absent object is Ok; a stale resourceVersion or an armed conflict returns StoreError::Conflict and deletes nothing",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "plan Task 6 Step 1 tests fake_delete_if_unchanged_*",
+      "derived_from": [
+        "CLM-0427"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/store.rs"
+      ],
+      "tags": [
+        "from-issue:87"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0658",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-controller --lib store::tests::fake_delete_if_unchanged_models_foreground_deletion and ..._conflicts_on_stale_version_or_when_armed (both ok)",
+          "summary": "First test asserts deletionTimestamp set, resourceVersion != 7, object still present, deleted log has sbx-1, absent after finish_deletion, and a second delete of the absent object is Ok. Second asserts stale rv 6 and an armed conflict both give StoreError::Conflict, object remains and the deleted log is empty. Fake impl at store.rs:564-612.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/store.rs",
+              "lines": {
+                "start": 1162,
+                "end": 1192
+              },
+              "commit": "daef54a29576b6431603ba6c374e075ebc28c1e5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:50:13.176667374Z",
+          "seal": {
+            "by": "server",
+            "mac": "966418926d1a8d7b9c6385cef8745f45d570ad94b7170e3eba76111b449fd28e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Two passing tests assert every clause of the claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0658"
+          ],
+          "recorded_at": "2026-12-03T13:50:43.749118365Z",
+          "seal": {
+            "by": "server",
+            "mac": "8279624672f842af7fb5d98f47dde8a0980e1aff236f08adbd2e5b73a1646c8c"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:49:42.135840630Z",
+      "updated_at": "2026-12-03T13:50:43.749118365Z",
+      "seal": {
+        "by": "server",
+        "mac": "a2bc2b7f1d06da6a7e7d15d2c647fcec0354ebd9fcadcfac452a14aaa607098c"
+      }
+    },
+    {
+      "id": "CLM-0434",
+      "statement": "FakeSandboxStore can inject a lost delete response (delete takes effect, caller gets a Kube error) and a one-shot patch_status failure",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "plan Task 6 Step 1 tests fake_delete_if_unchanged_can_lose_its_response and fake_patch_status_fails_once_when_armed",
+      "derived_from": [
+        "CLM-0427"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/store.rs"
+      ],
+      "tags": [
+        "from-issue:87"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0659",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-controller --lib store::tests::fake_delete_if_unchanged_can_lose_its_response and ::fake_patch_status_fails_once_when_armed (both ok)",
+          "summary": "Lost response: result is Err(StoreError::Kube(_)) while the object has deletionTimestamp set. Patch failure: first armed patch_status is Err, the next succeeds (one-shot).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/store.rs",
+              "lines": {
+                "start": 1193,
+                "end": 1229
+              },
+              "commit": "daef54a29576b6431603ba6c374e075ebc28c1e5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:50:13.203819752Z",
+          "seal": {
+            "by": "server",
+            "mac": "05f95588a73ce145acba8801837a620e661ad963b6044f74eb37be9f91856294"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Passing tests assert the lost-response outcome (Err but effect applied) and one-shot patch failure.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0659"
+          ],
+          "recorded_at": "2026-12-03T13:50:43.776467827Z",
+          "seal": {
+            "by": "server",
+            "mac": "860a599cac3f201dc6a0b690320eb4753337c02d5bdfdee9c853d23ca96a1f12"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:49:42.135840630Z",
+      "updated_at": "2026-12-03T13:50:43.776467827Z",
+      "seal": {
+        "by": "server",
+        "mac": "77ccc7aabd3a9f27e105aaa37a5c9edd06d52fb00c345538e33bf26308bd2c85"
+      }
+    },
+    {
+      "id": "CLM-0435",
+      "statement": "claim_for in warm_claim.rs never claims a candidate whose metadata.deletionTimestamp is set; it claims the next live candidate",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "plan Task 6 Steps 6-8; issue #87 'claim_for skips candidates with a deletionTimestamp'",
+      "derived_from": [
+        "CLM-0427"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/warm_claim.rs"
+      ],
+      "tags": [
+        "from-issue:87"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0660",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 -p sandbawks-api --lib warm_claim (17 passed) incl. warm_claim::tests::claim_skips_a_member_being_deleted",
+          "summary": "Test gives candidates [deleting sbx-warm-1, live sbx-warm-2] and asserts the claim returns sbx-warm-2 and backend.applied()==[sbx-warm-2]. Filter at warm_claim.rs:241-245 in claim_for is backend-independent. Before the change this test failed (red2.log:129,135 assertion left == right).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/warm_claim.rs",
+              "lines": {
+                "start": 238,
+                "end": 246
+              },
+              "commit": "daef54a29576b6431603ba6c374e075ebc28c1e5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:50:13.240882323Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9c27960e42309752ffcc5aafe0a8edaa28e235321bc6d86c9713cadfa78f422"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Filter is in claim_for and the test with a deleting first candidate asserts the live one is claimed; the test failed before the change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0660"
+          ],
+          "recorded_at": "2026-12-03T13:50:43.818522643Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8fb30e3ef0f2a20210bf0bc9042198aa323318a0192a5c731fea42962f1ed86"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:49:42.135840630Z",
+      "updated_at": "2026-12-03T13:50:43.818522643Z",
+      "seal": {
+        "by": "server",
+        "mac": "7f0180d5af5a2ad047913eee68805ada5f9ae7bdd8fd9af6ac400f10f452bac4"
+      }
+    },
+    {
+      "id": "CLM-0436",
+      "statement": "The Task 6 tests were written before the implementation and failed without it (store tests failed to compile; claim_skips_a_member_being_deleted failed with an assertion)",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"New tests were run and seen failing before the implementation.\"",
+      "derived_from": [
+        "CLM-0427"
+      ],
+      "artifacts": [
+        "target/i87-logs/red1.log",
+        "target/i87-logs/red2.log"
+      ],
+      "tags": [
+        "from-issue:87",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0661",
+          "kind": "log",
+          "locator": "target/i87-logs/red1.log:329-398; target/i87-logs/red2.log:129-145",
+          "summary": "red1.log: sandbawks-controller lib test fails to compile (E0425/E0599 for status_merge_patch, list_pool_members, delete_if_unchanged, etc., 14 errors). red2.log: claim_skips_a_member_being_deleted FAILED with assertion left==right. Logs are the author's, so only consistent with the claim (ordering not independently provable), but the failures are exactly those the plan predicts.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T13:50:13.272042358Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2eb109615cc2d30541929a781a775a6cae1879559737e76ef1defbaa53e9f35"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Red logs show the expected compile errors and assertion failure. The logs are the author's, so the ordering is taken on their word; the content is consistent with the claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0661"
+          ],
+          "recorded_at": "2026-12-03T13:50:43.846767638Z",
+          "seal": {
+            "by": "server",
+            "mac": "196734c523d3297da1a50bb433b16b7e758ad90bd284ec4889b3d842e8d62e1c"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:49:42.135840630Z",
+      "updated_at": "2026-12-03T13:50:43.846767638Z",
+      "seal": {
+        "by": "server",
+        "mac": "ac4925e594364aa06a331fa0f31bc9941557521dc61110000818534dedca91ac"
+      }
+    },
+    {
+      "id": "CLM-0437",
+      "statement": "just check passes on HEAD daef54a (fmt-check, clippy -D warnings, cargo test --workspace) with 1269 tests passed and 0 failed",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"just check (fmt-check, clippy -D warnings, cargo test --workspace --all-targets): passed, 1269 tests, 0 failed.\"; issue #87 Done-when",
+      "derived_from": [
+        "CLM-0427"
+      ],
+      "artifacts": [
+        "justfile"
+      ],
+      "tags": [
+        "from-issue:87",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0662",
+          "kind": "test",
+          "locator": "flock -o /tmp/sandbawks-epic81-gate.lock nice -n 19 just check (CARGO_BUILD_JOBS=4) -> target/i87-logs/audit-check.log, exit=0",
+          "summary": "My own rerun on HEAD daef54a: fmt-check, clippy -D warnings and cargo test all exit 0; summed from 'test result' lines: 1269 passed, 0 failed. Author's check.log sums identically (1269/0/0). The only warnings are two pre-existing cargo manifest warnings (unused dependency reqwest/hmac), not clippy failures.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T13:50:13.300775083Z",
+          "seal": {
+            "by": "server",
+            "mac": "4477b8cd3440e48ef9417e5d50eca4d3ba42193013e87d0c53b865abcd5006ac"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "I reran just check on HEAD: exit 0, 1269 passed 0 failed, matching the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0662"
+          ],
+          "recorded_at": "2026-12-03T13:50:43.875571624Z",
+          "seal": {
+            "by": "server",
+            "mac": "c36c7582008210239dc7eac5189d9f02a094710f432bb9d684f4851ddbfcebf2"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:49:42.135840630Z",
+      "updated_at": "2026-12-03T13:50:43.875571624Z",
+      "seal": {
+        "by": "server",
+        "mac": "940bae8b2ede92d4a1a48a4ca654f9e9ac23336cab061e3b454a87191a4dd5df"
+      }
+    },
+    {
+      "id": "CLM-0438",
+      "statement": "cargo run -p sandbawks-types --bin crdgen -- deploy/crds leaves no diff in the working tree",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"crdgen ... leaves no diff.\"; issue #87 Done-when",
+      "derived_from": [
+        "CLM-0427"
+      ],
+      "artifacts": [
+        "deploy/crds"
+      ],
+      "tags": [
+        "from-issue:87",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0663",
+          "kind": "demonstration",
+          "locator": "nice cargo run --jobs 4 -q -p sandbawks-types --bin crdgen -- deploy/crds; git status --short",
+          "summary": "Exit 0; git status --short printed nothing afterwards (tree clean). Also git diff 9e919c3 HEAD -- deploy/crds is empty.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T13:50:13.328870645Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2a79203ffbd9cf02040e9d701f0802d6792a2d12fdd37742e795b267060e5ac"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "crdgen reran, tree clean.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0663"
+          ],
+          "recorded_at": "2026-12-03T13:50:43.905061593Z",
+          "seal": {
+            "by": "server",
+            "mac": "59de1e51cbaaa6a8be6cf1cd8b46dc0ffb9ee96591c67601b9249de2bcc362d7"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:49:42.135840630Z",
+      "updated_at": "2026-12-03T13:50:43.905061593Z",
+      "seal": {
+        "by": "server",
+        "mac": "1037dc10faa2d2d963fb7a53979d1ad4b3f8b6878e280f30701dc3ea6dd1cce4"
+      }
+    },
+    {
+      "id": "CLM-0439",
+      "statement": "The PR body's Changes list matches the diff: the changelog note exists and the diff touches only the changelog, store.rs and warm_claim.rs (claims.json being the audit commit)",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Changelog note under changelog/; claims.json ledger update.\"; changelog/20261203T134714Z-issue-87-pool-member-delete.md",
+      "derived_from": [
+        "CLM-0427"
+      ],
+      "artifacts": [
+        "changelog/20261203T134714Z-issue-87-pool-member-delete.md"
+      ],
+      "tags": [
+        "from-issue:87",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0664",
+          "kind": "inspection",
+          "locator": "git diff --stat 9e919c3..HEAD; changelog/20261203T134714Z-issue-87-pool-member-delete.md",
+          "summary": "Diff touches exactly changelog note, warm_claim.rs, store.rs (claims.json is the pending audit commit). PR body items (Conflict, list_pool_members, delete_if_unchanged 404/409, status_merge_patch with the three nulls, fake injections, claim_for skip) each match the diff; the changelog says 'Plan divergences: none' and I compared the code to plan Task 6 snippets: only rustfmt wrapping differs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261203T134714Z-issue-87-pool-member-delete.md",
+              "commit": "daef54a29576b6431603ba6c374e075ebc28c1e5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:50:13.362308061Z",
+          "seal": {
+            "by": "server",
+            "mac": "a80e8797956857aad7268eac9cca169e473b78336040df28b6a0661ef1690627"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff stat and changelog match each PR Changes bullet.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0664"
+          ],
+          "recorded_at": "2026-12-03T13:50:43.933227787Z",
+          "seal": {
+            "by": "server",
+            "mac": "e451ff99f433afe3389a1950c183e08d12073be8f8eb275d5526a2323402bfe1"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:49:42.135840630Z",
+      "updated_at": "2026-12-03T13:50:43.933227787Z",
+      "seal": {
+        "by": "server",
+        "mac": "047e4674c929a8a30d56ab4115dfe4829df826906e089765af08ae1f8da32c62"
       }
     }
   ]
