@@ -69,7 +69,7 @@ esac
 EOF
     cat >"$BIN/cargo" <<'EOF'
 #!/usr/bin/env bash
-# Stub of `cargo release`: `--version`, and `version <level> ...`.
+# Stub of `cargo release`: `--version`, and `version <level|X.Y.Z> ...`.
 [ "$1" = release ] || { echo "stub cargo: unexpected $*" >&2; exit 1; }
 shift
 if [ "$1" = --version ]; then echo "cargo-release 0.25.18"; exit 0; fi
@@ -80,6 +80,8 @@ case "$2" in
     patch) new="${major}.${minor}.$((patch + 1))" ;;
     minor) new="${major}.$((minor + 1)).0" ;;
     major) new="$((major + 1)).0.0" ;;
+    [0-9]*.[0-9]*.[0-9]*) new="$2" ;;
+    *) echo "stub cargo release version: unexpected $2" >&2; exit 1 ;;
 esac
 sed -i "s/^version = \"${old}\"/version = \"${new}\"/" Cargo.toml Cargo.lock
 EOF
@@ -225,6 +227,21 @@ in_work commit --quiet -am "chart runs ahead"
 in_work push --quiet origin main
 check "prepare refuses a chart version already past the release" \
     refuses "Chart.yaml version 0.2.0 is not below 0.1.31" prepare patch
+
+# A feature PR bumped the chart's patch version ahead of the code: a patch
+# release skips past it so code and chart share one version again.
+sed -i 's/^version: .*/version: 0.1.31/' "$WORK/$CHART"
+in_work commit --quiet -am "chart patch runs ahead"
+in_work push --quiet origin main
+check "prepare patch skips past a chart one patch ahead" release prepare patch
+check "release branch is named for the skipped-to version" \
+    in_origin show-ref --verify --quiet refs/heads/release/v0.1.32
+check "workspace version skips to the chart's next patch" \
+    grep -qx 'version = "0.1.32"' <(origin_branch_file release/v0.1.32 Cargo.toml)
+check "Cargo.lock member skips too" \
+    grep -qx 'version = "0.1.32"' <(origin_branch_file release/v0.1.32 Cargo.lock)
+check "chart version and appVersion meet the code" \
+    test "$(grep -E '^(version|appVersion):' <(origin_branch_file release/v0.1.32 "$CHART") | tr '\n' ' ')" = 'version: 0.1.32 appVersion: "0.1.32" '
 
 if [ "$failures" -ne 0 ]; then
     echo "test-release: ${failures} check(s) failed" >&2

@@ -81,15 +81,22 @@ prepare() {
     current="$(git show origin/main:Cargo.toml | workspace_version)"
     [[ "$current" =~ $STABLE ]] || die "workspace version '${current}' is not MAJOR.MINOR.PATCH"
     target="$(next_version "$current" "$level")"
-    tag="v${target}"
-    branch="release/${tag}"
     chart_version="$(git show "origin/main:${CHART}" | chart_field version)"
 
     # The chart-version-bump PR check fails a PR that changes Chart.yaml without
     # changing its `version`, so the release sets it to the release version.
-    # Refuse rather than go backwards if the chart has run ahead of the code.
-    version_gt "$target" "$chart_version" \
-        || die "Chart.yaml version ${chart_version} is not below ${target}; bump it by hand"
+    # A feature PR that edits the chart must bump its patch version, which runs
+    # the chart ahead of the code. A patch release then skips past the chart's
+    # version so code and chart land on the same version again; any other gap
+    # (a chart ahead by a minor or major) is refused rather than go backwards.
+    if ! version_gt "$target" "$chart_version"; then
+        [ "$level" = patch ] && [ "${chart_version%.*}" = "${target%.*}" ] \
+            || die "Chart.yaml version ${chart_version} is not below ${target}; bump it by hand"
+        target="$(next_version "$chart_version" patch)"
+        log "Chart.yaml is already at ${chart_version}; releasing ${target} to bring code and chart together"
+    fi
+    tag="v${target}"
+    branch="release/${tag}"
     git rev-parse -q --verify "refs/tags/${tag}" >/dev/null && die "tag ${tag} already exists locally"
     remote_has "refs/tags/${tag}" && die "tag ${tag} already exists on origin"
     remote_has "refs/heads/${branch}" && die "branch ${branch} already exists on origin"
@@ -100,7 +107,9 @@ prepare() {
     # `version` is cargo-release's file-editing step only: it bumps the shared
     # workspace version and every member in Cargo.lock, and neither commits,
     # tags nor pushes. --isolated ignores any per-user cargo-release config.
-    cargo release version "$level" --execute --no-confirm --isolated
+    # It is given the computed version rather than the level, which may have
+    # been moved past a chart that ran ahead.
+    cargo release version "$target" --execute --no-confirm --isolated
     [ "$(workspace_version <Cargo.toml)" = "$target" ] || die "cargo-release did not produce ${target}"
 
     sed -i -e "s/^version:.*/version: ${target}/" \
