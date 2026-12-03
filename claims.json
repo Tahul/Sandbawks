@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 478,
+  "next_claim_seq": 499,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "4dd41af8786947c67d5ca58bcf607560bfcf33944b11be24bbaa09b78455d918"
+    "mac": "56543e8b39ecf824842255ed9767ad02f5e43b1230f6bb67f28440fb06453c3d"
   },
-  "next_evidence_seq": 719,
+  "next_evidence_seq": 751,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "7290b033450efbf6e0d463667f6da810068f8584bbeade33e594e2bcabf723f6"
+    "mac": "90bc26b476b304a4a2d51643ecba9fe27ab44b7355daa15812b5a92ef2e9019f"
   },
   "claims": [
     {
@@ -32629,6 +32629,28 @@
             "by": "server",
             "mac": "d9bd87b846609336da7f37ac35a17099aa78367c95468c784c129056bce07410"
           }
+        },
+        {
+          "id": "EVD-0745",
+          "kind": "test",
+          "locator": "lib reconcile::tests filesystem_resume_without_last_attempt_measures_from_transition_time; reconcile.rs filesystem_resuming_trigger and resuming_trigger",
+          "summary": "Re-audit at head after issue #85: the legacy-anchor test (lastTransitionTime 600s ago, no resume_last_attempt, expects RestorePodLost) passes with the new filesystem_resuming_trigger signature; both probes still measure via resume_elapsed and resume_wait_anchor.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 5715,
+                "end": 5740
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:49.113656973Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2639d65c63d5e602e4f055eddc47e4eaa04ca25d9145b725b92edca89866890"
+          }
         }
       ],
       "verdicts": [
@@ -32645,13 +32667,26 @@
             "by": "server",
             "mac": "0fad96696a0a3a7611a211b8f3d5c2173a82f82535a296a647e3eae3a292dbd3"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit after anchor change: new signature, same anchor logic, legacy test passes at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0745"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.810054757Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6dbb89c41e4be2b1d8ab150dbbcb987a82089a38d62e2c1b0a01ed822304d7a"
+          }
         }
       ],
       "created_at": "2026-12-03T13:49:28.921860566Z",
-      "updated_at": "2026-12-03T13:50:16.415199620Z",
+      "updated_at": "2026-12-03T15:01:21.810054757Z",
       "seal": {
         "by": "server",
-        "mac": "3092b406ee5e0ec3f16609b40319b9d16214dd44f44f8223d86f736bff7e1aba"
+        "mac": "a95f8228d513e6644706d83ca01940bc43589df18e88771737e51b493a55f2f2"
       }
     },
     {
@@ -34277,6 +34312,28 @@
             "by": "server",
             "mac": "7113db107a15a582ca0b914066b2104307a0d99acfbee0a8e480dc399f27f95b"
           }
+        },
+        {
+          "id": "EVD-0746",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:4536-4580; lib repark_dispatch_table_phase_by_delete_outcome",
+          "summary": "Re-audit: the ReparkUnschedulable dispatch arm is unchanged by issue #85 (the stale anchor was a line shift). It still deletes via parse_pod_ref and clears the pod identity fields only; tests pass at head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 4536,
+                "end": 4580
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:49.157104312Z",
+          "seal": {
+            "by": "server",
+            "mac": "e016cb7e02131ae641b8811d2cdc510d33c7eb4325dfdd54568516b425624d2e"
+          }
         }
       ],
       "verdicts": [
@@ -34305,13 +34362,26 @@
             "by": "server",
             "mac": "3835b2ed6c0d16e9c4cd111c9c891ace98b0be497afb338382e22784d435c9ab"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: the dispatch arm is unchanged by this diff; the anchor drift was a line shift only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0746"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.846034393Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a64b8057e1abfd711e2e92485980d0bf97665ac546af1dbc73c13ed783281c6"
+          }
         }
       ],
       "created_at": "2026-12-03T14:24:36.634460888Z",
-      "updated_at": "2026-12-03T14:30:21.719450133Z",
+      "updated_at": "2026-12-03T15:01:21.846034393Z",
       "seal": {
         "by": "server",
-        "mac": "252a85ed3dab3bae13671896a9f957a308b406197b66461beafa019f86739036"
+        "mac": "ee9342a74bd37950a9e9cda5a31ca0cb7253144607f8633668ad41834ad73319"
       }
     },
     {
@@ -34444,6 +34514,28 @@
             "by": "server",
             "mac": "f7922d3e9c8b44a9632ebe573f5eea315a3c71f33d6584228bd9351b8b6ab74d"
           }
+        },
+        {
+          "id": "EVD-0747",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:4545-4553; lib repark_counted_once_when_first_delete_fails_and_retry_succeeds",
+          "summary": "Re-audit: the increment is still guarded by current_phase(sandbox) == Resuming and sits before delete_pod; unchanged by issue #85, and the Paused re-drive stays uncounted per the passing test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 4545,
+                "end": 4553
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:49.198532613Z",
+          "seal": {
+            "by": "server",
+            "mac": "22e05756bdfda0aa256be57d26f942cae482cce2e7e69e909f880f1ba3fbffc5"
+          }
         }
       ],
       "verdicts": [
@@ -34472,13 +34564,26 @@
             "by": "server",
             "mac": "8d5fb755afeacd239e6d18fd6600d21684321e57f5fdf8067d7b310de0a35705"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: guard and placement unchanged; test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0747"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.881384367Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d312c55a0c5f234a5f9f5a18356b95911257f6ce2fffdd437d0991d45dc01a4"
+          }
         }
       ],
       "created_at": "2026-12-03T14:24:36.634460888Z",
-      "updated_at": "2026-12-03T14:30:21.749543505Z",
+      "updated_at": "2026-12-03T15:01:21.881384367Z",
       "seal": {
         "by": "server",
-        "mac": "a22f69d2e484adb55bde761f1876e7692c0e3ca855204ab3df21d1af0aeffc70"
+        "mac": "c3e85a98f166c2153037ac112208bde46d2c51e220a64e65ebd68a0f6e123ea5"
       }
     },
     {
@@ -34565,7 +34670,9 @@
         "from-issue:84"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "superseded by issue #85, which adds the emitters of Trigger::ResumeUnschedulable",
+        "retired_at": "2026-12-03T15:01:27.097310746Z"
       },
       "evidence": [
         {
@@ -34594,6 +34701,28 @@
             "by": "server",
             "mac": "7e79d7bc33882bc3e8b70ad849aa9ea8d6eb7fa35c856e0086f95ce4e3d47abd"
           }
+        },
+        {
+          "id": "EVD-0748",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:2182 and :2227",
+          "summary": "At head repark_redrive_trigger and unbound_resume_trigger construct Trigger::ResumeUnschedulable in non-test code. The claim described the #84 intermediate state and is obsoleted by #85 as designed.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2177,
+                "end": 2186
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:49.240989908Z",
+          "seal": {
+            "by": "server",
+            "mac": "14ccbcb8e53c283fa158067067e0ba46e7df62cd05eea33f1c48f2532b6c09f5"
+          }
         }
       ],
       "verdicts": [
@@ -34609,13 +34738,26 @@
             "by": "server",
             "mac": "c471639556f6cd109f40f4619afbdca7c004dec69bcdfc2a59d1cc9eaf344435"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Issue #85 makes this time-bound #84 claim false by adding the emitters; expected obsolescence, not a defect. Fix: retire it (done).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0748"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.916745751Z",
+          "seal": {
+            "by": "server",
+            "mac": "da431a760ba4dcc5969508250216fd01cb7dfac3ecd92c53e5f89ee13b0967e4"
+          }
         }
       ],
       "created_at": "2026-12-03T14:24:36.634460888Z",
-      "updated_at": "2026-12-03T14:25:37.854004578Z",
+      "updated_at": "2026-12-03T15:01:27.097310746Z",
       "seal": {
         "by": "server",
-        "mac": "3623b7dfd45d7e5c0af1c1902e08caa0caa2375ac4ec5e6f6156fcb5a23190a0"
+        "mac": "6ca5f8843d288e945b58d4473448684dedc59443030892da8d2cd1eef96bc4f6"
       }
     },
     {
@@ -35960,6 +36102,1493 @@
       "seal": {
         "by": "server",
         "mac": "81917f6050cf95124afffe20309810170b562d165dd7f23692a39c48e25165c2"
+      }
+    },
+    {
+      "id": "CLM-0478",
+      "statement": "Issue #85 (Task 4 of the resume-unschedulable-capacity plan) is delivered: a shared Unschedulable probe, pre-patch re-park stamping and the Paused re-drive exist, with their tests passing and the gate green.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #85 'Resume capacity 4/10: Shared Unschedulable probe, re-park stamping and the re-drive'",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:85"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0749",
+          "kind": "analysis",
+          "locator": "children CLM-0479..CLM-0485; target/i85-logs/just-check-merged.log",
+          "summary": "All seven requirement children are supported, and the merged-HEAD gate passed (1305 tests, 0 failed).",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:01:27.149599914Z",
+          "seal": {
+            "by": "server",
+            "mac": "19e9165bdab5d9a1e1de017b5adcb46ccf10e9101d8bde0b92f0be028a04e42c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All requirement children supported; gate green on the merged HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0749"
+          ],
+          "recorded_at": "2026-12-03T15:01:31.927638272Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c543e977217f7e2da1ee5a32cfe9a6fb5de2be5132957c5b02a8cdd0e0d5db8"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:31.927638272Z",
+      "seal": {
+        "by": "server",
+        "mac": "621cb475e0d3b0c696f733df1a53ce34e47558094d03b250840a5017d61e5313"
+      }
+    },
+    {
+      "id": "CLM-0479",
+      "statement": "Both persistence modes share one Unschedulable probe: resuming_trigger (snapshot) and filesystem_resuming_trigger (filesystem) both delegate an unbound Pod to unbound_resume_trigger.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #85 What: 'One probe for both modes'",
+      "derived_from": [
+        "CLM-0478"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:85"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0719",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:1703-1722, 1960-1970",
+          "summary": "filesystem_resuming_trigger returns unbound_resume_trigger when pod_scheduled_node is Ok(None); resuming_trigger does the same in its Ok(None) arm. One shared fn.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 1703,
+                "end": 1722
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:08.435608476Z",
+          "seal": {
+            "by": "server",
+            "mac": "c37990288c46a017bc08adcbb15f24dd4dda754c9fc728dfcd4c7cf780388110"
+          }
+        },
+        {
+          "id": "EVD-0720",
+          "kind": "test",
+          "locator": "just-check-merged.log: resume_capacity snapshot_resume_unschedulable_past_grace_sets_awaiting_capacity and unschedulable_resume_past_grace_sets_awaiting_capacity",
+          "summary": "Snapshot-mode and filesystem-mode resumes reach the same AwaitingCapacity=True outcome through reconcile; both pass in the merged gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
+              "lines": {
+                "start": 209,
+                "end": 258
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:08.478031742Z",
+          "seal": {
+            "by": "server",
+            "mac": "d8a690af8de735b74c893314354748f9aa500a4e1561244f88569f2658ea029b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both trigger fns call the one unbound_resume_trigger, and tests in both modes reach the same outcome.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0719",
+            "EVD-0720"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.149748174Z",
+          "seal": {
+            "by": "server",
+            "mac": "426bfe9f7e967d3f8c378e72c189ee5892b73ff7ff683292c009e7ad2cb4cfaa"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.149748174Z",
+      "seal": {
+        "by": "server",
+        "mac": "eb8eab51419ebc0ac4611e7dc48f9ae281b17bdd3e7613fa374d27caa963442f"
+      }
+    },
+    {
+      "id": "CLM-0480",
+      "statement": "For an unbound resume Pod the scheduler reports Unschedulable, once the wait passes SANDBAWKS_RESUME_EVICTION_GRACE_SECS (and not the schedule deadline) the probe sets the AwaitingCapacity condition to True, writing it only once.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #85 What: 'past SANDBAWKS_RESUME_EVICTION_GRACE_SECS set AwaitingCapacity=True'",
+      "derived_from": [
+        "CLM-0478"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:85"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0721",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:2069-2082, 2255-2280",
+          "summary": "unschedulable_verdict returns SeekCapacity only when unschedulable and past grace and not past deadline; seek_capacity patches only if AwaitingCapacity is not already true.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2069,
+                "end": 2082
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:08.522561547Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f5b705fa03202c01c970adc985bbed743d8ce229f60432fe434458e200908f7"
+          }
+        },
+        {
+          "id": "EVD-0722",
+          "kind": "test",
+          "locator": "resume_capacity: unschedulable_resume_past_grace_sets_awaiting_capacity, awaiting_capacity_is_set_once, unschedulable_resume_inside_grace_just_waits, unbound_but_not_unschedulable_past_grace_does_not_claim_capacity; lib unschedulable_verdict_*",
+          "summary": "At 30s with an Unschedulable projection the condition is True and phase stays Resuming; a second pass leaves conditions equal; at 2s or non-Unschedulable it is absent. All pass in the merged gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
+              "lines": {
+                "start": 209,
+                "end": 336
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:08.562537853Z",
+          "seal": {
+            "by": "server",
+            "mac": "f389cf37eb4750a82211619751e786478ac50b5354efca0f9ad73bbe61c485a1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Verdict logic and once-only patch inspected; tests cover at-grace, inside-grace, not-Unschedulable and idempotence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0721",
+            "EVD-0722"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.193219799Z",
+          "seal": {
+            "by": "server",
+            "mac": "955c5d00dc778e5c528e2cb3766a9bf990409cf87335bc3b15e36a2593323d83"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.193219799Z",
+      "seal": {
+        "by": "server",
+        "mac": "4d6fe1abf36e9068c979533e8f974c281ae37cdbac9960d1b1b8a5eca060c720"
+      }
+    },
+    {
+      "id": "CLM-0481",
+      "statement": "For an unbound resume Pod past the schedule deadline the probe emits Trigger::ResumeUnschedulable and the sandbox re-parks to Paused (Pod deleted, ResumeBlocked recorded), in both filesystem and snapshot modes.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #85 What: 'past the schedule deadline emit ResumeUnschedulable'",
+      "derived_from": [
+        "CLM-0478"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:85"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0723",
+          "kind": "test",
+          "locator": "resume_capacity filesystem_resume_unschedulable_past_deadline_reparks; tests/reconcile.rs restore_pod_pending_past_deadline_reparks_instead_of_recreating; lib filesystem_resume_unbound_past_schedule_deadline_reparks",
+          "summary": "Filesystem: phase Paused, Pod deleted, ResumeBlocked True/InsufficientCapacity with scheduler message, resumeParkedAt set. Snapshot: Paused, restart count 0, snapshot_ref kept, ResumeBlocked True. Unit test: probe returns ResumeUnschedulable. All pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
+              "lines": {
+                "start": 167,
+                "end": 206
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:08.607366849Z",
+          "seal": {
+            "by": "server",
+            "mac": "c62faaa85f5acdcb1196faaeb9b36bdf37c304269772f484f3d97e3f15c9b8e2"
+          }
+        },
+        {
+          "id": "EVD-0724",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:2203-2240",
+          "summary": "unbound_resume_trigger maps UnschedulableVerdict::Repark (past schedule deadline regardless of reason) to Trigger::ResumeUnschedulable; the state machine edge from #84 routes it to Paused.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2203,
+                "end": 2240
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:08.649603524Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f2853ac2b9e38bef211f72a58b3cec048b680bf32c3ea27a70a28893f62222a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reconcile-level tests in both modes end Paused with the Pod deleted and ResumeBlocked recorded; the probe returns the trigger.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0723",
+            "EVD-0724"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.227115658Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b453a546157efbf07836939e276b9828c5b0e9e4e78b9086d1bff477ccf0c54"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.227115658Z",
+      "seal": {
+        "by": "server",
+        "mac": "2fb30d5c99418eb54eb834e9a3ec58dc4bfea1fb2b6a4898002eec788f8c492d"
+      }
+    },
+    {
+      "id": "CLM-0482",
+      "statement": "ResumeBlocked=True and resumeParkedAt are stamped onto the status before the phase patch (invariant #1), and only on the Resuming to Paused edge, so the Paused re-drive keeps the original park instant.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #85 What: 'Stamp ResumeBlocked and resumeParkedAt before the phase patch'",
+      "derived_from": [
+        "CLM-0478"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:85"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0725",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:1046-1060",
+          "summary": "stamp_repark is called only inside if let (Resuming, Trigger::ResumeUnschedulable) on (current_phase, &trigger), immediately before the first patch_status. The Paused re-drive has current_phase Paused so is not stamped.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 1046,
+                "end": 1060
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:08.694145389Z",
+          "seal": {
+            "by": "server",
+            "mac": "054069cb0f60cab13325cd11580f23ce02fc61c0e535739c6a897839e6ca756e"
+          }
+        },
+        {
+          "id": "EVD-0726",
+          "kind": "test",
+          "locator": "resume_capacity failed_repark_delete_is_redriven; lib stamp_repark_sets_blocked_and_clears_capacity_bookkeeping",
+          "summary": "With delete_pod failing, the committed Paused status already holds ResumeBlocked=True and resumeParkedAt; after the re-drive resume_parked_at is unchanged. Unit test checks the condition, parked instant and cleared bookkeeping. Both pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
+              "lines": {
+                "start": 368,
+                "end": 410
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:08.736741796Z",
+          "seal": {
+            "by": "server",
+            "mac": "71dbbf0fe249c86af57a698246b84ccb333ce6607a9e92b084b2ba21af6d66cf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The stamp is guarded to (Resuming, ResumeUnschedulable) and precedes the first patch; the failed-delete test shows the durable stamp and an unchanged park instant on re-drive.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0725",
+            "EVD-0726"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.260719375Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d0372f21fd7eb0d9199f6ae9fb6b823675b9b3aca20106653e67db55ea35eed"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.260719375Z",
+      "seal": {
+        "by": "server",
+        "mac": "7802e14de9943e6b9ac92346de5befc16fb45a6243b511957b2bfc3b3ebbc173"
+      }
+    },
+    {
+      "id": "CLM-0483",
+      "statement": "A re-park whose Pod delete failed is re-driven from derive_trigger for a Paused sandbox that has resumeParkedAt, ResumeBlocked=True and a surviving podRef, ahead of every desired-phase (resume request) arm, so a fresh /connect cannot start a resume before the delete is re-driven.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #85 What: 'Re-drive a failed re-park delete from derive_trigger, ahead of any resume request'",
+      "derived_from": [
+        "CLM-0478"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:85"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0727",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:1337-1353 and 2177-2186",
+          "summary": "derive_trigger checks repark_redrive_trigger for current == Paused right after KillRequested and before the desired-phase arms; repark_redrive_trigger requires resume_parked_at, ResumeBlocked true and pod_ref present.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 1337,
+                "end": 1353
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:08.778101498Z",
+          "seal": {
+            "by": "server",
+            "mac": "e44b03575168898365c8ad549419f77657bf7fb7383e6f7a2f01e1150c71a8de"
+          }
+        },
+        {
+          "id": "EVD-0728",
+          "kind": "test",
+          "locator": "resume_capacity failed_repark_delete_is_redriven, redrive_outranks_a_fresh_connect_after_a_failed_repark_delete; lib repark_redrive_fires_only_for_parked_sandbox_with_surviving_pod",
+          "summary": "After a failed delete and a fresh /connect, the next reconcile stays Paused, deletes the Pod and clears pod_ref; only the following pass enters Resuming. Unit test: an ordinary paused sandbox with a stale pod_ref is never re-driven. All pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
+              "lines": {
+                "start": 411,
+                "end": 453
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:08.818657347Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7e368579fa6d5d3588a464a518a08958bc8fd7e000c980bcbf35803f2169074"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The re-drive sits before the desired-phase arms; the fresh-/connect test shows cleanup precedes a new resume.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0727",
+            "EVD-0728"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.292957197Z",
+          "seal": {
+            "by": "server",
+            "mac": "27e24fbca3041bef0201720c90cb106da8fbbb2a68fc82134f309cf872886011"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.292957197Z",
+      "seal": {
+        "by": "server",
+        "mac": "0ea45cac5e80fa01b0df353f187a916649d5e852f66f48d62032cd2ad3a5fae4"
+      }
+    },
+    {
+      "id": "CLM-0484",
+      "statement": "Snapshot mode no longer recreates an unbound restore Pod: an unbound Pod past the schedule deadline re-parks without spending a restart, and between grace and deadline it only sets AwaitingCapacity.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #85 What: 'Snapshot mode no longer recreates an unbound restore Pod'",
+      "derived_from": [
+        "CLM-0478"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs",
+        "crates/sandbawks-controller/tests/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:85"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0729",
+          "kind": "test",
+          "locator": "tests/reconcile.rs restore_pod_pending_past_deadline_reparks_instead_of_recreating; resume_capacity snapshot_resume_unschedulable_past_grace_sets_awaiting_capacity",
+          "summary": "Snapshot-mode never-scheduled Pod past deadline: Paused, resume_restart_count 0, snapshot_ref kept, Pod deleted once. Between grace and deadline: Resuming, AwaitingCapacity True, restart count 0, no deletes. Both pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/reconcile.rs",
+              "lines": {
+                "start": 2475,
+                "end": 2510
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:08.857938631Z",
+          "seal": {
+            "by": "server",
+            "mac": "e67fa4bdc268aef8380258228f98e57359dc0fecf7bfe3b2bb686d81c453f628"
+          }
+        },
+        {
+          "id": "EVD-0730",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:1960-1970",
+          "summary": "The snapshot-mode Ok(None) (unbound) arm of resuming_trigger calls unbound_resume_trigger; the old branch calling resume_recovery_trigger (RestorePodLost recreate) on Pending past the schedule deadline is gone.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 1960,
+                "end": 1970
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:08.899437683Z",
+          "seal": {
+            "by": "server",
+            "mac": "03486f3d2b1ce0427ed0740314dd26f827a20dfea1ec4975742914aad21e6010"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The unbound branch is routed to the shared probe; tests assert re-park, no spent retry, snapshot kept and a single delete.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0729",
+            "EVD-0730"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.325847342Z",
+          "seal": {
+            "by": "server",
+            "mac": "70333daac87de01bd370d9de5a880166159eed2c91d50b01c77ad0a7353e32ea"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.325847342Z",
+      "seal": {
+        "by": "server",
+        "mac": "d0a04e15be8d60b560d5bc329418a3168e924f554e7fa469fb8400995493f1fe"
+      }
+    },
+    {
+      "id": "CLM-0485",
+      "statement": "This change adds no second ResumeReparked recovery-metric increment: the only non-test record_recovery(ResumeReparked) call remains in the ReparkUnschedulable dispatch arm before delete_pod, and the probe/stamping path does not count it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #85 comment: ResumeReparked increment lives in the dispatch arm before delete_pod; probe/stamping must not add a second",
+      "derived_from": [
+        "CLM-0478"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:85"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0731",
+          "kind": "analysis",
+          "locator": "git grep -n \"RecoveryOutcome::ResumeReparked\" -- crates/sandbawks-controller/src; git diff origin/milestone/81-resume-capacity..HEAD -- crates/sandbawks-controller/src",
+          "summary": "The only non-test use is in the dispatch arm before delete_pod, guarded by current phase Resuming; the PR diff adds no line mentioning ResumeReparked in src. unbound_resume_trigger and stamp_repark call no record_recovery.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 4536,
+                "end": 4556
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:08.942970594Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a91993a2c64f9faa2c28d227b5701050ae3d5fe6a44a17297dc47c5d42da5ae"
+          }
+        },
+        {
+          "id": "EVD-0732",
+          "kind": "test",
+          "locator": "lib reconcile::tests repark_counted_once_when_first_delete_fails_and_retry_succeeds",
+          "summary": "The #84 counter test (exactly one resume_reparked increment across a failed delete plus the re-drive) still passes in the merged gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 6370,
+                "end": 6395
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:08.994493876Z",
+          "seal": {
+            "by": "server",
+            "mac": "992ec44cdf2efc8eca6885407d45e105cfa517e0a7514ad14dc7720496330ad8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "A single production call site remains in the dispatch arm; the diff adds none; the counter test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0731",
+            "EVD-0732"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.358832897Z",
+          "seal": {
+            "by": "server",
+            "mac": "fcd8b9532687806fd25f159814a1c3f250f51baee74b53b46cfbbd5247502a1c"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.358832897Z",
+      "seal": {
+        "by": "server",
+        "mac": "43a323f99436b38884bd196efa0eab2efc6998877eaadf774b42dae69d7ce03e"
+      }
+    },
+    {
+      "id": "CLM-0486",
+      "statement": "Every statement of fact in the PR #85 description (changes, validation, plan reconciliation, scope) is accurate.",
+      "kind": "documentation",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Draft PR body for issue #85",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:85",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0750",
+          "kind": "analysis",
+          "locator": "children CLM-0487..CLM-0498",
+          "summary": "All twelve PR-description children are supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:01:27.187415737Z",
+          "seal": {
+            "by": "server",
+            "mac": "604d0acecc55ef4c5fac57ad9234393b35cd3213e97097cd58e537c8820ccc0e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All PR-body children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0750"
+          ],
+          "recorded_at": "2026-12-03T15:01:31.972811724Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1a16541eac21c7af1c7fc27dd9ed16ecabe866aae14460cc08404b9a90d22b1"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:31.972811724Z",
+      "seal": {
+        "by": "server",
+        "mac": "ee097b8b0f140af1186e31e6368b2005fe2553fa8be8c3a110a2ed987bdd50d8"
+      }
+    },
+    {
+      "id": "CLM-0487",
+      "statement": "PR body: a Pod found bound clears AwaitingCapacity (flips a true condition to False) once, via clear_awaiting_capacity, in both modes' probes.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'seek_capacity and clear_awaiting_capacity patch the AwaitingCapacity condition once.'",
+      "derived_from": [
+        "CLM-0486"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:85",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0733",
+          "kind": "test",
+          "locator": "resume_capacity bound_resume_pod_clears_awaiting_capacity",
+          "summary": "A Resuming sandbox with AwaitingCapacity=True and a node-bound Pod ends with the condition kept and status False. clear_awaiting_capacity returns early without patching when the condition is not true, and both probes call it on a bound Pod.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
+              "lines": {
+                "start": 336,
+                "end": 366
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:35.681866799Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5402318e4e73ade275beeceb6df38fe71751d666a618d0e8849e912b58fa4b8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test shows the flip to False; the helper no-ops when not true.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0733"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.391864972Z",
+          "seal": {
+            "by": "server",
+            "mac": "31d4dc99271d7a8e93d19a720b151cab188262833d06ead3999eb3d88d61d905"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.391864972Z",
+      "seal": {
+        "by": "server",
+        "mac": "b37c5d82658a4ad98ed2289471219d259075733a77e908d81abd6f975147e348"
+      }
+    },
+    {
+      "id": "CLM-0488",
+      "statement": "PR body: SANDBAWKS_RESUME_EVICTION_GRACE_SECS is a new env knob with a 10s default, read once through resume_eviction_grace.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'New env knob SANDBAWKS_RESUME_EVICTION_GRACE_SECS (default 10s).'",
+      "derived_from": [
+        "CLM-0486"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:85",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0734",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:100-110, 186-198",
+          "summary": "DEFAULT_RESUME_EVICTION_GRACE is 10s; env key SANDBAWKS_RESUME_EVICTION_GRACE_SECS; resume_eviction_grace caches via OnceLock through duration_secs_from_env.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 100,
+                "end": 110
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:35.729491715Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a26d2c185f7c9aad2618b84cd2f30814d33e6d8da6e7f00ea15f0356a252ac9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Constant, env key and cached reader match the statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0734"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.425051728Z",
+          "seal": {
+            "by": "server",
+            "mac": "c67bbb86a90778d48ebba7adc937be017eb6e0b7b961e9e0566d2795c3d8955e"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.425051728Z",
+      "seal": {
+        "by": "server",
+        "mac": "aa79a3c892583313bc87ad952fcf4f30e770d668c11282f24ead287f5b56e0b5"
+      }
+    },
+    {
+      "id": "CLM-0489",
+      "statement": "PR body: FakeRuntimeAdapter gains with_pod_status_summary, with_delete_pod_error and deleted_pods, covered by tests/fake_adapter.rs.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body: FakeRuntimeAdapter: with_pod_status_summary, with_delete_pod_error, deleted_pods.",
+      "derived_from": [
+        "CLM-0486"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/fake_adapter.rs",
+        "crates/sandbawks-controller/tests/fake_adapter.rs"
+      ],
+      "tags": [
+        "from-issue:85",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0735",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller --test fake_adapter (4 tests, in just-check-merged.log)",
+          "summary": "pod_status_summary_reports_configured_value and delete_pod_records_names_and_can_fail pass; the three members are defined in src/fake_adapter.rs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/fake_adapter.rs",
+              "lines": {
+                "start": 28,
+                "end": 66
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:35.772750202Z",
+          "seal": {
+            "by": "server",
+            "mac": "200344b68fa49a9c609d7a85f835e172c0868a242d376153bac85c096e53478b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three members exist and their tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0735"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.459107597Z",
+          "seal": {
+            "by": "server",
+            "mac": "91f4d0b27ea219c304b14cf0504e79b6a56ddd7db729a84f0150a69835a8b70b"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.459107597Z",
+      "seal": {
+        "by": "server",
+        "mac": "f53c3cf038e8a6912a5a537d9cc6815b50e81a3f427dfeda29a73d7092eb1268"
+      }
+    },
+    {
+      "id": "CLM-0490",
+      "statement": "PR body: `just check` passed on the merged HEAD (fmt, clippy -D warnings, tests, 0 failed) with the test count given in the body.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Validation section",
+      "derived_from": [
+        "CLM-0486"
+      ],
+      "artifacts": [
+        "target/i85-logs/just-check-merged.log"
+      ],
+      "tags": [
+        "from-issue:85",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0736",
+          "kind": "log",
+          "locator": "target/i85-logs/just-check-merged.log",
+          "summary": "Run on merged HEAD 4671879 under the shared flock: just check exits 0 (last line \"exit 0\"), clippy -D warnings clean, summing every \"test result\" line gives 1305 passed, 0 failed, with no ETXTBSY flake.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:00:35.811796174Z",
+          "seal": {
+            "by": "server",
+            "mac": "133c761178977e436b57ddc9bf765a4694cfb00b5497fa1caa03c583663045f0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The merged-HEAD gate log ends with exit 0 and its test results sum to 1305 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0736"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.494649131Z",
+          "seal": {
+            "by": "server",
+            "mac": "2147686027c65b172f211847867f421397f2ddd092a65c5e12639ddfe479c007"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.494649131Z",
+      "seal": {
+        "by": "server",
+        "mac": "8ce40e15692850a2a366086fc55a7dba280fb4cdd22df0bd4256bf79ad9f723c"
+      }
+    },
+    {
+      "id": "CLM-0491",
+      "statement": "PR body: `cargo run -p sandbawks-types --bin crdgen -- deploy/crds` left no diff.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Validation section",
+      "derived_from": [
+        "CLM-0486"
+      ],
+      "artifacts": [
+        "deploy/crds"
+      ],
+      "tags": [
+        "from-issue:85",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0737",
+          "kind": "demonstration",
+          "locator": "cargo run -p sandbawks-types --bin crdgen -- deploy/crds; git status --short deploy/crds",
+          "summary": "Run on the merged HEAD: exit 0 and git status shows nothing under deploy/crds; the PR diff touches nothing under deploy/.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:00:35.846641810Z",
+          "seal": {
+            "by": "server",
+            "mac": "e706c014ae531d6852c5d4500b3df68a10989bc9db69a4139181fde1f02ba6b4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "crdgen exit 0 and no change under deploy/crds on the merged HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0737"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.528910711Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf02f8d695d60a366f35a73dc9ded76f1cd7481e5f946031bd04992991fc5309"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.528910711Z",
+      "seal": {
+        "by": "server",
+        "mac": "8ec72e43e01ed83af2c30a764fc73db05f0a39ee2ae7300f941631633711580d"
+      }
+    },
+    {
+      "id": "CLM-0492",
+      "statement": "PR body: failing-first runs are recorded in target/i85-logs (step2-fake-fail.log, step5-lib-fail.log, step5-int-fail.log) and each shows the new tests failing before the implementation.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Validation section",
+      "derived_from": [
+        "CLM-0486"
+      ],
+      "artifacts": [
+        "target/i85-logs"
+      ],
+      "tags": [
+        "from-issue:85",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0738",
+          "kind": "log",
+          "locator": "target/i85-logs/step2-fake-fail.log; step5-lib-fail.log; step5-int-fail.log",
+          "summary": "step2: tests/fake_adapter.rs fails to compile (no method with_pod_status_summary, deleted_pods, with_delete_pod_error). step5-lib: lib tests fail to compile (unresolved imports for the new fns). step5-int: the reconcile re-park test FAILED and 6 of 10 resume_capacity tests FAILED before the implementation.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:00:35.879578688Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac6a4084eabae00693019df6599ea03bc6bb190d2ab0fc660b83e702479e6af8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three logs exist and show compile or test failures of the new tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0738"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.562284718Z",
+          "seal": {
+            "by": "server",
+            "mac": "09a960a6f371a9309c69bcb4ed71f37fcca0d101095e013d4cde62ba2164542a"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.562284718Z",
+      "seal": {
+        "by": "server",
+        "mac": "3be61638b65bb90cab208efecadfeb7d7629b6c106bba68fe6d69ee943558a9e"
+      }
+    },
+    {
+      "id": "CLM-0493",
+      "statement": "PR body: restore_pod_pending_past_deadline_is_bounded_to_failed became a re-park test (tests/reconcile.rs), and tests/restore_config.rs now drives the terminal-Pod recovery instead of Pending-forever.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Changes section",
+      "derived_from": [
+        "CLM-0486"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/tests/reconcile.rs",
+        "crates/sandbawks-controller/tests/restore_config.rs"
+      ],
+      "tags": [
+        "from-issue:85",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0739",
+          "kind": "inspection",
+          "locator": "git diff origin/milestone/81-resume-capacity..HEAD -- crates/sandbawks-controller/tests/reconcile.rs crates/sandbawks-controller/tests/restore_config.rs",
+          "summary": "reconcile.rs: the old test is replaced by restore_pod_pending_past_deadline_reparks_instead_of_recreating (Paused, ResumeBlocked, Pod deleted). restore_config.rs: schedule-deadline env removed, adapter now with_pod_terminated(true), message \"each terminal-Pod pass...\". Both pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/restore_config.rs",
+              "lines": {
+                "start": 108,
+                "end": 135
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:35.918698860Z",
+          "seal": {
+            "by": "server",
+            "mac": "4169a6d47fa1c733c9de981e4548bfa683408ac26edaa742477a5c513e17e087"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff shows the rename and rewrite and the restore_config switch; both tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0739"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.596687948Z",
+          "seal": {
+            "by": "server",
+            "mac": "6df26e024ee8af56400fc034ad03d7cf66365c37cd3e77c4d87c12bb6047022c"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.596687948Z",
+      "seal": {
+        "by": "server",
+        "mac": "213cdfea46b0533c51c0a269f83f64f6336958f217b8e818ba8583c37685292a"
+      }
+    },
+    {
+      "id": "CLM-0494",
+      "statement": "PR body: the plan's Task 4 carries a Corrected (issue #85) note telling the implementer to delete the now-unused rewind_resume_anchor helper in tests/reconcile.rs.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes section",
+      "derived_from": [
+        "CLM-0486"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:85",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0740",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md:1474; git grep rewind_resume_anchor crates/sandbawks-controller/tests",
+          "summary": "Line 1474 is a Corrected (issue #85) blockquote after step (c) saying to delete the unused rewind_resume_anchor in tests/reconcile.rs; the helper is gone there and remains (still used) in restore_config.rs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md",
+              "lines": {
+                "start": 1474,
+                "end": 1474
+              },
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:35.959293357Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc1501c13ee9a9c6fbc9c676a3c025b8e94ce930621737ddcc0c11cbc1b4b29c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The note exists at line 1474 and the helper deletion matches the tests tree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0740"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.631545140Z",
+          "seal": {
+            "by": "server",
+            "mac": "df8f48c3b132ec1c345784d11efd91c0e1dbaa2071a1c9f4e202b27b4d3c69cd"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.631545140Z",
+      "seal": {
+        "by": "server",
+        "mac": "9537bf6076c4c496d61a01d5227e658d591fc3930f998bb52d0785552ffcd5d6"
+      }
+    },
+    {
+      "id": "CLM-0495",
+      "statement": "PR body: the Corrected (issue #85) note in the plan is dated.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes section",
+      "derived_from": [
+        "CLM-0486"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:85",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0741",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md:1474",
+          "summary": "The note reads \"Corrected (issue #85, 2026-12-03)\", matching the #84 note format.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "Corrected \\(issue #85, [0-9]{4}-[0-9]{2}-[0-9]{2}\\)",
+              "scope": [
+                "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md"
+              ],
+              "hits": 1,
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:36.005852398Z",
+          "seal": {
+            "by": "server",
+            "mac": "f58f36b3535883483c9ab39c62745eab36764e9599fdf9fec67ba82b95aeba15"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The plan note carries the date 2026-12-03.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0741"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.667569097Z",
+          "seal": {
+            "by": "server",
+            "mac": "c094dddfed26992ddd871512114e97fe014257534050b7bd886dea0719ad390b"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.667569097Z",
+      "seal": {
+        "by": "server",
+        "mac": "85adf4cd8927687ff56f5f30d7bdcb2e4eb231d9c9126afdb58b168b4c8e9401"
+      }
+    },
+    {
+      "id": "CLM-0496",
+      "statement": "PR body: no later task of the plan references the changed resuming_trigger/filesystem_resuming_trigger probe signatures.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body Changes section",
+      "derived_from": [
+        "CLM-0486"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:85",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0742",
+          "kind": "analysis",
+          "locator": "git grep -nE \"resuming_trigger\" -- docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md (hits after Task 4, line 2114)",
+          "summary": "Zero hits for resuming_trigger or filesystem_resuming_trigger from Task 5 onward; every call site in the plan is in Tasks 2-4 (lines before 2114).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "resuming_trigger",
+              "scope": [
+                "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md"
+              ],
+              "hits": 18,
+              "commit": "4671879a5bb75f6eaf932bb9ee0f8c502740060b"
+            }
+          },
+          "recorded_at": "2026-12-03T15:00:36.049402197Z",
+          "seal": {
+            "by": "server",
+            "mac": "73a6063bbbb2e1b17ef291ae5888632aa94d9ca60389a598c246e1095545ed2f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No hit for either function after line 2114 (checked with awk); call sites are in Tasks 2-4 only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0742"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.703590043Z",
+          "seal": {
+            "by": "server",
+            "mac": "8950a105c87bdda4a164c89fdb2a73ab7954b500f5ddfa65a0f9399f906b5705"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.703590043Z",
+      "seal": {
+        "by": "server",
+        "mac": "027d1339414959f832898b1893fc8c220c38fb5bea600bf6af5ef242666c7239"
+      }
+    },
+    {
+      "id": "CLM-0497",
+      "statement": "PR body: the kind smoke test was not needed because the change touches no chart or image: the diff modifies nothing under deploy/ or any Dockerfile/Helm path.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body Validation section",
+      "derived_from": [
+        "CLM-0486"
+      ],
+      "artifacts": [
+        "deploy"
+      ],
+      "tags": [
+        "from-issue:85",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0743",
+          "kind": "analysis",
+          "locator": "git diff --name-only origin/milestone/81-resume-capacity..HEAD",
+          "summary": "Nine changed paths (eight plus claims.json), none under deploy/, no Dockerfile, no Helm template, so the kind smoke test is not implicated.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:00:36.086822303Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1fa36eadc73129a5c6f155a296f7763b176bc793501ac3063df8c0527c6f892"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No deploy/, Dockerfile or Helm path in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0743"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.739352019Z",
+          "seal": {
+            "by": "server",
+            "mac": "8fbd87b821ae9619acaf59c25fff389f20674322c79ee8cd071921d5455e96d6"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.739352019Z",
+      "seal": {
+        "by": "server",
+        "mac": "46f7b9074d093654d05e89d14c938bc3b005075490367a06de4c67493eca1dfb"
+      }
+    },
+    {
+      "id": "CLM-0498",
+      "statement": "PR body: the PR's own diff (against the milestone base's parent of this work) touches exactly the files listed under 'Claims scope', plus claims.json.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body Claims scope line",
+      "derived_from": [
+        "CLM-0486"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller"
+      ],
+      "tags": [
+        "from-issue:85",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0744",
+          "kind": "analysis",
+          "locator": "git diff --name-only origin/milestone/81-resume-capacity..HEAD",
+          "summary": "Excluding claims.json the diff is exactly: the changelog note, src/fake_adapter.rs, src/reconcile.rs, tests/fake_adapter.rs, tests/reconcile.rs, tests/restore_config.rs, tests/resume_capacity.rs and the plan. This equals the scope line.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:00:36.123222494Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d8146d4092b05b9bef9a8b5733bca9f5fa09970ad349db0b738de40c16739a4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The name-only diff equals the listed files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0744"
+          ],
+          "recorded_at": "2026-12-03T15:01:21.774207331Z",
+          "seal": {
+            "by": "server",
+            "mac": "e237818d9f779a0e27b93fe2537bc5d47d859f1604135ed5ac9cc9ce5a900ab5"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:59:35.967619932Z",
+      "updated_at": "2026-12-03T15:01:21.774207331Z",
+      "seal": {
+        "by": "server",
+        "mac": "01e413acbcf903d11666112fb90e8ecaf4fdab95a44f491ceb3f4fddc118108f"
       }
     }
   ]
