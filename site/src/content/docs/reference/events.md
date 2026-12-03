@@ -32,7 +32,10 @@ kubectl get events -n team-acme --field-selector involvedObject.kind=Sandbox
 | `ResumeSucceeded` | Normal | The sandbox is `Running` after a restore. |
 | `RestoreFromRequested` | Normal | The sandbox is being created from another sandbox (`restoreFrom`). |
 | `TerminateRequested` | Normal | Termination was requested. |
-| `RestorePodLost` | Warning | The restore Pod was lost or stuck and is being recreated. |
+| `RestorePodLost` | Warning | The restore Pod went terminal or missing, or was scheduled but stuck not-Ready past the readiness deadline, and is being recreated within a bounded retry budget. A Pod that never got a node is not recreated; see `ResumeUnschedulable`. |
+| `ResumeUnschedulable` | Warning | The restore Pod stayed unbound past the schedule deadline because the cluster has no capacity for it. The Pod was deleted and the sandbox went back to `Paused` (re-parked); connect again later to retry. |
+| `ReparkCleanupRetried` | Warning | A re-parked sandbox still had its unschedulable restore Pod, so the controller is retrying the Pod delete. Recorded on each retry. |
+| `CapacityEviction` | Normal | An unclaimed warm-pool member was deleted to free capacity for this sandbox's resume. Recorded on the resuming sandbox once the delete is acknowledged. |
 | `PauseRetry` | Warning | A pause checkpoint failed and is being retried. |
 | `RecoverySucceeded` | Normal | After a pause failure, the workload was healthy and the sandbox returned to `Running`. |
 | `OrphanedPodGC` | Warning | After a pause failure, the workload was unreachable and its Pod was deleted. |
@@ -52,6 +55,7 @@ kubectl get events -n team-acme --field-selector involvedObject.kind=Sandbox
 | `TemplateNotFound` | Warning | The pool's `templateRef` doesn't match a `SandboxTemplate`. |
 | `WarmPoolBackoff` | Warning | The mint-failure circuit breaker opened; the pool stops creating members until the backoff ends. |
 | `WarmPoolRecovered` | Normal | The circuit breaker closed; the pool resumes creating members. |
+| `RefillHeld` | Normal | The pool needed to create members but held the refill, because a sandbox it owns is resuming and waiting for cluster capacity. Creation resumes once that clears. |
 
 ## See also
 

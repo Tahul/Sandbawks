@@ -97,6 +97,10 @@ The action:
 - stamps `status.resumeParkedAt = now`;
 - emits a Warning event `ResumeUnschedulable` and increments a recovery metric.
 
+The `(Paused, ResumeUnschedulable)` self-loop that re-drives a failed Pod delete
+(see Error handling) emits a Warning event `ReparkCleanupRetried` instead, so
+the two cases are distinguishable.
+
 Nothing is staged in snapshot mode before the Pod is bound (`NodeAssigned`), so
 re-parking loses nothing in either mode.
 
@@ -160,10 +164,13 @@ still terminating and let a second eviction run early.
 (including claimed ones) and creates no new members while any of them is in
 phase `Resuming`, is not being deleted, and has `AwaitingCapacity=True`. The
 phase check means a stale condition on a sandbox that left `Resuming` some other
-way (for example folded to `Failed`) can't hold refills forever. The pool requeues on owned-Sandbox changes as it does
-today, so it refills as soon as the condition clears (the resume Pod got bound,
-or the sandbox re-parked). A refill member may then go `Pending`, which is the
-signal the autoscaler needs.
+way (for example folded to `Failed`) can't hold refills forever. The pool controller watches only Sandboxes
+labelled `WARM_POOL_LABEL`, and a claim removes that label, so a claimed
+sandbox's `AwaitingCapacity` clearing (the resume Pod got bound, or the sandbox
+re-parked) does not wake the pool. Refill resumes on the pool's next periodic
+pass, `WARM_POOL_REQUEUE` (10 s). The eviction's own delete of a labelled
+member does wake the pool. A prompt requeue is tracked in issue #104. A refill
+member may then go `Pending`, which is the signal the autoscaler needs.
 
 `AwaitingCapacity` is cleared on the first pass that finds the resume Pod bound,
 on promotion, and on re-park.
@@ -201,7 +208,8 @@ on promotion, and on re-park.
   delete on the next pass while a parked sandbox still has a `podRef`. This
   re-drive ranks above every desired-phase trigger (only a kill outranks it),
   so a fresh `/connect` that passes the A5 gate can't start a resume while the
-  old Pod still exists.
+  old Pod still exists. Each retry emits a Warning event `ReparkCleanupRetried`
+  on the Sandbox; the first re-park emitted `ResumeUnschedulable`.
 - Node match in B1 is approximated without reading Nodes: the member has an
   assigned node and the resume Pod's `spec.nodeSelector` is a subset of the
   member's bound Pod's. Both are read from the **actual Pods** (through their
