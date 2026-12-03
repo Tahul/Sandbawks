@@ -454,6 +454,7 @@ async fn classify_sandbox(
             pod: None,
             failure_reason: None,
             terminal: false,
+            resume_blocked: false,
         })
     });
     Ok(Classification {
@@ -686,9 +687,17 @@ fn not_ready_error(detail: &NotReady) -> AppError {
     }
 }
 
+/// Notice for a sandbox the controller re-parked because no node had capacity
+/// for its resume Pod (resume-unschedulable design A6). The status code is
+/// unchanged; only the wording tells the caller to reconnect later.
+const RESUME_BLOCKED_NOTICE: &str = "no capacity to resume this sandbox; call connect again later";
+
 /// Human-readable description of a not-ready sandbox, shared by the unary
 /// error body and the streaming stderr notice.
 fn not_ready_message(detail: &NotReady) -> String {
+    if !detail.terminal && detail.resume_blocked && detail.sandbox_phase == SandboxPhase::Paused {
+        return RESUME_BLOCKED_NOTICE.to_owned();
+    }
     let pod = detail.pod.as_ref().map(format_pod_summary);
     if detail.terminal {
         // Lead with the most actionable cause: the stuck Pod, else the
@@ -3206,11 +3215,40 @@ mod tests {
             pod: Some(pod_summary("Pending", Some("ContainerCreating"), None)),
             failure_reason: None,
             terminal: false,
+            resume_blocked: false,
         };
         let m = not_ready_message(&detail);
         assert!(m.contains("restoring its state"), "{m}");
         assert!(m.contains("Pod is Pending (ContainerCreating)"), "{m}");
         assert!(m.contains("retry shortly"), "{m}");
+    }
+
+    #[test]
+    fn not_ready_message_resume_blocked_says_no_capacity() {
+        let detail = NotReady {
+            sandbox_phase: SandboxPhase::Paused,
+            pod: None,
+            failure_reason: None,
+            terminal: false,
+            resume_blocked: true,
+        };
+        assert_eq!(
+            not_ready_message(&detail),
+            "no capacity to resume this sandbox; call connect again later"
+        );
+    }
+
+    #[test]
+    fn not_ready_message_resume_blocked_only_applies_while_paused() {
+        // Once a fresh resume is under way the generic restoring notice applies.
+        let detail = NotReady {
+            sandbox_phase: SandboxPhase::Resuming,
+            pod: None,
+            failure_reason: None,
+            terminal: false,
+            resume_blocked: true,
+        };
+        assert!(not_ready_message(&detail).contains("restoring its state"));
     }
 
     #[test]
@@ -3224,6 +3262,7 @@ mod tests {
             )),
             failure_reason: None,
             terminal: true,
+            resume_blocked: false,
         };
         let m = not_ready_message(&detail);
         assert!(
@@ -3243,6 +3282,7 @@ mod tests {
             pod: None,
             failure_reason: Some("resume_exhausted".to_owned()),
             terminal: true,
+            resume_blocked: false,
         };
         let m = not_ready_message(&detail);
         assert!(m.contains("resume_exhausted"), "{m}");
@@ -3255,6 +3295,7 @@ mod tests {
             pod: None,
             failure_reason: None,
             terminal: false,
+            resume_blocked: false,
         };
         // Transient → retryable `sandbox_not_ready` (Connect `unavailable`).
         assert!(matches!(
@@ -3269,6 +3310,7 @@ mod tests {
             pod: None,
             failure_reason: Some("resume_exhausted".to_owned()),
             terminal: true,
+            resume_blocked: false,
         };
         // Terminal → give-up `sandbox_failed` (Connect `failed_precondition`).
         assert!(matches!(
@@ -3290,6 +3332,7 @@ mod tests {
             pod: None,
             failure_reason: None,
             terminal: false,
+            resume_blocked: false,
         };
         let AppError::UpstreamUnavailable { message, .. } = not_ready_error(&transient) else {
             panic!("transient not-ready must be UpstreamUnavailable");
@@ -3301,6 +3344,7 @@ mod tests {
             pod: None,
             failure_reason: Some("resume_exhausted".to_owned()),
             terminal: true,
+            resume_blocked: false,
         };
         let AppError::FailedPrecondition { message, .. } = not_ready_error(&terminal) else {
             panic!("terminal not-ready must be FailedPrecondition");
@@ -3409,6 +3453,7 @@ mod tests {
             pod: Some(pod_summary("Pending", None, None)),
             failure_reason: None,
             terminal: false,
+            resume_blocked: false,
         };
         let resp = synthetic_notice_response(&detail);
         assert_eq!(
@@ -3447,6 +3492,7 @@ mod tests {
             pod: Some(pod_summary("Pending", Some("ImagePullBackOff"), None)),
             failure_reason: None,
             terminal: true,
+            resume_blocked: false,
         };
         let resp = synthetic_notice_response(&detail);
         let body = axum::body::to_bytes(resp.into_body(), usize::MAX)
@@ -3588,6 +3634,7 @@ mod tests {
             pod: None,
             failure_reason: None,
             terminal: false,
+            resume_blocked: false,
         };
         // Resolve TimedOut only after two keepalive intervals of (virtual) silence.
         let timed_out = async move {
@@ -3629,6 +3676,7 @@ mod tests {
             pod: None,
             failure_reason: None,
             terminal: false,
+            resume_blocked: false,
         };
         let timed_out = async move { crate::envd_cache::WaitOutcome::TimedOut(detail) };
         run_sleep_park(tx, timed_out, PROC_KEEPALIVE_INTERVAL).await;
@@ -3677,6 +3725,7 @@ mod tests {
                 pod: None,
                 failure_reason: None,
                 terminal: false,
+                resume_blocked: false,
             })
         };
         let terminal = || {
@@ -3685,6 +3734,7 @@ mod tests {
                 pod: None,
                 failure_reason: None,
                 terminal: true,
+                resume_blocked: false,
             })
         };
         // Paused regardless of a leading sleep.
@@ -3725,6 +3775,7 @@ mod tests {
             }),
             failure_reason: None,
             terminal: false,
+            resume_blocked: false,
         };
         let mode = proc_start_mode(
             Readiness::NotReady(detail),
@@ -3753,6 +3804,7 @@ mod tests {
             }),
             failure_reason: None,
             terminal: false,
+            resume_blocked: false,
         };
         let mode = proc_start_mode(Readiness::NotReady(detail), "sb".into(), None, false);
         assert!(
@@ -3775,6 +3827,7 @@ mod tests {
             }),
             failure_reason: None,
             terminal: false,
+            resume_blocked: false,
         };
         let mode = proc_start_mode(Readiness::NotReady(detail), "sb".into(), None, false);
         assert!(
@@ -3798,6 +3851,7 @@ mod tests {
             }),
             failure_reason: None,
             terminal: false,
+            resume_blocked: false,
         };
         let mode = proc_start_mode(Readiness::NotReady(detail), "sb".into(), None, false);
         assert!(
@@ -3820,6 +3874,7 @@ mod tests {
             }),
             failure_reason: None,
             terminal: false,
+            resume_blocked: false,
         };
         let mode = proc_start_mode(Readiness::NotReady(detail), "sb".into(), None, true);
         assert!(

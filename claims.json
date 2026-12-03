@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 465,
+  "next_claim_seq": 478,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "94d820604e2c217f4f5cd2a0f9da192cb303cfa29def03d0284afa91716a0e6a"
+    "mac": "4dd41af8786947c67d5ca58bcf607560bfcf33944b11be24bbaa09b78455d918"
   },
-  "next_evidence_seq": 706,
+  "next_evidence_seq": 719,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a272358e0b5e5a8483db342313d6469b55bed4b3a136c988dc074b05c04eda11"
+    "mac": "7290b033450efbf6e0d463667f6da810068f8584bbeade33e594e2bcabf723f6"
   },
   "claims": [
     {
@@ -35164,6 +35164,802 @@
       "seal": {
         "by": "server",
         "mac": "635a2fb00c5ca7a73560fff9a5386b79bcda78f734dd704b9eb12a970c4d87df"
+      }
+    },
+    {
+      "id": "CLM-0465",
+      "statement": "Issue #90 is delivered: when a Paused sandbox has ResumeBlocked=True, the envd proxy's not-ready reply says \"no capacity to resume this sandbox; call connect again later\" with the status code unchanged, per plan Task 9.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #90 Resume capacity 9/10: envd proxy \"no capacity\" message for ResumeBlocked sandboxes",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-api/src/envd_cache.rs",
+        "crates/sandbawks-api/src/routes/envd_proxy.rs"
+      ],
+      "tags": [
+        "from-issue:90"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0718",
+          "kind": "analysis",
+          "locator": "children of CLM-0465: CLM-0466 to CLM-0477",
+          "summary": "The functional children cover the flag, the silent-window guard, the exact message, the Resuming exclusion and the unchanged error mapping, backed by three passing tests; the narrative children cover red-before-green, the merged-head gate count, crdgen, plan fidelity and the file scope.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T14:46:36.560589680Z",
+          "seal": {
+            "by": "server",
+            "mac": "0941899b8ec8aaa68ea6a062976d38641914c33d511dd9c03bd7f4f1c9214a8e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported; carried over from the independent audit before the merge.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0718"
+          ],
+          "recorded_at": "2026-12-03T14:46:55.504625345Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e76323880de43f25d66e667fdddd2611656274ac0089dfe8b121e6ef2dd2989"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:45:58.120129391Z",
+      "updated_at": "2026-12-03T14:46:55.504625345Z",
+      "seal": {
+        "by": "server",
+        "mac": "aeb7ec09121eec14c2fdff2fe21146656d30b62601f0ef1644b4f203dee55a29"
+      }
+    },
+    {
+      "id": "CLM-0466",
+      "statement": "CachedSandbox.resume_blocked is true exactly when status.conditions carries ResumeBlocked=True (read via condition_is_true(RESUME_BLOCKED_CONDITION)), and not_ready() copies it into NotReady.resume_blocked.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: CachedSandbox.resume_blocked and NotReady.resume_blocked, read from ResumeBlocked=True",
+      "derived_from": [
+        "CLM-0465"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/envd_cache.rs"
+      ],
+      "tags": [
+        "from-issue:90"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0706",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-api/src/envd_cache.rs:148,176",
+          "summary": "from_sandbox sets resume_blocked from status.condition_is_true(RESUME_BLOCKED_CONDITION), true only for that condition type with status \"True\"; not_ready() copies self.resume_blocked. Test readiness_paused_resume_blocked_is_flagged_and_not_parked asserts nr.resume_blocked from a ResumeBlocked=True condition and passes (target/i90-logs/green-resume-blocked.log).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/envd_cache.rs",
+              "lines": {
+                "start": 144,
+                "end": 150
+              },
+              "commit": "43ca48925887a19d6c5302b3cd5e0c9a30d56acf"
+            }
+          },
+          "recorded_at": "2026-12-03T14:46:28.549974054Z",
+          "seal": {
+            "by": "server",
+            "mac": "f48aab5524a38f92eaa1be93d662a13fc346a51d68960a1e4f1dcd5ac25ccca0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reads the condition via condition_is_true and propagates it; the test asserts the flag. Re-issued after the merge from the independent audit. No test covers a False/absent condition.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0706"
+          ],
+          "recorded_at": "2026-12-03T14:46:55.550174379Z",
+          "seal": {
+            "by": "server",
+            "mac": "c251b32f1b68579c3f52f8460f7e9cfa8480ce08bd6425aa394f670786f7cbc6"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:45:58.120129391Z",
+      "updated_at": "2026-12-03T14:46:55.550174379Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ccc3b0e21d5b2011e8eddee6b641d1c5613a9679a8f130d9acb26a274cd6b78"
+      }
+    },
+    {
+      "id": "CLM-0467",
+      "statement": "NotReady::can_serve_within_silent_window returns false for a Paused sandbox with resume_blocked set, so the gateway answers at once instead of parking silently.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: can_serve_within_silent_window returns false for a blocked Paused sandbox",
+      "derived_from": [
+        "CLM-0465"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/envd_cache.rs"
+      ],
+      "tags": [
+        "from-issue:90"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0707",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api resume_blocked (readiness_paused_resume_blocked_is_flagged_and_not_parked); envd_cache.rs:242,852",
+          "summary": "Guard at envd_cache.rs:242 returns false when resume_blocked && phase==Paused. The test builds a Paused, ResumeBlocked=True sandbox with desiredPhase=Running and asserts !can_serve_within_silent_window(); 3 passed, 0 failed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/envd_cache.rs",
+              "lines": {
+                "start": 240,
+                "end": 246
+              },
+              "commit": "43ca48925887a19d6c5302b3cd5e0c9a30d56acf"
+            }
+          },
+          "recorded_at": "2026-12-03T14:46:28.603361692Z",
+          "seal": {
+            "by": "server",
+            "mac": "8917a1be55f07617c3e12427f03a0d536d3d638540c6eb0681bd961972834656"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts the false return for a blocked Paused sandbox and passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0707"
+          ],
+          "recorded_at": "2026-12-03T14:46:55.585102367Z",
+          "seal": {
+            "by": "server",
+            "mac": "350c6f9fc3a707da421a210cba2fc4c2afc4d80a0882fae3e73308ea8b90fc20"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:45:58.120129391Z",
+      "updated_at": "2026-12-03T14:46:55.585102367Z",
+      "seal": {
+        "by": "server",
+        "mac": "2978efe6be28a87cf67c3f43837066bfc0ed33fc64b56a0755ae34361e4e32c6"
+      }
+    },
+    {
+      "id": "CLM-0468",
+      "statement": "not_ready_message returns exactly \"no capacity to resume this sandbox; call connect again later\" for a non-terminal, Paused, resume_blocked NotReady.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: not_ready_message returns the no-capacity notice for a non-terminal, Paused, blocked sandbox",
+      "derived_from": [
+        "CLM-0465"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/envd_proxy.rs"
+      ],
+      "tags": [
+        "from-issue:90"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0708",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api resume_blocked (not_ready_message_resume_blocked_says_no_capacity); envd_proxy.rs:699,3227",
+          "summary": "not_ready_message early-returns RESUME_BLOCKED_NOTICE when !terminal && resume_blocked && phase==Paused. The test assert_eq!s the exact string for such a detail; it passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/envd_proxy.rs",
+              "lines": {
+                "start": 3226,
+                "end": 3239
+              },
+              "commit": "43ca48925887a19d6c5302b3cd5e0c9a30d56acf"
+            }
+          },
+          "recorded_at": "2026-12-03T14:46:28.642621410Z",
+          "seal": {
+            "by": "server",
+            "mac": "54fc9036d3012c5160be8af6bc8f5c9ee41aa463141c17502b6ac14c436e9ac9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Exact-string assert_eq on the guarded path passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0708"
+          ],
+          "recorded_at": "2026-12-03T14:46:55.621702941Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c0525f29db79ea60879cd9ea1f967ee043eaee36a104341ff977fdb08592617"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:45:58.120129391Z",
+      "updated_at": "2026-12-03T14:46:55.621702941Z",
+      "seal": {
+        "by": "server",
+        "mac": "cf6285a34081b80d84032cf05bc10df43728147a52a396d0e7a3fe8f36af9fef"
+      }
+    },
+    {
+      "id": "CLM-0469",
+      "statement": "The no-capacity notice is not used when the sandbox is Resuming (or terminal): a blocked Resuming sandbox still gets the generic restoring-its-state notice.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "changelog note and plan Task 9 Step 1",
+      "derived_from": [
+        "CLM-0465"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/envd_proxy.rs"
+      ],
+      "tags": [
+        "from-issue:90"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0709",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-api resume_blocked (not_ready_message_resume_blocked_only_applies_while_paused); envd_proxy.rs:3242",
+          "summary": "Test builds a Resuming, resume_blocked=true, non-terminal detail and asserts the message contains \"restoring its state\"; passes. The terminal exclusion rests on the !detail.terminal guard at envd_proxy.rs:698-699 with no dedicated test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/envd_proxy.rs",
+              "lines": {
+                "start": 3241,
+                "end": 3253
+              },
+              "commit": "43ca48925887a19d6c5302b3cd5e0c9a30d56acf"
+            }
+          },
+          "recorded_at": "2026-12-03T14:46:28.684864831Z",
+          "seal": {
+            "by": "server",
+            "mac": "58b7120d6550b3a4b77564248e7fa94b8e6d6e0ac30faa9588fcc5b896987f3f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Resuming case is tested; the terminal case follows from the !terminal guard (untested but visible in code).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0709"
+          ],
+          "recorded_at": "2026-12-03T14:46:55.655842026Z",
+          "seal": {
+            "by": "server",
+            "mac": "10d714e631990328b167eb47ddfc05f5fa5f0e4ca5bd861628251f4236a287d9"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:45:58.120129391Z",
+      "updated_at": "2026-12-03T14:46:55.655842026Z",
+      "seal": {
+        "by": "server",
+        "mac": "b64f278a7284a60d07a2c499c9f663ebba0f733a65297dfdbc55f306f3d1334a"
+      }
+    },
+    {
+      "id": "CLM-0470",
+      "statement": "The status code and error code of the not-ready reply are unchanged: not_ready_error still maps terminal to sandbox_failed and transient to sandbox_not_ready based only on detail.terminal.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #90: The status code is unchanged",
+      "derived_from": [
+        "CLM-0465"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/routes/envd_proxy.rs"
+      ],
+      "tags": [
+        "from-issue:90"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0710",
+          "kind": "analysis",
+          "locator": "git diff origin/milestone/81-resume-capacity..HEAD -- crates/sandbawks-api/src/routes/envd_proxy.rs; envd_proxy.rs:670-688",
+          "summary": "The diff does not touch not_ready_error (lines 670-688); it branches only on detail.terminal and takes the message from not_ready_message. Non-test hunks in envd_proxy.rs are the notice const, the not_ready_message guard and one literal field, so only the message text differs for a blocked sandbox. No test asserts the code for the blocked case; this rests on code reading.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/envd_proxy.rs",
+              "lines": {
+                "start": 670,
+                "end": 688
+              },
+              "commit": "43ca48925887a19d6c5302b3cd5e0c9a30d56acf"
+            }
+          },
+          "recorded_at": "2026-12-03T14:46:28.731078008Z",
+          "seal": {
+            "by": "server",
+            "mac": "485bf1199d62ae2fccb32f9de34dddcfe332dbd8fe3b73f4df752fac2f9c3572"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "not_ready_error is unchanged by the diff and depends only on terminal; rests on code reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0710"
+          ],
+          "recorded_at": "2026-12-03T14:46:55.689934232Z",
+          "seal": {
+            "by": "server",
+            "mac": "c8f8f0c9917ce3fd434de6622989920ff1110e7ac9641566da33a7e1e43934b2"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:45:58.120129391Z",
+      "updated_at": "2026-12-03T14:46:55.689934232Z",
+      "seal": {
+        "by": "server",
+        "mac": "3bea95eb58c293ec263ca7a1368c3ada0af4df9c5b7c8d683912235e5c13960c"
+      }
+    },
+    {
+      "id": "CLM-0471",
+      "statement": "Every NotReady struct literal in sandbawks-api sets resume_blocked (the crate compiles and no literal leaves it out).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: every NotReady literal gains resume_blocked",
+      "derived_from": [
+        "CLM-0465"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/envd_cache.rs",
+        "crates/sandbawks-api/src/routes/envd_proxy.rs"
+      ],
+      "tags": [
+        "from-issue:90",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0711",
+          "kind": "analysis",
+          "locator": "git grep -nE \"resume_blocked: (false|true|self)\" crates/sandbawks-api/src; cargo test -p sandbawks-api resume_blocked (compiles)",
+          "summary": "Rust requires every field in a struct literal (none here use ..Default), and the lib test target compiles at head, so every NotReady literal sets the field.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "resume_blocked: (false|true|self)",
+              "scope": [
+                "crates/sandbawks-api/src"
+              ],
+              "hits": 24,
+              "commit": "43ca48925887a19d6c5302b3cd5e0c9a30d56acf"
+            }
+          },
+          "recorded_at": "2026-12-03T14:46:28.774720725Z",
+          "seal": {
+            "by": "server",
+            "mac": "74b409539ca80b678fbf86c3d867dc756e7253bcf476b93d0f1ef0c7bc0a8cfb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Compiler-enforced; the test target compiles at the merged head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0711"
+          ],
+          "recorded_at": "2026-12-03T14:46:55.723827876Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef95e8fee06d0dfff29f90fe454ab164c03f84c1128a69d8ba168e0ffe9defbb"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:45:58.120129391Z",
+      "updated_at": "2026-12-03T14:46:55.723827876Z",
+      "seal": {
+        "by": "server",
+        "mac": "6621f7306a5410cb101b8d405e8dc09a290e48c47d9ce9d367e54b4672e30bc1"
+      }
+    },
+    {
+      "id": "CLM-0472",
+      "statement": "The three new tests (readiness_paused_resume_blocked_is_flagged_and_not_parked, not_ready_message_resume_blocked_says_no_capacity, not_ready_message_resume_blocked_only_applies_while_paused) pass.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Validation",
+      "derived_from": [
+        "CLM-0465"
+      ],
+      "artifacts": [
+        "crates/sandbawks-api/src/envd_cache.rs",
+        "crates/sandbawks-api/src/routes/envd_proxy.rs"
+      ],
+      "tags": [
+        "from-issue:90",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0712",
+          "kind": "log",
+          "locator": "target/i90-logs/green-resume-blocked.log",
+          "summary": "cargo test --jobs 4 -p sandbawks-api resume_blocked on the merged head: the three named tests are listed ok; \"test result: ok. 3 passed; 0 failed; 153 filtered out\".",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T14:46:28.812845028Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7c948052351ca710148c1412ce8ad4ad59c14b37ef54ff8a9775535560a438b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log shows all three tests ok, 3 passed 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0712"
+          ],
+          "recorded_at": "2026-12-03T14:46:55.760653561Z",
+          "seal": {
+            "by": "server",
+            "mac": "521a81511eaa39d27d8397556af48fd5b9591a756d0e9fb2f499e2a1a962466c"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:45:58.120129391Z",
+      "updated_at": "2026-12-03T14:46:55.760653561Z",
+      "seal": {
+        "by": "server",
+        "mac": "07e14216dffcac4cb5bb0fea9a4d3616fed9ce36db831797e28beee01e6e2765"
+      }
+    },
+    {
+      "id": "CLM-0473",
+      "statement": "The new tests failed to compile (no resume_blocked field) before the implementation was written.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Validation",
+      "derived_from": [
+        "CLM-0465"
+      ],
+      "artifacts": [
+        "target/i90-logs/red.log"
+      ],
+      "tags": [
+        "from-issue:90",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0713",
+          "kind": "log",
+          "locator": "target/i90-logs/red.log",
+          "summary": "Run before the implementation: E0425 (RESUME_BLOCKED_CONDITION not found), E0609 (no field resume_blocked on NotReady), E0560 twice, ending \"could not compile sandbawks-api (lib test) due to 4 previous errors\". The log is from the working tree with the tests added and no implementation; the change was committed as one commit afterwards.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T14:46:28.850850760Z",
+          "seal": {
+            "by": "server",
+            "mac": "bd3ce8b6e752bc806de1d8aaa25001fd4c056d38309b0694249a59082a925a02"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "red.log shows the compile errors; the independent audit could not prove ordering because the change is one commit, but the log content matches the missing implementation exactly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0713"
+          ],
+          "recorded_at": "2026-12-03T14:46:55.794151774Z",
+          "seal": {
+            "by": "server",
+            "mac": "983d6c5772a5d182f7fddfdc119e321b3312cfd4e75e6bef8ed471d92c0238a8"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:45:58.120129391Z",
+      "updated_at": "2026-12-03T14:46:55.794151774Z",
+      "seal": {
+        "by": "server",
+        "mac": "7eb94d6409500fc8c7bffed3b3a0bbc1f01be14a2e61225b33f324b4ec7e3566"
+      }
+    },
+    {
+      "id": "CLM-0474",
+      "statement": "just check passes on the merged head with 1286 tests passed and 0 failed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Validation",
+      "derived_from": [
+        "CLM-0465"
+      ],
+      "artifacts": [
+        "target/i90-logs/check-merged.log"
+      ],
+      "tags": [
+        "from-issue:90",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0714",
+          "kind": "log",
+          "locator": "target/i90-logs/check-merged.log",
+          "summary": "flock -o /tmp/sandbawks-epic81-gate.lock just check on merged head 43ca489 exited 0; the \"test result\" lines sum to 1286 passed, 0 failed. An earlier run (check-merged-flake.log) hit two ETXTBSY failures in sandbawks-node tests/gvisor.rs, a crate this PR does not touch; that target passed 30/30 on rerun and the full gate was rerun green.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T14:46:28.888817183Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac5cac147e3e71062e7a08b9f9913b938cbd5cb03212301ba25ba7f9b2766597"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "check-merged.log: exit 0, 1286 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0714"
+          ],
+          "recorded_at": "2026-12-03T14:46:55.827118696Z",
+          "seal": {
+            "by": "server",
+            "mac": "07cb2879133b0d85de8038d89bdb084da42766bfb085ca32a059fa73d1b67bad"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:45:58.120129391Z",
+      "updated_at": "2026-12-03T14:46:55.827118696Z",
+      "seal": {
+        "by": "server",
+        "mac": "fed8dd912547d095b4626946e672941cb297165c2fdaef3e0d58919eb93dea77"
+      }
+    },
+    {
+      "id": "CLM-0475",
+      "statement": "crdgen -- deploy/crds leaves no diff in deploy/crds.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #90 Done when",
+      "derived_from": [
+        "CLM-0465"
+      ],
+      "artifacts": [
+        "deploy/crds"
+      ],
+      "tags": [
+        "from-issue:90",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0715",
+          "kind": "demonstration",
+          "locator": "cargo run -p sandbawks-types --bin crdgen -- deploy/crds; git status --short deploy/crds",
+          "summary": "crdgen was run on the merged head after the gate; git status shows no change under deploy/crds.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T14:46:28.924491905Z",
+          "seal": {
+            "by": "server",
+            "mac": "49fbcbba2264fa5eee5a4ab315e8191f6bf6c68d64607981b4aa03028b7bf106"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "crdgen run, no diff in deploy/crds (also confirmed independently pre-merge).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0715"
+          ],
+          "recorded_at": "2026-12-03T14:46:55.861348091Z",
+          "seal": {
+            "by": "server",
+            "mac": "d16a733e847a0203c5000c88cd15582e9656dc08585788fa946f2647525a1ce5"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:45:58.120129391Z",
+      "updated_at": "2026-12-03T14:46:55.861348091Z",
+      "seal": {
+        "by": "server",
+        "mac": "f2b9555c3760dd0eb82a978159fc65e015957a8bf362605df89af601915a1ff6"
+      }
+    },
+    {
+      "id": "CLM-0476",
+      "statement": "The implementation has no divergence from plan Task 9 Steps 1 and 3.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Validation: No plan divergence",
+      "derived_from": [
+        "CLM-0465"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:90",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0716",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md Task 9 Steps 1 and 3 vs the diff",
+          "summary": "The plan's import, CachedSandbox/NotReady fields, from_sandbox, not_ready, silent-window guard, RESUME_BLOCKED_NOTICE const, not_ready_message guard and the test code all appear in the diff as written; the plan file is not modified by this PR.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T14:46:28.959112984Z",
+          "seal": {
+            "by": "server",
+            "mac": "7aab85d0d1cacd1eb923aad3608df660f43a54d4e9745caf33e2d3f9eff6f216"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Plan steps match the diff; compared hunk by hunk in the independent audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0716"
+          ],
+          "recorded_at": "2026-12-03T14:46:55.895285056Z",
+          "seal": {
+            "by": "server",
+            "mac": "4643298f68d8b6ea4dcac573a0efc5c6344285ca11e802b11b714f84e6e32ff9"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:45:58.120129391Z",
+      "updated_at": "2026-12-03T14:46:55.895285056Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa9ed315553ad9d2023e138c068f62f57a48137f401ec1834d410f1e13c0cb25"
+      }
+    },
+    {
+      "id": "CLM-0477",
+      "statement": "Against origin/milestone/81-resume-capacity the PR changes exactly four files: the two sandbawks-api source files, the issue-90 changelog note, and claims.json.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Changes",
+      "derived_from": [
+        "CLM-0465"
+      ],
+      "artifacts": [
+        "claims.json"
+      ],
+      "tags": [
+        "from-issue:90",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0717",
+          "kind": "log",
+          "locator": "git diff --stat origin/milestone/81-resume-capacity (working tree, ledger uncommitted at the time)",
+          "summary": "Lists exactly 4 files: changelog/20261203T135228Z-issue-90-envd-proxy-no-capacity-message.md, claims.json, crates/sandbawks-api/src/envd_cache.rs, crates/sandbawks-api/src/routes/envd_proxy.rs. The merge commit takes the milestone's other files unchanged, so they do not appear in this diff.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T14:46:36.505113832Z",
+          "seal": {
+            "by": "server",
+            "mac": "9bae0f360460fa6efa8afe7c65fefcee0fc29b3a0cfb4f2f06268e67050d387b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "diff --stat against the base lists exactly the four files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0717"
+          ],
+          "recorded_at": "2026-12-03T14:46:55.930260825Z",
+          "seal": {
+            "by": "server",
+            "mac": "0be93b91fda985ca936ef99aab004f902711a60d0d17f840fe2d56f9a2de93c9"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T14:45:58.120129391Z",
+      "updated_at": "2026-12-03T14:46:55.930260825Z",
+      "seal": {
+        "by": "server",
+        "mac": "81917f6050cf95124afffe20309810170b562d165dd7f23692a39c48e25165c2"
       }
     }
   ]
