@@ -235,7 +235,14 @@ pub async fn claim_for(
         .await
         .inspect_err(|_| record_claim(Some(&pool), ClaimOutcome::Error))?;
     let mut races_lost = 0u32;
-    for candidate in candidates {
+    // Resume-unschedulable design B2: skip members whose deletion has
+    // started. Under foreground propagation (capacity eviction) they stay
+    // listed and `Running` until their Pod is gone. The filter sits here,
+    // not in one backend's `running_candidates`, so every backend gets it.
+    for candidate in candidates
+        .into_iter()
+        .filter(|c| c.metadata.deletion_timestamp.is_none())
+    {
         let name = candidate.name_any();
         let rv = candidate.resource_version();
         // Lost the CAS → another request claimed this one; try the next.
@@ -757,6 +764,24 @@ mod tests {
             .expect("claim succeeds");
         assert_eq!(got.name_any(), "sbx-warm-1");
         assert_eq!(backend.applied(), vec!["sbx-warm-1"]);
+    }
+
+    /// Resume-unschedulable design B2: a member whose deletion has started
+    /// (it stays listed under foreground propagation) is never handed out.
+    #[tokio::test(flavor = "current_thread")]
+    async fn claim_skips_a_member_being_deleted() {
+        let mut deleting = candidate("sbx-warm-1");
+        deleting.metadata.deletion_timestamp = Some(
+            k8s_openapi::apimachinery::pkg::apis::meta::v1::Time(chrono::Utc::now()),
+        );
+        let backend =
+            FakeWarmClaim::with_pool("py", "py-pool", vec![deleting, candidate("sbx-warm-2")]);
+        let got = claim_for(&backend, "ns", &requested(), "now", None)
+            .await
+            .unwrap()
+            .expect("claim succeeds");
+        assert_eq!(got.name_any(), "sbx-warm-2");
+        assert_eq!(backend.applied(), vec!["sbx-warm-2"]);
     }
 
     /// Epic #480 Phase 2 / issue #631: the owning `TeamAPIKey` the create handler
