@@ -17,6 +17,7 @@
 pub const CRATE_NAME: &str = "sandbawks-controller";
 
 pub mod azure_retention;
+pub mod capacity_eviction;
 pub mod dispatch_metrics;
 pub mod fake_adapter;
 pub mod leader_election;
@@ -51,9 +52,9 @@ pub use retention::{
 pub use s3_retention::S3RetentionStore;
 pub use state_machine::{transition, Action, FailureReason, Trigger};
 pub use store::{
-    FakeSandboxStore, FakeSandboxTemplateStore, FakeSnapshotJobStore, KubeOpenIntervalSource,
-    KubeSandboxStore, KubeSandboxTemplateStore, KubeSnapshotJobStore, SandboxStore,
-    SandboxTemplateStore, SnapshotJobStore, StoreError,
+    DeleteOutcome, FakeSandboxStore, FakeSandboxTemplateStore, FakeSnapshotJobStore,
+    KubeOpenIntervalSource, KubeSandboxStore, KubeSandboxTemplateStore, KubeSnapshotJobStore,
+    SandboxStore, SandboxTemplateStore, SnapshotJobStore, StoreError,
 };
 pub use warm_pool::{
     plan_pool, reconcile_pool, status_for, warm_sandbox, FakeWarmPoolStore, KubeWarmPoolStore,

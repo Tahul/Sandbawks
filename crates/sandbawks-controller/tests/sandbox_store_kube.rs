@@ -5,7 +5,7 @@
 
 use http::{Request, Response};
 use kube::{client::Body, Client};
-use sandbawks_controller::{KubeSandboxStore, SandboxStore, StoreError};
+use sandbawks_controller::{DeleteOutcome, KubeSandboxStore, SandboxStore, StoreError};
 
 /// Build a store over a mock client plus the handle that plays the apiserver.
 fn mocked_store() -> (
@@ -64,7 +64,10 @@ async fn delete_if_unchanged_sends_precondition_and_foreground_propagation() {
     assert_eq!(opts["propagationPolicy"], "Foreground");
     send.send_response(json_response(200, &status_body(200, "")));
 
-    task.await.expect("join").expect("200 is Ok");
+    assert_eq!(
+        task.await.expect("join").expect("200 is Ok"),
+        DeleteOutcome::Deleted
+    );
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -82,7 +85,14 @@ async fn delete_if_unchanged_maps_apiserver_statuses() {
         send.send_response(json_response(code, &status_body(code, reason)));
         let got = task.await.expect("join");
         match code {
-            200 | 404 => assert!(got.is_ok(), "{code} must be Ok, got {got:?}"),
+            200 => assert!(
+                matches!(got, Ok(DeleteOutcome::Deleted)),
+                "200 must be Deleted, got {got:?}"
+            ),
+            404 => assert!(
+                matches!(got, Ok(DeleteOutcome::AlreadyGone)),
+                "404 must be AlreadyGone, got {got:?}"
+            ),
             409 => assert!(
                 matches!(got, Err(StoreError::Conflict(ref n)) if n == "sbx-1"),
                 "409 must be Conflict, got {got:?}"

@@ -72,6 +72,9 @@ pub enum RecoveryOutcome {
     /// schedule deadline was re-parked to `Paused` with its state intact
     /// (resume-unschedulable design A4).
     ResumeReparked,
+    /// An unclaimed warm-pool member was deleted to free capacity for a claimed
+    /// sandbox's Unschedulable resume Pod (resume-unschedulable design B).
+    CapacityEviction,
 }
 
 impl RecoveryOutcome {
@@ -83,6 +86,7 @@ impl RecoveryOutcome {
             Self::EvictionRestored => "eviction_restored",
             Self::EvictionStateLost => "eviction_state_lost",
             Self::ResumeReparked => "resume_reparked",
+            Self::CapacityEviction => "capacity_eviction",
         }
     }
 }
@@ -176,6 +180,10 @@ mod tests {
             "eviction_state_lost"
         );
         assert_eq!(RecoveryOutcome::ResumeReparked.label(), "resume_reparked");
+        assert_eq!(
+            RecoveryOutcome::CapacityEviction.label(),
+            "capacity_eviction"
+        );
     }
 
     #[test]

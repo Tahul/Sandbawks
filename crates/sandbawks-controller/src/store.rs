@@ -156,16 +156,33 @@ pub trait SandboxStore: Send + Sync {
     /// Sandboxes carry no finalizer of their own, so background propagation
     /// would remove the Sandbox while its Pod was still terminating.
     ///
+    /// # Returns
+    ///
+    /// [`DeleteOutcome::Deleted`] when the apiserver acknowledged this delete,
+    /// or [`DeleteOutcome::AlreadyGone`] when the Sandbox was already absent
+    /// (HTTP 404: someone else removed it after it was listed), so the caller
+    /// can avoid claiming an eviction it did not perform.
+    ///
     /// # Errors
     ///
     /// Returns [`StoreError::Conflict`] when the precondition fails (HTTP 409),
-    /// or a transport error. An already-absent Sandbox (404) is `Ok(())`.
+    /// or a transport error. A transport error is an **unknown** outcome: the
+    /// delete may or may not have taken effect.
     async fn delete_if_unchanged(
         &self,
         namespace: &str,
         name: &str,
         resource_version: &str,
-    ) -> Result<(), StoreError>;
+    ) -> Result<DeleteOutcome, StoreError>;
+}
+
+/// Outcome of a successful [`SandboxStore::delete_if_unchanged`] call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeleteOutcome {
+    /// The apiserver acknowledged the delete.
+    Deleted,
+    /// The Sandbox no longer existed (HTTP 404); another actor removed it.
+    AlreadyGone,
 }
 
 /// `kube::Api<Sandbox>`-backed implementation for production.
@@ -362,7 +379,7 @@ impl SandboxStore for KubeSandboxStore {
         namespace: &str,
         name: &str,
         resource_version: &str,
-    ) -> Result<(), StoreError> {
+    ) -> Result<DeleteOutcome, StoreError> {
         // `..DeleteParams::foreground()` is Rust's struct-update syntax: take
         // every other field from the foreground-propagation defaults.
         // Foreground keeps the Sandbox until its Pod is gone (see the trait
@@ -375,8 +392,8 @@ impl SandboxStore for KubeSandboxStore {
             ..DeleteParams::foreground()
         };
         match self.api(namespace).delete(name, &dp).await {
-            Ok(_) => Ok(()),
-            Err(kube::Error::Api(ae)) if ae.code == 404 => Ok(()),
+            Ok(_) => Ok(DeleteOutcome::Deleted),
+            Err(kube::Error::Api(ae)) if ae.code == 404 => Ok(DeleteOutcome::AlreadyGone),
             Err(kube::Error::Api(ae)) if ae.code == 409 => {
                 Err(StoreError::Conflict(name.to_owned()))
             }
@@ -411,6 +428,14 @@ pub struct FakeSandboxStore {
     /// Names whose next `patch_status` fails. Armed via
     /// [`FakeSandboxStore::arm_patch_status_failure`].
     patch_status_failures: Arc<Mutex<HashSet<String>>>,
+    /// Names removed by "another actor" just before their next
+    /// `delete_if_unchanged`, which then reports
+    /// [`DeleteOutcome::AlreadyGone`]. Armed via
+    /// [`FakeSandboxStore::arm_vanish_before_delete`].
+    vanish_before_delete: Arc<Mutex<HashSet<String>>>,
+    /// Pool names whose next `list_pool_members` fails. Armed via
+    /// [`FakeSandboxStore::arm_list_pool_members_failure`].
+    list_pool_failures: Arc<Mutex<HashSet<String>>>,
 }
 
 impl FakeSandboxStore {
@@ -466,6 +491,24 @@ impl FakeSandboxStore {
             .lock()
             .expect("poisoned")
             .insert(name.to_owned());
+    }
+
+    /// Make `name` disappear (removed by another actor) between the list and
+    /// the next `delete_if_unchanged`, which then answers 404.
+    pub fn arm_vanish_before_delete(&self, name: &str) {
+        self.vanish_before_delete
+            .lock()
+            .expect("poisoned")
+            .insert(name.to_owned());
+    }
+
+    /// Make the next `list_pool_members` of `pool_name` fail with a transport
+    /// error.
+    pub fn arm_list_pool_members_failure(&self, pool_name: &str) {
+        self.list_pool_failures
+            .lock()
+            .expect("poisoned")
+            .insert(pool_name.to_owned());
     }
 
     /// Finish a foreground deletion started by `delete_if_unchanged`: the
@@ -543,6 +586,14 @@ impl SandboxStore for FakeSandboxStore {
             .lock()
             .expect("poisoned")
             .push(namespace.to_owned());
+        if self
+            .list_pool_failures
+            .lock()
+            .expect("poisoned")
+            .remove(pool_name)
+        {
+            return Err(synthetic_transport_error("list_pool_members failure"));
+        }
         // Mirror the label selector the kube impl applies.
         Ok(self
             .inner
@@ -566,7 +617,7 @@ impl SandboxStore for FakeSandboxStore {
         namespace: &str,
         name: &str,
         resource_version: &str,
-    ) -> Result<(), StoreError> {
+    ) -> Result<DeleteOutcome, StoreError> {
         self.seen_namespaces
             .lock()
             .expect("poisoned")
@@ -583,9 +634,19 @@ impl SandboxStore for FakeSandboxStore {
             // A block scopes the lock guard: it is released at the closing
             // brace, before the `deleted` lock below is taken.
             let mut guard = self.inner.lock().expect("poisoned");
-            // Already gone: success, like the kube impl's 404.
+            // Armed: another actor removes the member between the list and
+            // this delete, so the apiserver answers 404.
+            if self
+                .vanish_before_delete
+                .lock()
+                .expect("poisoned")
+                .remove(name)
+            {
+                guard.remove(name);
+            }
+            // Already gone: like the kube impl's 404.
             let Some(member) = guard.get_mut(name) else {
-                return Ok(());
+                return Ok(DeleteOutcome::AlreadyGone);
             };
             if member.metadata.resource_version.as_deref() != Some(resource_version) {
                 return Err(StoreError::Conflict(name.to_owned()));
@@ -608,7 +669,7 @@ impl SandboxStore for FakeSandboxStore {
         {
             return Err(synthetic_transport_error("lost delete response"));
         }
-        Ok(())
+        Ok(DeleteOutcome::Deleted)
     }
 }
 

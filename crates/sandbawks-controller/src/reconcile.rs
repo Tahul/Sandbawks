@@ -2243,18 +2243,52 @@ async fn unbound_resume_trigger(
     }
 }
 
-/// Mark a resume as waiting for capacity (design A3). Sets `AwaitingCapacity=True`
-/// once, so steady-state passes don't write status.
+/// Try to free capacity for a resume Pod the scheduler reports `Unschedulable`
+/// past the eviction grace (resume-unschedulable design A3 and B1-B3).
+///
+/// In order:
+///
+/// 1. Set `AwaitingCapacity=True` once, before any delete. The owning pool
+///    watches its labelled members, so the delete below wakes it, and it must
+///    already see the hold (design B4) or it would refill the freed slot.
+/// 2. Run only for a sandbox controlled by a `SandboxWarmPool`.
+/// 3. List the pool's members. At most one eviction in flight per resuming
+///    sandbox (design B3; kube-runtime never reconciles one Sandbox
+///    concurrently, and two different resumes each needing a slot may each
+///    evict one, by design). While any
+///    of them carries a `deletionTimestamp`, do nothing. That is the
+///    apiserver's own durable record of an eviction (or any other delete)
+///    whose Pod still holds capacity, so it survives a controller crash, a
+///    failed bookkeeping patch and a lost delete response alike.
+/// 4. Read the resume Pod's `spec.nodeSelector` and walk
+///    [`crate::capacity_eviction::eviction_candidates_best_first`], reading
+///    each candidate's bound Pod's `spec.nodeSelector` (the actual Pods, not
+///    today's template, which may have changed since they were created). The
+///    first candidate whose selector is a superset of the resume Pod's is
+///    deleted with its listed `resourceVersion` as a precondition. A claim that landed
+///    meanwhile wins (409) and nothing happens this pass.
+/// 5. On an acknowledged delete ([`crate::DeleteOutcome::Deleted`]), count the
+///    eviction (the metric and Event mean "acknowledged evictions": a 404
+///    [`crate::DeleteOutcome::AlreadyGone`] and a lost response, whose
+///    outcome is unknown, are neither counted nor announced) and emit a Normal `CapacityEviction`
+///    Event, then record `capacityEvictedMember` (informational: operators see
+///    which member made room; step 3 never reads it). The count and Event
+///    come first so a failing bookkeeping patch, which surfaces as an error
+///    and a requeue, cannot lose them.
+///
+/// Read and delete failures on pool members are logged at debug and retried on
+/// the next requeue: never evict on an unreadable state. The schedule deadline
+/// in [`unbound_resume_trigger`] still bounds the whole wait.
 ///
 /// # Parameters
 ///
 /// - `ctx`, `namespace`, `name`: the reconcile context and object identity.
-/// - `sandbox`: the in-memory sandbox. Its status is replaced with the patched one.
+/// - `sandbox`: the in-memory sandbox. Its status is replaced with each patched one.
 /// - `now`: the reconcile's single wall-clock read.
 ///
 /// # Errors
 ///
-/// Returns [`ControllerError::Store`] if the status patch fails.
+/// Returns [`ControllerError::Store`] if patching this sandbox's own status fails.
 async fn seek_capacity(
     ctx: &ReconcileContext,
     namespace: &str,
@@ -2276,7 +2310,161 @@ async fn seek_capacity(
             .patch_status(namespace, name, status.clone())
             .await?;
         tracing::info!(sandbox = %name, "resume Pod Unschedulable; AwaitingCapacity=True");
-        sandbox.status = Some(status);
+        sandbox.status = Some(status.clone());
+    }
+
+    let Some(pool_name) = crate::capacity_eviction::warm_pool_owner(sandbox) else {
+        tracing::debug!(sandbox = %name, "no warm-pool owner; nothing to evict");
+        return Ok(());
+    };
+
+    let members = match ctx.store.list_pool_members(namespace, &pool_name).await {
+        Ok(members) => members,
+        Err(e) => {
+            tracing::debug!(sandbox = %name, error = %e, "pool member list failed; retry on requeue");
+            return Ok(());
+        }
+    };
+    // Design B3: one eviction at a time, judged from durable apiserver state.
+    // A foreground-deleted member keeps its pool label and a
+    // `deletionTimestamp` until its Pod is gone, so its capacity is still
+    // occupied. Waiting on it (rather than on this sandbox's
+    // `capacityEvictedMember`) also covers a crash or failed patch after the
+    // delete, a lost delete response, and another resume's eviction in the
+    // same pool.
+    if let Some(terminating) = members
+        .iter()
+        .find(|m| m.metadata.deletion_timestamp.is_some())
+    {
+        tracing::debug!(
+            sandbox = %name,
+            member = ?terminating.metadata.name,
+            "a pool member is still terminating; waiting for its capacity"
+        );
+        return Ok(());
+    }
+    // Selectors come from the existing Pods, not from today's template: both
+    // Pods may predate a template edit, and a stored `nodeSelector` of `None`
+    // means "inherited at creation time", which the template no longer
+    // tells us. The resume Pod's selector is read once; if it can't be read
+    // nothing is evicted this pass.
+    let Some(resume_ref) = sandbox
+        .status
+        .as_ref()
+        .and_then(|s| s.pod_ref.as_deref())
+        .and_then(parse_pod_ref)
+    else {
+        tracing::debug!(sandbox = %name, "resume Pod ref missing; not evicting");
+        return Ok(());
+    };
+    let wanted = match ctx.adapter.pod_node_selector(&resume_ref).await {
+        Ok(Some(selector)) => selector,
+        Ok(None) => {
+            tracing::debug!(sandbox = %name, "resume Pod not found; not evicting");
+            return Ok(());
+        }
+        Err(e) => {
+            tracing::debug!(sandbox = %name, error = %e, "resume Pod read failed; retry on requeue");
+            return Ok(());
+        }
+    };
+    // Walk candidates best first; the first whose bound Pod's selector is a
+    // superset of the resume Pod's wins. A candidate whose Pod can't be read
+    // (no podRef, 404, error) is skipped.
+    let mut chosen = None;
+    for member in
+        crate::capacity_eviction::eviction_candidates_best_first(sandbox, &pool_name, &members)
+    {
+        let Some(member_ref) = member
+            .status
+            .as_ref()
+            .and_then(|s| s.pod_ref.as_deref())
+            .and_then(parse_pod_ref)
+        else {
+            continue;
+        };
+        match ctx.adapter.pod_node_selector(&member_ref).await {
+            Ok(Some(has)) if crate::capacity_eviction::node_selector_satisfied(&wanted, &has) => {
+                chosen = Some(member);
+                break;
+            }
+            Ok(_) => {}
+            Err(e) => {
+                tracing::debug!(sandbox = %name, error = %e, "member Pod read failed; skipping it");
+            }
+        }
+    }
+    let Some(candidate) = chosen else {
+        tracing::debug!(sandbox = %name, pool = %pool_name, "no evictable pool member");
+        return Ok(());
+    };
+    let (Some(candidate_name), Some(resource_version)) = (
+        candidate.metadata.name.clone(),
+        candidate.metadata.resource_version.clone(),
+    ) else {
+        tracing::debug!(sandbox = %name, "candidate lacks name or resourceVersion; skipping");
+        return Ok(());
+    };
+
+    match ctx
+        .store
+        .delete_if_unchanged(namespace, &candidate_name, &resource_version)
+        .await
+    {
+        Ok(crate::DeleteOutcome::AlreadyGone) => {
+            // Someone else removed the member after it was listed: no
+            // eviction happened here, so neither count nor announce it. The
+            // next pass re-lists and re-evaluates.
+            tracing::debug!(
+                sandbox = %name,
+                member = %candidate_name,
+                "pool member already gone before eviction; not counted"
+            );
+        }
+        Ok(crate::DeleteOutcome::Deleted) => {
+            // The apiserver acknowledged the delete: count it and emit the
+            // Event first, independent of the informational bookkeeping patch
+            // below. If that patch fails, the next pass sees the member
+            // terminating (step 3) and never reaches here again, so this is
+            // the only chance to account for the eviction.
+            tracing::info!(
+                sandbox = %name,
+                evicted = %candidate_name,
+                pool = %pool_name,
+                "deleted unclaimed warm-pool member to free capacity for resume"
+            );
+            crate::sandbox_recovery_metrics::record_recovery(
+                crate::sandbox_recovery_metrics::RecoveryOutcome::CapacityEviction,
+            );
+            if let Some(client) = &ctx.client {
+                emit_event(
+                    client.clone(),
+                    sandbox,
+                    EventType::Normal,
+                    "CapacityEviction",
+                    format!(
+                        "Deleted unclaimed warm-pool member {candidate_name} to free capacity \
+                         for this resume"
+                    ),
+                )
+                .await;
+            }
+            status.capacity_evicted_member = Some(candidate_name);
+            ctx.store
+                .patch_status(namespace, name, status.clone())
+                .await?;
+            sandbox.status = Some(status);
+        }
+        Err(StoreError::Conflict(_)) => {
+            tracing::debug!(
+                sandbox = %name,
+                member = %candidate_name,
+                "pool member changed (claimed) before eviction; skipping this pass"
+            );
+        }
+        Err(e) => {
+            tracing::debug!(sandbox = %name, error = %e, "eviction delete failed; retry on requeue");
+        }
     }
     Ok(())
 }
@@ -6402,6 +6590,14 @@ mod tests {
             "fake"
         }
 
+        async fn pod_node_selector(
+            &self,
+            _pod_ref: &sandbawks_types::PodRef,
+        ) -> Result<Option<std::collections::BTreeMap<String, String>>, sandbawks_types::RuntimeError>
+        {
+            Ok(Some(std::collections::BTreeMap::new()))
+        }
+
         async fn delete_pod(
             &self,
             pod_ref: &sandbawks_types::PodRef,
@@ -6533,6 +6729,214 @@ mod tests {
             } else {
                 result.expect(&case);
                 assert_eq!(after, reparked_status(&before), "{case}: exact clear");
+            }
+        }
+    }
+
+    /// `seek_capacity` counts one `capacity_eviction` per delete that took
+    /// effect, and none when the delete loses the race (409) or finds nothing
+    /// to evict.
+    #[tokio::test]
+    async fn seek_capacity_counts_only_effective_evictions() {
+        use crate::sandbox_recovery_metrics::{test_counts, RecoveryOutcome};
+        use k8s_openapi::apimachinery::pkg::apis::meta::v1::OwnerReference;
+
+        let store = crate::FakeSandboxStore::new();
+        let mut ctx = repark_ctx(FlakyDeleteAdapter::failing_first(0));
+        ctx.store = Arc::new(store.clone());
+        // Lenient fake: the canned default template resolves `tpl`.
+        ctx.templates = Arc::new(crate::FakeSandboxTemplateStore::new());
+        let mut claimed = sandbox_with(60, false, Some(created_at()));
+        claimed.metadata.owner_references = Some(vec![OwnerReference {
+            api_version: "sandbawks.dev/v1alpha1".into(),
+            kind: "SandboxWarmPool".into(),
+            name: "p".into(),
+            uid: "pool-uid".into(),
+            controller: Some(true),
+            block_owner_deletion: Some(true),
+        }]);
+        claimed.status = Some(SandboxStatus {
+            phase: SandboxPhase::Resuming,
+            pod_ref: Some("default/sbx-test-pod".into()),
+            ..SandboxStatus::default()
+        });
+        store.insert(claimed.clone());
+        let mut member = sandbox_with(60, false, Some(created_at()));
+        member.metadata.name = Some("sbx-p-1".into());
+        member.metadata.resource_version = Some("7".into());
+        member.metadata.labels = Some(std::collections::BTreeMap::from([(
+            sandbawks_types::WARM_POOL_LABEL.to_owned(),
+            "p".to_owned(),
+        )]));
+        member.status = Some(SandboxStatus {
+            assigned_node: Some("node-a".into()),
+            pod_ref: Some("default/sbx-p-1-pod".into()),
+            ..SandboxStatus::default()
+        });
+        store.insert(member);
+        let counted = test_counts::get(RecoveryOutcome::CapacityEviction);
+
+        store.arm_delete_conflict("sbx-p-1");
+        super::seek_capacity(&ctx, "default", &mut claimed, "sbx-test", Utc::now())
+            .await
+            .expect("lost race is not an error");
+        assert_eq!(test_counts::get(RecoveryOutcome::CapacityEviction), counted);
+
+        // The armed conflict persists on `store`, so rerun against a fresh
+        // store holding the same two objects.
+        let fresh = crate::FakeSandboxStore::new();
+        fresh.insert(store.peek("sbx-test").expect("claimed"));
+        fresh.insert(store.peek("sbx-p-1").expect("member"));
+        ctx.store = Arc::new(fresh.clone());
+        super::seek_capacity(&ctx, "default", &mut claimed, "sbx-test", Utc::now())
+            .await
+            .expect("eviction succeeds");
+        assert_eq!(
+            test_counts::get(RecoveryOutcome::CapacityEviction) - counted,
+            1
+        );
+        assert_eq!(*fresh.deleted.lock().expect("poisoned"), vec!["sbx-p-1"]);
+    }
+
+    /// The counter records an effective eviction even when the informational
+    /// `capacityEvictedMember` patch fails afterwards, and a retry does not
+    /// count it again (the member is still terminating).
+    #[tokio::test]
+    async fn seek_capacity_counts_eviction_when_bookkeeping_patch_fails() {
+        use crate::sandbox_recovery_metrics::{test_counts, RecoveryOutcome};
+        use k8s_openapi::apimachinery::pkg::apis::meta::v1::OwnerReference;
+
+        let store = crate::FakeSandboxStore::new();
+        let mut ctx = repark_ctx(FlakyDeleteAdapter::failing_first(0));
+        ctx.store = Arc::new(store.clone());
+        // Lenient fake: the canned default template resolves `tpl`.
+        ctx.templates = Arc::new(crate::FakeSandboxTemplateStore::new());
+        let mut claimed = sandbox_with(60, false, Some(created_at()));
+        claimed.metadata.owner_references = Some(vec![OwnerReference {
+            api_version: "sandbawks.dev/v1alpha1".into(),
+            kind: "SandboxWarmPool".into(),
+            name: "p".into(),
+            uid: "pool-uid".into(),
+            controller: Some(true),
+            block_owner_deletion: Some(true),
+        }]);
+        // AwaitingCapacity already set, so the only status patch is the
+        // eviction's bookkeeping record.
+        let mut status = SandboxStatus {
+            phase: SandboxPhase::Resuming,
+            pod_ref: Some("default/sbx-test-pod".into()),
+            ..SandboxStatus::default()
+        };
+        upsert_condition(
+            &mut status,
+            AWAITING_CAPACITY_CONDITION,
+            "True",
+            INSUFFICIENT_CAPACITY_REASON,
+            "waiting",
+            Utc::now(),
+        );
+        claimed.status = Some(status);
+        store.insert(claimed.clone());
+        let mut member = sandbox_with(60, false, Some(created_at()));
+        member.metadata.name = Some("sbx-p-1".into());
+        member.metadata.resource_version = Some("7".into());
+        member.metadata.labels = Some(std::collections::BTreeMap::from([(
+            sandbawks_types::WARM_POOL_LABEL.to_owned(),
+            "p".to_owned(),
+        )]));
+        member.status = Some(SandboxStatus {
+            assigned_node: Some("node-a".into()),
+            pod_ref: Some("default/sbx-p-1-pod".into()),
+            ..SandboxStatus::default()
+        });
+        store.insert(member);
+        let counted = test_counts::get(RecoveryOutcome::CapacityEviction);
+
+        store.arm_patch_status_failure("sbx-test");
+        let result =
+            super::seek_capacity(&ctx, "default", &mut claimed, "sbx-test", Utc::now()).await;
+        assert!(result.is_err(), "the failed record still surfaces");
+        assert_eq!(
+            test_counts::get(RecoveryOutcome::CapacityEviction) - counted,
+            1,
+            "the delete took effect, so it is counted"
+        );
+
+        super::seek_capacity(&ctx, "default", &mut claimed, "sbx-test", Utc::now())
+            .await
+            .expect("retry pass waits on the terminating member");
+        assert_eq!(
+            test_counts::get(RecoveryOutcome::CapacityEviction) - counted,
+            1,
+            "a retry must not count the same eviction again"
+        );
+    }
+
+    /// The counter means "acknowledged evictions": a member that vanished
+    /// between the list and the delete (404) is not counted, and a lost delete
+    /// response (unknown outcome) is not counted on that pass nor on the retry
+    /// that finds the member terminating.
+    #[tokio::test]
+    async fn seek_capacity_does_not_count_already_gone_or_unacknowledged_deletes() {
+        use crate::sandbox_recovery_metrics::{test_counts, RecoveryOutcome};
+        use k8s_openapi::apimachinery::pkg::apis::meta::v1::OwnerReference;
+
+        for case in ["already_gone", "lost_response"] {
+            let store = crate::FakeSandboxStore::new();
+            let mut ctx = repark_ctx(FlakyDeleteAdapter::failing_first(0));
+            ctx.store = Arc::new(store.clone());
+            let mut claimed = sandbox_with(60, false, Some(created_at()));
+            claimed.metadata.owner_references = Some(vec![OwnerReference {
+                api_version: "sandbawks.dev/v1alpha1".into(),
+                kind: "SandboxWarmPool".into(),
+                name: "p".into(),
+                uid: "pool-uid".into(),
+                controller: Some(true),
+                block_owner_deletion: Some(true),
+            }]);
+            let mut status = SandboxStatus {
+                phase: SandboxPhase::Resuming,
+                pod_ref: Some("default/sbx-test-pod".into()),
+                ..SandboxStatus::default()
+            };
+            upsert_condition(
+                &mut status,
+                AWAITING_CAPACITY_CONDITION,
+                "True",
+                INSUFFICIENT_CAPACITY_REASON,
+                "waiting",
+                Utc::now(),
+            );
+            claimed.status = Some(status);
+            store.insert(claimed.clone());
+            let mut member = sandbox_with(60, false, Some(created_at()));
+            member.metadata.name = Some("sbx-p-1".into());
+            member.metadata.resource_version = Some("7".into());
+            member.metadata.labels = Some(std::collections::BTreeMap::from([(
+                sandbawks_types::WARM_POOL_LABEL.to_owned(),
+                "p".to_owned(),
+            )]));
+            member.status = Some(SandboxStatus {
+                assigned_node: Some("node-a".into()),
+                pod_ref: Some("default/sbx-p-1-pod".into()),
+                ..SandboxStatus::default()
+            });
+            store.insert(member);
+            match case {
+                "already_gone" => store.arm_vanish_before_delete("sbx-p-1"),
+                _ => store.arm_delete_response_lost("sbx-p-1"),
+            }
+            let counted = test_counts::get(RecoveryOutcome::CapacityEviction);
+
+            for pass in 0..2 {
+                super::seek_capacity(&ctx, "default", &mut claimed, "sbx-test", Utc::now())
+                    .await
+                    .unwrap_or_else(|e| panic!("{case} pass {pass}: {e}"));
+                assert_eq!(
+                    test_counts::get(RecoveryOutcome::CapacityEviction),
+                    counted,
+                    "{case} pass {pass}: not an acknowledged eviction"
+                );
             }
         }
     }
