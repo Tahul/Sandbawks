@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "79ac8b4498285c3d05a6cfe8dd54d70639d2b35d3c5687dc4b7d9d8e0fa29062"
   },
-  "next_evidence_seq": 764,
+  "next_evidence_seq": 767,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b4fed7ab4b582fd67c69a8f1af8a749c7dd14b555f0dd7d67ece47ae2bb9ea31"
+    "mac": "4d8810006973c852852d62e1617514e04f639856906989407edd9cf5907fea0b"
   },
   "claims": [
     {
@@ -37745,6 +37745,28 @@
             "by": "server",
             "mac": "771e50bf23d2312ac12828182056a3690764f32759235bd1a1146a2d47ddf99b"
           }
+        },
+        {
+          "id": "EVD-0765",
+          "kind": "test",
+          "locator": "warm_pool::tests::refill_not_held_by_a_non_true_awaiting_capacity_condition (check2.log:865)",
+          "summary": "AwaitingCapacity with status False and Unknown on a live Resuming sandbox does not hold refills; the test failed when the status check was dropped (target/i89-logs/mutation-fail.log).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1730,
+                "end": 1745
+              },
+              "commit": "35144e2bf189af2b0591274c14261c88922b4689"
+            }
+          },
+          "recorded_at": "2026-12-03T15:26:07.092344824Z",
+          "seal": {
+            "by": "server",
+            "mac": "65dc5d6e5c4eaf2b195ca6b76045ba800e4b8ba223fc0166ef2d622c13d5eac0"
+          }
         }
       ],
       "verdicts": [
@@ -37761,13 +37783,26 @@
             "by": "server",
             "mac": "1217ea65d792350ad93914aaa2ff8704128021464c69c2e7acc070d3fd1c1814"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Code at refill_held plus direct tests for each branch, now including a non-True AwaitingCapacity status.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0765"
+          ],
+          "recorded_at": "2026-12-03T15:26:11.256283791Z",
+          "seal": {
+            "by": "server",
+            "mac": "c05e2c090a6b246f7f110cc2e1d4516c75d7cf7005b83194b5e299d0909931a1"
+          }
         }
       ],
       "created_at": "2026-12-03T15:23:23.067883876Z",
-      "updated_at": "2026-12-03T15:24:08.656202734Z",
+      "updated_at": "2026-12-03T15:26:11.256283791Z",
       "seal": {
         "by": "server",
-        "mac": "9d0c59a4a469ab61bec7754c61179bdba30adad33988a5eaa2b2a2f3b644ad26"
+        "mac": "4404314022d32970cf14615c69ef0665f252637bbb7b640de416682de06162f7"
       }
     },
     {
@@ -37967,6 +38002,28 @@
             "by": "server",
             "mac": "f204a0ff0df71126879fd3a5557c6aba35e49e5e6d0bf7f7ab40bc7205c74fb9"
           }
+        },
+        {
+          "id": "EVD-0764",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller --test warm_pool_store_kube (target/i89-logs/check2.log:1213)",
+          "summary": "KubeWarmPoolStore::list_owned runs against a tower_test mock client: GET on the namespaced sandboxes path, no labelSelector, and only controller-uid-owned sandboxes (claimed and labelled) are returned; other-pool, non-controller refs and unowned are filtered. Mutating the controller check made it fail (target/i89-logs/mutation-fail-kube.log).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/warm_pool_store_kube.rs",
+              "lines": {
+                "start": 58,
+                "end": 95
+              },
+              "commit": "35144e2bf189af2b0591274c14261c88922b4689"
+            }
+          },
+          "recorded_at": "2026-12-03T15:26:07.043388440Z",
+          "seal": {
+            "by": "server",
+            "mac": "119154f86748246926dd4f9ea91a5d9ae83a4f1f8c8ba57a812c7ff816e58178"
+          }
         }
       ],
       "verdicts": [
@@ -37982,18 +38039,31 @@
             "by": "server",
             "mac": "85caf2b9650b1d131c8826fc38bb8655fc7c260d2852b62fbb420788a296102c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The kube list_owned is now exercised against a mocked client (request path, no label selector, controller-uid filtering), not only inspected.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0764"
+          ],
+          "recorded_at": "2026-12-03T15:26:11.222712272Z",
+          "seal": {
+            "by": "server",
+            "mac": "f70dc1e373ab951362c36812389b0fcfb0bc22d998a9e9dc86e63b03e83ca1f1"
+          }
         }
       ],
       "created_at": "2026-12-03T15:23:23.067883876Z",
-      "updated_at": "2026-12-03T15:24:08.766801389Z",
+      "updated_at": "2026-12-03T15:26:11.222712272Z",
       "seal": {
         "by": "server",
-        "mac": "67d88327464ebff6cc4e1e01bc99c8b16ee9e4ee2ba2c47e1fdf72b1301d94e1"
+        "mac": "9ae139c0e0c4489796920fb52baeb3c9d0d57979615b296e35391ac344fa1c50"
       }
     },
     {
       "id": "CLM-0504",
-      "statement": "just check passes on HEAD with 1311 tests passed and 0 failed (evidence log target/i89-logs/check.log).",
+      "statement": "`just check` on the final branch head passes with 1313 tests passed and 0 failed (target/i89-logs/check2.log).",
       "kind": "functional",
       "level": "artifact",
       "integrity_level": 2,
@@ -38024,6 +38094,18 @@
             "by": "server",
             "mac": "32d6cd43ec6e85b88e429950fbf69145a66f67e7098da054b03cea985af06814"
           }
+        },
+        {
+          "id": "EVD-0766",
+          "kind": "log",
+          "locator": "target/i89-logs/check2.log",
+          "summary": "Summing every \"test result\" line of the just check run on the follow-up commit gives 1313 passed, 0 failed; exit status 0.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:26:17.595558124Z",
+          "seal": {
+            "by": "server",
+            "mac": "be70d59e71958a8654804a8ca8d35c7d0229cc81798b0077b522d7228933b8b6"
+          }
         }
       ],
       "verdicts": [
@@ -38039,13 +38121,26 @@
             "by": "server",
             "mac": "e96a61e59e02fb9c70ca24534a3f86653e77d096301d1bc849ac2e62db3bb29b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "check2.log sums to 1313 passed, 0 failed on the final head's code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0766"
+          ],
+          "recorded_at": "2026-12-03T15:26:20.447693960Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8fdf60003cb69baf399e24412a177cb28189fc794e63418d0768aface02fb23"
+          }
         }
       ],
       "created_at": "2026-12-03T15:23:23.067883876Z",
-      "updated_at": "2026-12-03T15:24:08.797621641Z",
+      "updated_at": "2026-12-03T15:26:20.447693960Z",
       "seal": {
         "by": "server",
-        "mac": "48f3723ce955ac55e690bd2c0ba9d808aa7759cb1984954d2a69d753d99ee703"
+        "mac": "67e0ea2ee34bfa2b10af6a0334b0f705d470e673fd0879c73c2225d9e5cf7e60"
       }
     },
     {
