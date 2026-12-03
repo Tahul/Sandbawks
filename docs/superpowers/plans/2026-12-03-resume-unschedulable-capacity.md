@@ -546,6 +546,8 @@ cargo test -p sandbawks-controller
 
 Expected: all pass. The existing `filesystem_resume_*` and recovery tests are unchanged in behaviour.
 
+> **Corrected (issue #86, 2026-12-03).** The promotion test uses `FakeRuntimeAdapter::new("fake").with_scheduled_node("node-a")` (scheduled, Ready, serving) rather than the bare default, and a snapshot-mode twin (`snapshot_promotion_to_running_clears_resume_capacity_state`) was added so both persistence modes are tested directly. Both share `assert_promotion_clears_capacity_state` in `tests/resume_capacity.rs`. Extra unit tests cover the gate's never-parked, malformed-stamp and no-baseline branches and the helper's no-condition and `AwaitingCapacity`-only branches. The production code is as written above.
+
 - [ ] **Step 5: Commit.**
 
 ```bash
