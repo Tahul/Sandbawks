@@ -3211,6 +3211,19 @@ fn phase_transition_event(
             "EvictionRecovery",
             format!("Pod evicted with no snapshot — re-provisioning ({message})"),
         ),
+        Trigger::ResumeUnschedulable { message } => match from {
+            // The re-drive self-loop: only the Pod delete is being retried.
+            SandboxPhase::Paused => (
+                EventType::Warning,
+                "ReparkCleanupRetried",
+                format!("Retrying deletion of the unschedulable resume Pod ({message})"),
+            ),
+            _ => (
+                EventType::Warning,
+                "ResumeUnschedulable",
+                format!("Resume Pod could not be scheduled; sandbox re-parked ({message})"),
+            ),
+        },
         Trigger::Failure { reason, message } => (
             EventType::Warning,
             "Failed",
@@ -4148,6 +4161,43 @@ async fn dispatch(
             crate::sandbox_recovery_metrics::record_recovery(
                 crate::sandbox_recovery_metrics::RecoveryOutcome::RecoveredToRunning,
             );
+            Ok(())
+        }
+        Action::ReparkUnschedulable => {
+            // Resume-unschedulable design A4. The invariant-#1 patch already
+            // committed `Paused` and the `ResumeBlocked` condition, so if the
+            // delete below fails the sandbox stays parked with a surviving
+            // Pod, and `repark_redrive_trigger` re-drives this arm on a later
+            // pass.
+            //
+            // Count the committed `Resuming -> Paused` transition here, before
+            // the fallible delete: `sandbox` is the pre-patch object, so only
+            // the first dispatch observes `Resuming`. A failed delete must not
+            // lose the count, because the re-drive observes `Paused` and is
+            // deliberately not counted.
+            if current_phase(sandbox) == SandboxPhase::Resuming {
+                crate::sandbox_recovery_metrics::record_recovery(
+                    crate::sandbox_recovery_metrics::RecoveryOutcome::ResumeReparked,
+                );
+            }
+            // `delete_pod` treats a 404 as success and waits until the
+            // apiserver confirms the Pod is gone.
+            if let Some(pr) = new_status.pod_ref.as_deref().and_then(parse_pod_ref) {
+                tracing::warn!(
+                    sandbox = %name,
+                    pod = %pr.name,
+                    "deleting unschedulable resume Pod; re-parking Sandbox"
+                );
+                ctx.adapter.delete_pod(&pr).await?;
+            }
+            // Only the Pod's identity goes. PVCs, `snapshotRef` and every
+            // other persisted field stay, so the next resume starts from the
+            // same state.
+            new_status.pod_ref = None;
+            new_status.pod_uid = None;
+            new_status.envd_address = None;
+            new_status.assigned_node = None;
+            new_status.pod_status = None;
             Ok(())
         }
         Action::GcOrphanedPod => {
@@ -5550,6 +5600,241 @@ mod tests {
         assert!(
             note.contains(msg),
             "note must include eviction detail; got: {note}"
+        );
+    }
+
+    #[test]
+    fn resume_unschedulable_yields_warning_naming_the_cause() {
+        let msg = "0/1 nodes are available: 1 Insufficient cpu.";
+        let (ty, reason, note) = phase_transition_event(
+            SandboxPhase::Resuming,
+            SandboxPhase::Paused,
+            &Trigger::ResumeUnschedulable {
+                message: msg.into(),
+            },
+        );
+        assert_eq!(ty, EventType::Warning);
+        assert_eq!(reason, "ResumeUnschedulable");
+        assert!(
+            note.contains(msg),
+            "note must carry the scheduler message; got: {note}"
+        );
+
+        let (ty, reason, _) = phase_transition_event(
+            SandboxPhase::Paused,
+            SandboxPhase::Paused,
+            &Trigger::ResumeUnschedulable {
+                message: msg.into(),
+            },
+        );
+        assert_eq!(ty, EventType::Warning);
+        assert_eq!(reason, "ReparkCleanupRetried");
+    }
+
+    /// `delete_pod` double for the re-park dispatch tests: fails the first
+    /// `failures` calls with a transient error, then succeeds, and records
+    /// every Pod name it was asked to delete.
+    struct FlakyDeleteAdapter {
+        failures: std::sync::atomic::AtomicUsize,
+        deleted: std::sync::Mutex<Vec<String>>,
+    }
+
+    impl FlakyDeleteAdapter {
+        fn failing_first(failures: usize) -> Arc<Self> {
+            Arc::new(Self {
+                failures: std::sync::atomic::AtomicUsize::new(failures),
+                deleted: std::sync::Mutex::default(),
+            })
+        }
+
+        fn calls(&self) -> usize {
+            self.deleted.lock().expect("lock").len()
+        }
+    }
+
+    #[async_trait::async_trait]
+    impl sandbawks_types::RuntimeAdapter for FlakyDeleteAdapter {
+        fn runtime_class(&self) -> &str {
+            "fake"
+        }
+
+        async fn delete_pod(
+            &self,
+            pod_ref: &sandbawks_types::PodRef,
+        ) -> Result<(), sandbawks_types::RuntimeError> {
+            use std::sync::atomic::Ordering;
+            self.deleted
+                .lock()
+                .expect("lock")
+                .push(pod_ref.name.clone());
+            let remaining = self.failures.load(Ordering::SeqCst);
+            if remaining > 0 {
+                self.failures.store(remaining - 1, Ordering::SeqCst);
+                return Err(sandbawks_types::RuntimeError::Transient(
+                    "apiserver unavailable".into(),
+                ));
+            }
+            Ok(())
+        }
+    }
+
+    fn repark_ctx(adapter: Arc<FlakyDeleteAdapter>) -> ReconcileContext {
+        ReconcileContext {
+            store: Arc::new(crate::FakeSandboxStore::new()),
+            adapter,
+            snapshot_jobs: Arc::new(crate::FakeSnapshotJobStore::new()),
+            templates: Arc::new(crate::FakeSandboxTemplateStore::strict()),
+            client: None,
+            pvc_retention: PvcRetentionConfig::default(),
+            usage_sink: Arc::new(crate::usage::NoopUsageSink),
+            usage_spill: Arc::new(crate::usage_spill::NoopUsageSpillQueue),
+        }
+    }
+
+    /// An unschedulable resume as the reconcile sees it: the Pod identity is
+    /// stamped, and the durable state (snapshot, staging path, counters) is
+    /// set so a test can prove the re-park leaves it alone.
+    fn reparking_sandbox(phase: SandboxPhase, pod_ref: Option<&str>) -> Sandbox {
+        let mut sb = sandbox_with(60, false, Some(created_at()));
+        sb.status = Some(SandboxStatus {
+            phase,
+            pod_ref: pod_ref.map(str::to_owned),
+            pod_uid: Some("uid-1".into()),
+            envd_address: Some("10.0.0.1:49983".into()),
+            assigned_node: Some("node-a".into()),
+            pod_status: Some(sandbawks_types::PodStatusSummary {
+                phase: "Pending".into(),
+                reason: Some("Unschedulable".into()),
+                message: Some("0/1 nodes are available".into()),
+            }),
+            snapshot_ref: Some("s3://bucket/snap".into()),
+            snapshot_job_ref: Some("job-1".into()),
+            restore_staging_path: Some("/var/lib/stage/sbx".into()),
+            resume_restart_count: 2,
+            resume_last_attempt: Some("2026-12-03T00:00:00Z".into()),
+            last_transition_time: Some("2026-12-03T00:00:00Z".into()),
+            ..SandboxStatus::default()
+        });
+        sb
+    }
+
+    /// The status a successful re-park must produce: exactly the Pod identity
+    /// fields cleared, everything else (snapshot, staging, counters) intact.
+    fn reparked_status(before: &SandboxStatus) -> SandboxStatus {
+        SandboxStatus {
+            pod_ref: None,
+            pod_uid: None,
+            envd_address: None,
+            assigned_node: None,
+            pod_status: None,
+            ..before.clone()
+        }
+    }
+
+    async fn run_repark(
+        ctx: &ReconcileContext,
+        sb: &Sandbox,
+    ) -> (SandboxStatus, Result<(), super::DispatchError>) {
+        let mut new_status = sb.status.clone().expect("status");
+        let r = super::dispatch(
+            ctx,
+            "default",
+            sb,
+            crate::state_machine::Action::ReparkUnschedulable,
+            &mut new_status,
+            Utc::now(),
+        )
+        .await;
+        (new_status, r)
+    }
+
+    /// Table over the observed phase (`Resuming` first park, `Paused`
+    /// re-drive) and delete outcome. Success clears exactly the identity
+    /// fields; failure keeps the identity and surfaces the adapter error. The
+    /// counter moves only on the `Resuming` edge, and a failed delete does
+    /// not lose it.
+    #[tokio::test]
+    async fn repark_dispatch_table_phase_by_delete_outcome() {
+        use crate::sandbox_recovery_metrics::{test_counts, RecoveryOutcome};
+        // (observed phase, delete fails, expected counter increment)
+        let cases = [
+            (SandboxPhase::Resuming, false, 1),
+            (SandboxPhase::Resuming, true, 1),
+            (SandboxPhase::Paused, false, 0),
+            (SandboxPhase::Paused, true, 0),
+        ];
+        for (phase, delete_fails, increment) in cases {
+            let adapter = FlakyDeleteAdapter::failing_first(usize::from(delete_fails));
+            let ctx = repark_ctx(adapter.clone());
+            let sb = reparking_sandbox(phase, Some("ns/sbx-test-restore"));
+            let before = sb.status.clone().expect("status");
+            let counted = test_counts::get(RecoveryOutcome::ResumeReparked);
+
+            let (after, result) = run_repark(&ctx, &sb).await;
+
+            let case = format!("{phase:?} delete_fails={delete_fails}");
+            assert_eq!(adapter.calls(), 1, "{case}: one delete attempt");
+            assert_eq!(
+                test_counts::get(RecoveryOutcome::ResumeReparked) - counted,
+                increment,
+                "{case}: counter increment"
+            );
+            if delete_fails {
+                let err = result.expect_err(&case);
+                assert!(
+                    err.to_string().contains("apiserver unavailable"),
+                    "{case}: {err}"
+                );
+                assert_eq!(after, before, "{case}: failed delete keeps Pod identity");
+            } else {
+                result.expect(&case);
+                assert_eq!(after, reparked_status(&before), "{case}: exact clear");
+            }
+        }
+    }
+
+    /// An absent Pod (no `podRef`, or the delete already satisfied) is
+    /// harmless: no adapter call for the former, success for the latter.
+    #[tokio::test]
+    async fn repark_dispatch_without_pod_ref_is_harmless() {
+        let adapter = FlakyDeleteAdapter::failing_first(0);
+        let ctx = repark_ctx(adapter.clone());
+        let sb = reparking_sandbox(SandboxPhase::Paused, None);
+        let before = sb.status.clone().expect("status");
+
+        let (after, result) = run_repark(&ctx, &sb).await;
+
+        result.expect("no Pod to delete is not an error");
+        assert_eq!(adapter.calls(), 0, "no podRef, so no delete call");
+        assert_eq!(after, reparked_status(&before));
+    }
+
+    /// The first delete fails, the re-drive (observed phase now `Paused`)
+    /// succeeds: the re-park is counted exactly once overall.
+    #[tokio::test]
+    async fn repark_counted_once_when_first_delete_fails_and_retry_succeeds() {
+        use crate::sandbox_recovery_metrics::{test_counts, RecoveryOutcome};
+        let adapter = FlakyDeleteAdapter::failing_first(1);
+        let ctx = repark_ctx(adapter.clone());
+        let counted = test_counts::get(RecoveryOutcome::ResumeReparked);
+
+        let first = reparking_sandbox(SandboxPhase::Resuming, Some("ns/sbx-test-restore"));
+        let (kept, r) = run_repark(&ctx, &first).await;
+        r.expect_err("first delete fails");
+        assert!(
+            kept.pod_ref.is_some(),
+            "identity kept so the re-drive can retry"
+        );
+
+        let redrive = reparking_sandbox(SandboxPhase::Paused, Some("ns/sbx-test-restore"));
+        let (_, r) = run_repark(&ctx, &redrive).await;
+        r.expect("retry succeeds");
+
+        assert_eq!(adapter.calls(), 2);
+        assert_eq!(
+            test_counts::get(RecoveryOutcome::ResumeReparked) - counted,
+            1,
+            "exactly one resume_reparked increment"
         );
     }
 
