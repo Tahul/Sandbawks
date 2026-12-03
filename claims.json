@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 426,
+  "next_claim_seq": 427,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "9ec6e9fde38d4f604d7f6b5e37e2bb05f8f74cfac0bcca74ff8f3035425b262f"
+    "mac": "14215f88bce6617b488964ab3db4832d153de825b28b1aa0927e341baff41135"
   },
-  "next_evidence_seq": 651,
+  "next_evidence_seq": 653,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "4d490850b9e18aeed3859b751d85ea3694b8fa6b0367876188fbbff4d9175dad"
+    "mac": "aa1516e5fb445028cdc29f69791581141ec71be1cba11db14303fce2e4e8e36e"
   },
   "claims": [
     {
@@ -32177,7 +32177,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Scope statement omitted claims.json; superseded by CLM-0426 after review of PR #92.",
+        "retired_at": "2026-12-03T13:31:40.931232174Z"
       },
       "evidence": [
         {
@@ -32209,10 +32211,10 @@
         }
       ],
       "created_at": "2026-12-03T13:29:04.532674005Z",
-      "updated_at": "2026-12-03T13:29:55.488382407Z",
+      "updated_at": "2026-12-03T13:31:40.931232174Z",
       "seal": {
         "by": "server",
-        "mac": "b9e9bf0216726e0e6b72eb270d09d7a7ff6c59ed463d401f6cec55a0c5cee05e"
+        "mac": "1821023380760b79a32ac301db8722b804560e3015a4e7febbdc92cfae47cdfb"
       }
     },
     {
@@ -32276,6 +32278,76 @@
       "seal": {
         "by": "server",
         "mac": "5dd1448e39a785d48d2e1c748ddf536702f6dd15ada48d728e5427f3198980a1"
+      }
+    },
+    {
+      "id": "CLM-0426",
+      "statement": "The change makes no controller behaviour change: the diff touches only sandbawks-types (src, tests), the regenerated Sandbox CRD, a changelog note and the claims.json ledger update, and every non-test hunk in sandbox.rs and lib.rs is a new field, constant, re-export or method.",
+      "kind": "constraint",
+      "level": "artifact",
+      "verification_method": "analysis",
+      "source": "PR body: \"No controller behaviour changes.\" (scope corrected after review of PR #92)",
+      "derived_from": [
+        "CLM-0417"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs",
+        "crates/sandbawks-types/src/lib.rs"
+      ],
+      "tags": [
+        "from-issue:82",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0651",
+          "kind": "analysis",
+          "locator": "git diff --stat origin/milestone/81-resume-capacity..HEAD",
+          "summary": "Six files changed: the changelog note, claims.json, sandbawks-types src/lib.rs (re-export), src/sandbox.rs (2 fields, 3 consts, 1 method, all additive), tests/sandbox.rs, and the Sandbox CRD yaml. No controller or API crate is touched.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T13:31:40.900978577Z",
+          "seal": {
+            "by": "server",
+            "mac": "58dc5ddd4c238d250571acc168b34b73ad7ee482c75ecb492faafb2983f6db2a"
+          }
+        },
+        {
+          "id": "EVD-0652",
+          "kind": "analysis",
+          "locator": "git diff --stat origin/milestone/81-resume-capacity..HEAD (head 8cd3d6b); git diff 6e9706b..8cd3d6b --stat",
+          "summary": "Independent check: the range has 2 commits and 6 files (changelog note, claims.json, sandbawks-types lib.rs, sandbox.rs, tests/sandbox.rs, Sandbox CRD). Commit 8cd3d6b changes only claims.json. The non-test source hunks in sandbox.rs (2 fields, 3 consts, 1 method) and lib.rs (re-export) are additive, as read in the earlier review. No controller or API crate is touched.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T13:31:59.596110887Z",
+          "seal": {
+            "by": "server",
+            "mac": "72db38f51880d4f81f42073788d88d4c8c7b528ebd74044f7c7c719a6c47b865"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff stat lists exactly the six files named, with additive non-test hunks and no controller or API changes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0652",
+            "EVD-0651"
+          ],
+          "recorded_at": "2026-12-03T13:32:03.290679086Z",
+          "seal": {
+            "by": "server",
+            "mac": "60cd393992ef181221775bf73aa143f3fa6a817c43e94c27c417fab37287016c"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:31:36.851788590Z",
+      "updated_at": "2026-12-03T13:32:03.290679086Z",
+      "seal": {
+        "by": "server",
+        "mac": "49eb8618399060ae2b3e416f99b122a0badad8d41e61dac3ff44f00810c44e6f"
       }
     }
   ]
