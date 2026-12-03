@@ -138,8 +138,10 @@ it is gone and the resume Pod is still `Unschedulable`, another eviction may run
 (still bounded by the A3 deadline). Promotion or re-park clears the field.
 
 **B4. Pool refill hold.** `reconcile_pool` lists the Sandboxes the pool owns
-(including claimed ones) and creates no new members while any of them has
-`AwaitingCapacity=True`. The pool requeues on owned-Sandbox changes as it does
+(including claimed ones) and creates no new members while any of them is in
+phase `Resuming`, is not being deleted, and has `AwaitingCapacity=True`. The
+phase check means a stale condition on a sandbox that left `Resuming` some other
+way (for example folded to `Failed`) can't hold refills forever. The pool requeues on owned-Sandbox changes as it does
 today, so it refills as soon as the condition clears (the resume Pod got bound,
 or the sandbox re-parked). A refill member may then go `Pending`, which is the
 signal the autoscaler needs.
@@ -185,5 +187,6 @@ on promotion, and on re-park.
   evicts nothing), picks the youngest, skips on 409, at most
   one in flight, no-op without a pool owner.
 - `warm_pool::reconcile_pool` / `plan_pool`: no creates while an owned sandbox
-  has `AwaitingCapacity=True`; refills once it clears.
+  is `Resuming` with `AwaitingCapacity=True`; refills once it clears, and also
+  when the awaiting sandbox fails or is deleted with the condition still set.
 - envd proxy: `ResumeBlocked` changes the not-ready message.

@@ -3367,6 +3367,23 @@ Add after `resolved_defaults()`:
         assert!(refill_held(&[claimed("a", false), claimed("b", true)]));
     }
 
+    /// A stale `AwaitingCapacity=True` left on a sandbox that is no longer
+    /// actively resuming (it went `Failed`, was re-parked, or is being deleted)
+    /// must not hold refills: no resume is waiting for the capacity.
+    #[test]
+    fn refill_not_held_by_a_stale_condition_outside_resuming() {
+        for phase in [SandboxPhase::Failed, SandboxPhase::Paused, SandboxPhase::Running] {
+            let mut stale = claimed("a", true);
+            stale.status.as_mut().expect("claimed has status").phase = phase;
+            assert!(!refill_held(&[stale]), "phase {phase:?} must not hold refills");
+        }
+        let mut deleting = claimed("b", true);
+        deleting.metadata.deletion_timestamp = Some(
+            k8s_openapi::apimachinery::pkg::apis::meta::v1::Time(chrono::Utc::now()),
+        );
+        assert!(!refill_held(&[deleting]), "a deleting sandbox must not hold refills");
+    }
+
     #[test]
     fn is_controlled_by_matches_the_controller_owner_uid() {
         assert!(is_controlled_by(&claimed("a", false), "pool-uid-591"));
@@ -3400,6 +3417,24 @@ Add after `resolved_defaults()`:
         let store = FakeWarmPoolStore::new().with_defaults(resolved_defaults());
         store.insert_member(member("sbx-p-0", "p", SandboxPhase::Running));
         store.insert_member(claimed("sbx-claimed", false));
+
+        reconcile_pool(&pool("p", 2, 4), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert_eq!(store.created.lock().expect("poisoned").len(), 1);
+    }
+
+    /// Design B4: a resume that was marked awaiting capacity and then failed
+    /// (e.g. its Pod vanished and the liveness probe folded it to `Failed`)
+    /// keeps the stale condition, but the pool refills anyway.
+    #[tokio::test]
+    async fn refill_released_when_awaiting_resume_fails() {
+        let store = FakeWarmPoolStore::new().with_defaults(resolved_defaults());
+        store.insert_member(member("sbx-p-0", "p", SandboxPhase::Running));
+        let mut failed = claimed("sbx-claimed", true);
+        failed.status.as_mut().expect("claimed has status").phase = SandboxPhase::Failed;
+        store.insert_member(failed);
 
         reconcile_pool(&pool("p", 2, 4), &store)
             .await
@@ -3450,8 +3485,14 @@ pub fn is_controlled_by(sandbox: &Sandbox, owner_uid: &str) -> bool {
 }
 
 /// Whether the pool must hold refills this pass (resume-unschedulable design
-/// B4): some sandbox it owns carries `AwaitingCapacity=True`, meaning a claimed
-/// sandbox is waiting for the very capacity a refill would take.
+/// B4): some sandbox it owns is actively `Resuming`, is not being deleted, and
+/// carries `AwaitingCapacity=True`, meaning a claimed sandbox is waiting for
+/// the very capacity a refill would take.
+///
+/// The phase and deletion checks matter: the condition is cleared on bind,
+/// promotion and re-park, but a resume can also leave `Resuming` another way
+/// (for example its Pod vanishes and it folds to `Failed`). A stale condition
+/// on such a sandbox must not hold the pool's refills forever.
 ///
 /// # Parameters
 ///
@@ -3459,12 +3500,14 @@ pub fn is_controlled_by(sandbox: &Sandbox, owner_uid: &str) -> bool {
 ///
 /// # Returns
 ///
-/// `true` while any of them awaits capacity.
+/// `true` while any of them is a live resume awaiting capacity.
 pub fn refill_held(owned: &[Sandbox]) -> bool {
     owned.iter().any(|s| {
-        s.status
-            .as_ref()
-            .is_some_and(|st| st.condition_is_true(AWAITING_CAPACITY_CONDITION))
+        s.metadata.deletion_timestamp.is_none()
+            && s.status.as_ref().is_some_and(|st| {
+                st.phase == SandboxPhase::Resuming
+                    && st.condition_is_true(AWAITING_CAPACITY_CONDITION)
+            })
     })
 }
 
