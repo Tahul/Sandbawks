@@ -792,9 +792,21 @@ In `dispatch`, after the closing `}` of the `Action::GcOrphanedPod => { ... }` a
 ```rust
         Action::ReparkUnschedulable => {
             // Resume-unschedulable design A4. The invariant-#1 patch already
-            // committed `Paused` and the `ResumeBlocked` condition, so if this
-            // delete fails the sandbox stays parked with a surviving Pod, and
-            // `repark_redrive_trigger` re-drives this arm on a later pass.
+            // committed `Paused` and the `ResumeBlocked` condition, so if the
+            // delete below fails the sandbox stays parked with a surviving
+            // Pod, and `repark_redrive_trigger` re-drives this arm on a later
+            // pass.
+            //
+            // Count the committed `Resuming -> Paused` transition here, before
+            // the fallible delete: `sandbox` is the pre-patch object, so only
+            // the first dispatch observes `Resuming`. A failed delete must not
+            // lose the count, because the re-drive observes `Paused` and is
+            // deliberately not counted.
+            if current_phase(sandbox) == SandboxPhase::Resuming {
+                crate::sandbox_recovery_metrics::record_recovery(
+                    crate::sandbox_recovery_metrics::RecoveryOutcome::ResumeReparked,
+                );
+            }
             // `delete_pod` treats a 404 as success and waits until the
             // apiserver confirms the Pod is gone.
             if let Some(pr) = new_status.pod_ref.as_deref().and_then(parse_pod_ref) {
@@ -813,18 +825,13 @@ In `dispatch`, after the closing `}` of the `Action::GcOrphanedPod => { ... }` a
             new_status.envd_address = None;
             new_status.assigned_node = None;
             new_status.pod_status = None;
-            // Count the re-park once, on the `Resuming → Paused` edge, and not
-            // again on each re-drive of a failed delete.
-            if current_phase(sandbox) == SandboxPhase::Resuming {
-                crate::sandbox_recovery_metrics::record_recovery(
-                    crate::sandbox_recovery_metrics::RecoveryOutcome::ResumeReparked,
-                );
-            }
             Ok(())
         }
 ```
 
-(No probe emits `ResumeUnschedulable` until Task 4. The dispatch arm is covered end to end by the Task 4 reconcile tests.)
+> **Corrected (issue #84, 2026-12-03).** Two changes to the dispatch arm above, from review of PR #95. (1) The `ResumeReparked` increment moved from after `delete_pod` to before it. The original placement lost the count when the first `delete_pod` failed, because the re-drive observes `Paused` and the `Resuming` guard then skips it. Counting before the fallible delete counts the committed `Resuming -> Paused` transition once, and the re-drive stays uncounted. (2) The arm is now covered by direct dispatch tests in Task 3 (`repark_dispatch_table_phase_by_delete_outcome`, `repark_dispatch_without_pod_ref_is_harmless`, `repark_counted_once_when_first_delete_fails_and_retry_succeeds` in `reconcile.rs` `mod tests`), observed through the `#[cfg(test)]` `sandbox_recovery_metrics::test_counts` tally. Task 4 tests exercise the arm through the reconcile loop but need not re-prove the counter placement.
+
+(No probe emits `ResumeUnschedulable` until Task 4.)
 
 - [ ] **Step 4: Run the tests and watch them pass.**
 
