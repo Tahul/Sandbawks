@@ -70,11 +70,12 @@ pub const ANN_POD_READY: &str = "sandbawks.dev/pod-ready";
 /// `Stage`) eventually surfaces a clear terminal failure instead of spinning.
 const DEFAULT_RESUME_MAX_RESTARTS: u32 = 5;
 
-/// Default for how long a restore Pod may sit `Pending` (unscheduled) before the
-/// recovery loop treats it as lost — no node had capacity to place it — and
-/// recreates it unpinned so the scheduler re-attempts placement. Overridable via
-/// [`RESUME_SCHEDULE_DEADLINE_SECS_ENV`]; read once through
-/// [`resume_schedule_deadline`].
+/// Default for how long a resume Pod the scheduler reports `Unschedulable` may
+/// stay unbound (no node had capacity to place it) before the controller gives
+/// up and re-parks the sandbox: `Resuming -> Paused` via `ResumeUnschedulable`,
+/// with `ResumeBlocked=True`. It applies to both persistence modes, and the next
+/// client connect retries. Overridable via [`RESUME_SCHEDULE_DEADLINE_SECS_ENV`];
+/// read once through [`resume_schedule_deadline`].
 const DEFAULT_RESUME_SCHEDULE_DEADLINE: Duration = Duration::from_secs(120);
 
 /// Default for how long a *scheduled* restore Pod may stay not-Ready before the
