@@ -51,6 +51,7 @@ fn any_trigger() -> impl Strategy<Value = Trigger> {
             has_snapshot,
             message: "evicted while Running".into(),
         }),
+        "[a-z]{1,16}".prop_map(|message| Trigger::ResumeUnschedulable { message }),
         "[a-z]{1,16}".prop_map(|message| Trigger::Failure {
             reason: FailureReason::ActionFailure,
             message,
@@ -151,6 +152,9 @@ proptest! {
     /// 5. `(Pausing, PauseRequested) -> Pausing` in `filesystem` mode — the
     ///    suspend re-drive re-runs the idempotent Pod delete while the phase
     ///    stays `Pausing` (issue #606). Only reachable in filesystem mode.
+    /// 6. `(Paused, ResumeUnschedulable) -> Paused` — the re-park re-drive
+    ///    re-runs the idempotent resume-Pod delete while the sandbox stays
+    ///    `Paused` (resume-unschedulable design A4).
     #[test]
     fn no_self_loops(phase in any_phase(), trigger in any_trigger(), mode in any_mode()) {
         if let Some((next, _)) = transition(phase, trigger.clone(), mode) {
@@ -165,6 +169,7 @@ proptest! {
                         | (SandboxPhase::Resuming, Trigger::RestorePodLost)
                         | (SandboxPhase::Pausing, Trigger::PauseRetry)
                         | (SandboxPhase::Failed, Trigger::FailedPodOrphaned)
+                        | (SandboxPhase::Paused, Trigger::ResumeUnschedulable { .. })
                 )
             {
                 prop_assert_eq!(next, phase);

@@ -254,6 +254,22 @@ pub enum Trigger {
         /// Kubelet resource-detail text, surfaced on the recovery condition.
         message: String,
     },
+    /// The resume Pod stayed unbound past the schedule deadline
+    /// (resume-unschedulable design A3/A4), or a previous re-park left the Pod
+    /// behind and its delete must be re-driven.
+    ///
+    /// Folds `Resuming` (and the `Paused` re-drive) into
+    /// [`Action::ReparkUnschedulable`]: delete the Pod and wait in `Paused`
+    /// with every piece of persisted state intact. `message` carries the
+    /// scheduler's explanation (for example
+    /// `0/3 nodes are available: 3 Insufficient cpu.`) for the `ResumeBlocked`
+    /// condition and the Event. The state machine ignores it, as it ignores
+    /// [`Self::Failure`]'s `message`.
+    ResumeUnschedulable {
+        /// Scheduler or controller explanation recorded on `ResumeBlocked`.
+        message: String,
+    },
+
     /// Any unrecoverable error during pod creation, pause, or resume.
     ///
     /// `reason` carries the bounded [`FailureReason`] label so the metrics module
@@ -344,6 +360,13 @@ pub enum Action {
     /// recovery probe no longer re-fires, so the Sandbox is now genuinely
     /// terminal.
     GcOrphanedPod,
+    /// Re-park a resume that could not be scheduled (resume-unschedulable
+    /// design A4): delete the resume Pod, clear its identity fields, and leave
+    /// the sandbox `Paused` with its PVCs and `snapshotRef` intact. Running it
+    /// against a Pod that is already gone is a no-op, which the
+    /// `(Paused, ResumeUnschedulable)` re-drive relies on.
+    ReparkUnschedulable,
+
     /// Record an unrecoverable failure in `status.conditions`.
     ///
     /// Carries the same `reason` the triggering [`Trigger::Failure`] named so the
@@ -377,6 +400,7 @@ impl Action {
             Self::Terminate => "terminate",
             Self::RecoverToRunning => "recover_to_running",
             Self::GcOrphanedPod => "gc_orphaned_pod",
+            Self::ReparkUnschedulable => "repark_unschedulable",
             Self::RecordFailure { .. } => "record_failure",
         }
     }
@@ -521,6 +545,11 @@ pub fn transition(
         // snapshot path below.
         (Paused, ResumeRequested) => Some((Resuming, resume_action(mode))),
         (Paused, KillRequested) => Some((Terminating, Action::Terminate)),
+        // Resume-unschedulable design A4, re-drive: a re-park whose Pod delete
+        // failed still committed `Paused` first (invariant #1). The reconcile
+        // re-emits `ResumeUnschedulable` while a Pod survives, and this
+        // self-loop re-runs the idempotent delete.
+        (Paused, ResumeUnschedulable { .. }) => Some((Paused, Action::ReparkUnschedulable)),
 
         // Resuming ────────────────────────────────────────────────
         //
@@ -547,6 +576,12 @@ pub fn transition(
         (Resuming, StageComplete) => Some((Resuming, Action::Noop)),
         (Resuming, RestorePodLost) => Some((Resuming, Action::CreateRestorePod)),
         (Resuming, PodReady) => Some((Running, Action::ResumeToRunning)),
+        // Resume-unschedulable design A3/A4: the resume Pod stayed unbound past
+        // the schedule deadline. Recreating it can't help, because placement
+        // constraints are unchanged. Drop it and wait in `Paused`. Both
+        // persistence modes take this edge. Nothing is staged before
+        // `NodeAssigned`, so nothing is lost.
+        (Resuming, ResumeUnschedulable { .. }) => Some((Paused, Action::ReparkUnschedulable)),
         (Resuming, Failure { reason, message }) => {
             Some((Failed, Action::RecordFailure { reason, message }))
         }
