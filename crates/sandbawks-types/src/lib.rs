@@ -48,7 +48,8 @@ pub use sandbox::{
     SandboxSpec, SandboxStatus, ServiceReady, ServiceSpec, Toleration,
     UnsupportedContainerSecurityContext, UnsupportedPersistenceMode, VctMergeOutcome,
     VctSuppression, VctSuppressionReason, VolumeClaimSpec, VolumeClaimTemplate,
-    VolumeClaimTemplateMetadata, VolumeClaimTemplatesPolicy,
+    VolumeClaimTemplateMetadata, VolumeClaimTemplatesPolicy, AWAITING_CAPACITY_CONDITION,
+    INSUFFICIENT_CAPACITY_REASON, RESUME_BLOCKED_CONDITION,
 };
 pub use sandbox_template::{SandboxTemplate, SandboxTemplateSpec};
 pub use snapshot::{
