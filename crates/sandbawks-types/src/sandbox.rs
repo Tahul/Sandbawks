@@ -1886,8 +1886,9 @@ pub struct SandboxStatus {
     /// Name of the warm-pool member the controller deleted to free capacity
     /// for this sandbox's resume (resume-unschedulable design B3).
     ///
-    /// While that member still exists, no further eviction runs for this
-    /// resume. Cleared on promotion to `Running` and on re-park.
+    /// Informational: it shows operators which member made room. The
+    /// controller doesn't read it; it holds further evictions while any pool
+    /// member is terminating. Cleared on promotion to `Running` and on re-park.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub capacity_evicted_member: Option<String>,
 

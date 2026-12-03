@@ -30,9 +30,17 @@ sandbox needed.
   client activity arrives (a `/connect`). Promotion to `Running` clears every
   capacity breadcrumb.
 - For a claimed sandbox, the controller deletes one unclaimed same-pool,
-  same-template member whose Pod is bound to a matching node (youngest first; unbound members are never chosen). It uses a
-  `resourceVersion` delete precondition so a concurrent claim wins, and runs one
-  eviction at a time.
+  same-template member whose Pod is bound to a node (youngest first; unbound
+  members are never chosen) and whose Pod's `nodeSelector` includes every entry
+  of the resume Pod's. Both selectors are read from the actual Pods. An
+  unreadable candidate Pod is skipped, and an unreadable resume Pod means no
+  eviction this pass. The delete carries a `resourceVersion` precondition so a
+  concurrent claim wins. While any pool member is terminating, no further
+  eviction starts, so a resuming sandbox has one eviction in flight.
+- Only an acknowledged delete counts. It increments the `capacity_eviction`
+  recovery outcome and emits a Normal `CapacityEviction` Event, before the
+  informational `capacityEvictedMember` patch. A 404, a 409 and a lost delete
+  response are neither counted nor announced.
 - `reconcile_pool` creates no members while a sandbox it owns has
   `AwaitingCapacity=True` (Normal Event `RefillHeld`).
 - The envd proxy answers "no capacity to resume this sandbox; call connect again
@@ -52,4 +60,5 @@ sandbox needed.
   re-drives the delete through a `(Paused, ResumeUnschedulable)` self-loop.
 - "Bound to a node that satisfies the resume Pod's nodeSelector" is
   approximated without reading Nodes. The member must have an assigned node,
-  and the resuming sandbox's `nodeSelector` must be a subset of the member's.
+  and the resume Pod's `nodeSelector` must be a subset of the member Pod's
+  (both read from the existing Pods, not re-derived from the template).
