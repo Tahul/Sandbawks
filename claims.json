@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "8badfba22a9c87cd68f46c8e02fc238a3906d4837fd14aee9090cb03295a22c2"
   },
-  "next_evidence_seq": 832,
+  "next_evidence_seq": 835,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "e8db791c29a24aa4962822a7ba22c0b5b9df5a32c0a174ec7cf3312f536a4c18"
+    "mac": "913c798e145e73285545cb2b15f8c168fae4b722449ee285c1196b50df24fe2c"
   },
   "claims": [
     {
@@ -40264,6 +40264,18 @@
             "by": "server",
             "mac": "e7f8d008a5af617286338cd9305b772a7ef5756724e135209ae2ced951edc3b3"
           }
+        },
+        {
+          "id": "EVD-0834",
+          "kind": "analysis",
+          "locator": "children of CLM-0534",
+          "summary": "Every in-scope child is now supported, including CLM-0543 and CLM-0553 after 13c49b6. Remaining non-supported children: CLM-0564 (refuted, a stale Rust comment in code this PR did not change, elsewhere, does not block) and CLM-0563 (not_enough_info, kind smoke left to CI). Neither concerns what issue #91 delivers.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T16:36:03.308972364Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a462522bab01fca8cfc62ab4c35c9c58fc27e5fce9904626a9d7dab1effba33"
+          }
         }
       ],
       "verdicts": [
@@ -40279,13 +40291,26 @@
             "by": "server",
             "mac": "09f982adffc992ba02bad17b2181b0f0c7cee10e46074d440056c529fab7b29e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "With the two wording fixes in, all in-scope children are supported; the refuted CLM-0564 is pre-existing elsewhere and CLM-0563 is left to CI.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0834"
+          ],
+          "recorded_at": "2026-12-03T16:36:06.737411622Z",
+          "seal": {
+            "by": "server",
+            "mac": "8b4ee401e9ca3e0a10537e4864d56137e28b209d321f470d57e53488deab90d1"
+          }
         }
       ],
       "created_at": "2026-12-03T16:32:31.466538740Z",
-      "updated_at": "2026-12-03T16:35:07.392465037Z",
+      "updated_at": "2026-12-03T16:36:06.737411622Z",
       "seal": {
         "by": "server",
-        "mac": "c059fd65330f5a3dbed6e7edf14846ed668712149607f70fa9d2301bd2d098d5"
+        "mac": "f57b817b52defb78a837a8e5f05511b1e403e6c206aa1989956003424f579f6c"
       }
     },
     {
@@ -40945,6 +40970,28 @@
             "by": "server",
             "mac": "1e1e2ce34674a46c035d7445ddb6353c16e152797e4bb5f33af590a36738e0c1"
           }
+        },
+        {
+          "id": "EVD-0832",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/reference/custom-resources/sandbox.md:502 at 13c49b6 vs warm_pool.rs:849-860",
+          "summary": "Row now says \"While it is True on a Resuming sandbox, the owning warm pool doesn't create new members\", which matches refill_held (Resuming, not deleting, AwaitingCapacity True). Other parts unchanged and correct.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+              "lines": {
+                "start": 502,
+                "end": 502
+              },
+              "commit": "13c49b67205d5683dff70fb5a7fbf56d7a61630a"
+            }
+          },
+          "recorded_at": "2026-12-03T16:35:55.654511632Z",
+          "seal": {
+            "by": "server",
+            "mac": "95c45d98f7cfa118467a0dab226e45b012297f673143e2ce8098b7d3cd8f7b88"
+          }
         }
       ],
       "verdicts": [
@@ -40960,13 +41007,26 @@
             "by": "server",
             "mac": "b728a8f6163a9828a5a88ee4847dcc79708dfa051ba67fa4cf06d2ea5bcf72f2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The overstated sentence is fixed at 13c49b6 and now matches refill_held.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0832"
+          ],
+          "recorded_at": "2026-12-03T16:36:03.238145534Z",
+          "seal": {
+            "by": "server",
+            "mac": "e92d2468bf23311a076a20cbfdf72561ecb1911b84e27a5b965c69ec8e39a87c"
+          }
         }
       ],
       "created_at": "2026-12-03T16:32:31.466538740Z",
-      "updated_at": "2026-12-03T16:34:55.210692435Z",
+      "updated_at": "2026-12-03T16:36:03.238145534Z",
       "seal": {
         "by": "server",
-        "mac": "8839181d0c7fbeb93adb3398f88d8dc1ef76c60e9562484546d3a21c86001c65"
+        "mac": "268cc0e96ac5ebca39a1bdae0df2b113d65c9a9c59c2c0ffdae4cf6d94c0ea60"
       }
     },
     {
@@ -41709,6 +41769,28 @@
             "by": "server",
             "mac": "369a4894cc0d8a3ca6d9e14477b3632bae556248d5e3d2787953477caff7c994"
           }
+        },
+        {
+          "id": "EVD-0833",
+          "kind": "inspection",
+          "locator": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:44-45 at 13c49b6 vs warm_pool.rs:849-860,1126-1150",
+          "summary": "Bullet now says reconcile_pool creates no members while a sandbox it owns is Resuming with AwaitingCapacity=True (Normal Event RefillHeld), matching refill_held and the RefillHeld Normal event.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+              "lines": {
+                "start": 44,
+                "end": 45
+              },
+              "commit": "13c49b67205d5683dff70fb5a7fbf56d7a61630a"
+            }
+          },
+          "recorded_at": "2026-12-03T16:35:55.694465201Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6a45f5f61e658e5e1b3103ed41bc7e4002de1250f9e2ca31e4030dc23ea65a3"
+          }
         }
       ],
       "verdicts": [
@@ -41724,13 +41806,26 @@
             "by": "server",
             "mac": "0a56bc211da9deff37c1b2f7578da727904d70a4c4b3d913cb19ffa754189e27"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The bullet is fixed at 13c49b6 and now matches refill_held and the RefillHeld Event.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0833"
+          ],
+          "recorded_at": "2026-12-03T16:36:03.274155081Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6719a6f9204a2f24f0844c4fdd189d785adff9c05b96c266e900b02533bde29"
+          }
         }
       ],
       "created_at": "2026-12-03T16:32:31.466538740Z",
-      "updated_at": "2026-12-03T16:34:55.568827406Z",
+      "updated_at": "2026-12-03T16:36:03.274155081Z",
       "seal": {
         "by": "server",
-        "mac": "18d746ce271dff5b3fa911c27cb4edfa5d186a4ca21a8a2c299a14ec552eb929"
+        "mac": "42d3dd3331d9f7ee1da5ec4e3f21959bf8ffe4266794a4ab4ff476b336fbd467"
       }
     },
     {
