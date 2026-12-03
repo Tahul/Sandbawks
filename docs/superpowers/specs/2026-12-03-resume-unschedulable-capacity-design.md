@@ -1,0 +1,181 @@
+# Resumes that can't be scheduled: re-park and same-pool eviction
+
+Date: 2026-12-03
+
+## Problem
+
+A claimed sandbox can wait in `Resuming` forever when its resume Pod can't be
+scheduled.
+
+Observed sequence (one node fits exactly three sandbox Pods, warm pool
+`minReady: 3`):
+
+1. A pool member sits `Pending` because the node is full.
+2. A claimed sandbox auto-pauses (filesystem mode): its Pod is deleted, freeing
+   one slot.
+3. The scheduler places the waiting pool member in that slot.
+4. The client reconnects; the sandbox goes `Paused → Resuming` and its new Pod
+   is `Unschedulable: Insufficient cpu`.
+5. Nothing ever moves it on.
+
+Why nothing moves it on:
+
+- `filesystem_resuming_trigger` has a readiness deadline measured from
+  `status.resumeLastAttempt`, but only `Action::CreateRestorePod` (snapshot
+  mode) stamps that field. Filesystem resumes run `Action::CreatePod`, so the
+  deadline is never measurable. The doc comment on `filesystem_resuming_trigger`
+  says the opposite and is wrong.
+- Filesystem resumes have no schedule deadline at all.
+- `Resuming` has no edge for a pause request, and the idle timeout only runs in
+  `Running`.
+- Snapshot-mode resumes do have a schedule deadline, but they answer it by
+  recreating the same Pod (which can't fit either) up to the restart budget and
+  then `Failed (ResumeExhausted)`: terminal, for a sandbox that only lacked
+  capacity.
+
+Pod priority can't protect claimed sandboxes: `spec.priority` is immutable after
+creation, and a claim keeps the pool member's Pod, so a low pool priority would
+follow the sandbox for life and let a resume preempt an active sandbox.
+Deleting `Pending` pool members to avoid step 3 was rejected because a `Pending`
+Pod is what drives cluster-autoscaler scale-up.
+
+## Goals
+
+- A resume that can't be scheduled never hangs: it ends, within a bounded time,
+  back in `Paused` with its data intact and a clear reason.
+- When the sandbox's own warm pool is holding the capacity it needs, the
+  controller frees one slot from that pool so the resume can proceed.
+- No running or claimed sandbox is ever deleted to make room.
+
+## Non-goals
+
+- Changing Pod priority or PriorityClasses.
+- Changing warm-pool sizing or the pool's treatment of `Pending` members.
+- Evicting members of other pools or other templates (fairness across tenants).
+- Changing the scheduled-but-never-ready recovery path (`ResumeExhausted`).
+
+## Design
+
+### A. Bounded resume scheduling (both persistence modes)
+
+**A1. Arm the resume clock for filesystem resumes.** `Action::CreatePod`, when
+it runs as a resume (pre-transition phase `Paused`), stamps
+`resumeLastAttempt = now` and resets `resumeRestartCount` to 0, exactly as
+`CreateRestorePod` does. Fix the wrong doc comment.
+
+**A2. Legacy anchor.** When `resumeLastAttempt` is absent on a `Resuming`
+sandbox, the resume deadlines measure from `status.lastTransitionTime` (the
+instant it entered `Resuming`). Sandboxes stuck before this change therefore
+recover on the first reconcile after upgrade.
+
+**A3. One Unschedulable probe for both modes.** A shared probe runs for every
+`Resuming` sandbox whose resume Pod is not bound to a node:
+
+- If the Pod's `PodScheduled=False` condition has reason `Unschedulable` and the
+  Pod has waited at least the **eviction grace** (new tunable
+  `SANDBAWKS_RESUME_EVICTION_GRACE_SECS`, default 10 s), set
+  `AwaitingCapacity=True` and run the capacity eviction (section B).
+- If the Pod is still unbound past `resume_schedule_deadline()` (existing
+  tunable, default 120 s), emit the new trigger `ResumeUnschedulable`.
+
+In snapshot mode this replaces the current "unbound past the schedule deadline
+→ `RestorePodLost`" branch of `resuming_trigger`. Recreating an unbound Pod
+gains nothing because placement constraints are unchanged. All other recovery
+branches stay as they are.
+
+**A4. Re-park.** New state-machine edge
+`(Resuming, ResumeUnschedulable) → (Paused, Action::ReparkUnschedulable)`.
+The action:
+
+- deletes the resume Pod (waiting until the apiserver 404s it, as `delete_pod`
+  already does);
+- clears `podRef`, `podUid`, `envdAddress`, `assignedNode`;
+- keeps PVCs, `snapshotRef` and every other piece of persisted state;
+- sets condition `ResumeBlocked=True, reason=InsufficientCapacity` with the
+  scheduler's message, clears `AwaitingCapacity`;
+- clears `capacityEvictedMember`;
+- stamps `status.resumeParkedAt = now`;
+- emits a Warning event `ResumeUnschedulable` and increments a recovery metric.
+
+Nothing is staged in snapshot mode before the Pod is bound (`NodeAssigned`), so
+re-parking loses nothing in either mode.
+
+**A5. No resume loop.** `spec.desiredPhase` stays `Running` (the controller
+doesn't write `spec`). `derive_trigger` withholds `(Paused, Running) →
+ResumeRequested` while `resumeParkedAt >= lastActivityTimestamp`. `/connect`
+already stamps `lastActivityTimestamp = now` before setting `desiredPhase`, so
+the next connect makes a fresh attempt. This mirrors the issue #654 gate. A
+successful promotion to `Running` clears `ResumeBlocked` and `resumeParkedAt`.
+
+**A6. Client-visible message.** Where the envd proxy reports a `Paused` sandbox
+as not ready, it uses "no capacity to resume this sandbox; call connect again
+later" when `ResumeBlocked=True`, instead of the generic restoring message.
+Status code is unchanged.
+
+### B. Same-pool capacity eviction
+
+**B1. Eligibility.** Runs from A3 only when the resuming sandbox has a
+controller `ownerReference` to a `SandboxWarmPool`. Candidates are that pool's
+**unclaimed** members (the pool's own membership: carries the pool label, no
+claimed-at annotation, not being deleted) with the same `spec.templateRef` as
+the resuming sandbox. Candidates whose Pod is bound to a node that satisfies the
+resume Pod's `nodeSelector` come first; ties go to the youngest member (least
+warm-up time lost). If there are no candidates, do nothing: the deadline in A3
+still applies.
+
+**B2. Claim-safe delete.** The member's Sandbox is deleted with a
+`resourceVersion` precondition taken from the list read. A claim is a
+`resourceVersion`-guarded patch, so a member claimed meanwhile makes the delete
+fail with 409; the controller logs it, takes no further action this pass, and
+reconsiders on the next requeue.
+
+**B3. One eviction at a time.** On a successful delete the resuming sandbox
+records `status.capacityEvictedMember = <name>` and a Normal event
+`CapacityEviction`. While that member still exists, no further eviction runs. If
+it is gone and the resume Pod is still `Unschedulable`, another eviction may run
+(still bounded by the A3 deadline). Promotion or re-park clears the field.
+
+**B4. Pool refill hold.** `reconcile_pool` lists the Sandboxes the pool owns
+(including claimed ones) and creates no new members while any of them has
+`AwaitingCapacity=True`. The pool requeues on owned-Sandbox changes as it does
+today, so it refills as soon as the condition clears (the resume Pod got bound,
+or the sandbox re-parked). A refill member may then go `Pending`, which is the
+signal the autoscaler needs.
+
+`AwaitingCapacity` is cleared on the first pass that finds the resume Pod bound,
+on promotion, and on re-park.
+
+### New and changed API surface
+
+- `SandboxStatus`: `resumeParkedAt: Option<String>` (RFC 3339),
+  `capacityEvictedMember: Option<String>`.
+- Condition types: `ResumeBlocked`, `AwaitingCapacity`.
+- `Trigger::ResumeUnschedulable`, `Action::ReparkUnschedulable`.
+- Env var `SANDBAWKS_RESUME_EVICTION_GRACE_SECS`.
+- CRD schema and Helm chart docs regenerated for the new status fields.
+
+## Error handling
+
+- Probe or list errors: log at debug and retry on the next requeue (existing
+  pattern); never fire a re-park or eviction on an unreadable state.
+- Delete 404 for an eviction candidate: treat it as already gone.
+- Delete 409: skip; the claim won.
+- Re-park `delete_pod` failure: return the error so the reconcile retries; the
+  phase transition is only committed on success (existing invariant).
+
+## Testing
+
+- `state_machine`: the new edge exists for both modes; `(Resuming,
+  PauseRequested)` is still absent.
+- `derive_trigger`: resume withheld while `resumeParkedAt >= lastActivity`,
+  allowed after a newer activity stamp.
+- Pure clock-injected tests for the Unschedulable probe: before grace, between
+  grace and deadline (eviction path), past deadline (re-park), legacy anchor
+  fallback, bound Pod (no-op).
+- `CreatePod` on resume stamps `resumeLastAttempt`.
+- Fake-adapter tests for eviction: chooses only same-pool same-template
+  unclaimed members, prefers node-matching then youngest, skips on 409, at most
+  one in flight, no-op without a pool owner.
+- `warm_pool::reconcile_pool` / `plan_pool`: no creates while an owned sandbox
+  has `AwaitingCapacity=True`; refills once it clears.
+- envd proxy: `ResumeBlocked` changes the not-ready message.
