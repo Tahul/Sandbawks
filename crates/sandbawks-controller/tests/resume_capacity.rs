@@ -451,3 +451,115 @@ async fn redrive_outranks_a_fresh_connect_after_a_failed_repark_delete() {
         .expect("status");
     assert_eq!(resumed.phase, SandboxPhase::Resuming);
 }
+
+/// Design A5: after a re-park, `desiredPhase=Running` alone does not resume
+/// again. Fresher activity (what `/connect` stamps) allows one new attempt, and
+/// that attempt arms a fresh resume clock (A1).
+#[tokio::test(flavor = "current_thread")]
+async fn reparked_sandbox_waits_for_fresh_activity_before_resuming() {
+    let store = FakeSandboxStore::new();
+    store.insert(resuming_filesystem("sbx-1", FAR_PAST.to_owned()));
+    let adapter = Arc::new(unschedulable_adapter());
+
+    reconcile("default", "sbx-1", ctx(&store, adapter.clone()))
+        .await
+        .expect("re-park");
+    assert_eq!(
+        store
+            .peek("sbx-1")
+            .expect("present")
+            .status
+            .expect("status")
+            .phase,
+        SandboxPhase::Paused
+    );
+
+    reconcile("default", "sbx-1", ctx(&store, adapter.clone()))
+        .await
+        .expect("idle pass");
+    let idle = store
+        .peek("sbx-1")
+        .expect("present")
+        .status
+        .expect("status");
+    assert_eq!(
+        idle.phase,
+        SandboxPhase::Paused,
+        "no resume without fresh activity"
+    );
+    assert!(idle.pod_ref.is_none());
+
+    // Simulate `/connect`: activity stamped after the park.
+    let mut s = store.peek("sbx-1").expect("present");
+    s.status.as_mut().expect("status").last_activity_timestamp =
+        Some((Utc::now() + chrono::Duration::seconds(1)).to_rfc3339());
+    store.insert(s);
+
+    reconcile("default", "sbx-1", ctx(&store, adapter))
+        .await
+        .expect("fresh resume");
+    let resumed = store
+        .peek("sbx-1")
+        .expect("present")
+        .status
+        .expect("status");
+    assert_eq!(resumed.phase, SandboxPhase::Resuming);
+    assert!(resumed.pod_ref.is_some());
+    assert_ne!(resumed.resume_last_attempt.as_deref(), Some(FAR_PAST));
+}
+
+/// Seed a `Resuming` sandbox carrying every capacity breadcrumb.
+fn resuming_with_capacity_state(snapshot_mode: bool) -> Sandbox {
+    let mut s = resuming_filesystem("sbx-1", Utc::now().to_rfc3339());
+    if snapshot_mode {
+        s.spec.persistence_mode = None;
+        s.status.as_mut().expect("status").snapshot_ref =
+            Some("s3://sandbawks/sbx-1/manifest.json".into());
+    }
+    let st = s.status.as_mut().expect("status");
+    st.resume_parked_at = Some(FAR_PAST.to_owned());
+    st.capacity_evicted_member = Some("sbx-p-0".to_owned());
+    st.conditions = vec![
+        cond(RESUME_BLOCKED_CONDITION, "True"),
+        cond(AWAITING_CAPACITY_CONDITION, "True"),
+    ];
+    s
+}
+
+/// Promote a seeded sandbox and assert every capacity breadcrumb is gone.
+async fn assert_promotion_clears_capacity_state(snapshot_mode: bool) {
+    let store = FakeSandboxStore::new();
+    store.insert(resuming_with_capacity_state(snapshot_mode));
+
+    // Scheduled, Ready and serving: the pre-trigger probe yields `PodReady`
+    // directly, bypassing the filesystem resume probe's re-park/await logic.
+    let adapter = Arc::new(FakeRuntimeAdapter::new("fake").with_scheduled_node("node-a"));
+    reconcile("default", "sbx-1", ctx(&store, adapter))
+        .await
+        .expect("promotion");
+
+    let st = store
+        .peek("sbx-1")
+        .expect("present")
+        .status
+        .expect("status");
+    assert_eq!(st.phase, SandboxPhase::Running);
+    assert!(!st.condition_is_true(RESUME_BLOCKED_CONDITION));
+    assert!(!st.condition_is_true(AWAITING_CAPACITY_CONDITION));
+    assert_eq!(st.resume_parked_at, None);
+    assert_eq!(st.capacity_evicted_member, None);
+}
+
+/// A successful filesystem-mode promotion clears `ResumeBlocked`,
+/// `AwaitingCapacity`, `resumeParkedAt` and `capacityEvictedMember`, including
+/// when the Pod goes straight to Ready with `AwaitingCapacity=True` still set.
+#[tokio::test(flavor = "current_thread")]
+async fn promotion_to_running_clears_resume_capacity_state() {
+    assert_promotion_clears_capacity_state(false).await;
+}
+
+/// The same clearing on the snapshot-mode promotion path.
+#[tokio::test(flavor = "current_thread")]
+async fn snapshot_promotion_to_running_clears_resume_capacity_state() {
+    assert_promotion_clears_capacity_state(true).await;
+}

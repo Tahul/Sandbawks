@@ -1434,8 +1434,11 @@ fn derive_trigger(sandbox: &Sandbox, current: SandboxPhase, now: DateTime<Utc>) 
         // full window into the future so this gate passes and the resume fires.
         // A still-idle sandbox simply stays parked (`Suspended`, PVC retained)
         // until a real client connects.
+        // Design A5: also withheld while a capacity re-park is newer than the
+        // last activity.
         (SandboxPhase::Paused, Some(SandboxPhase::Running), _, _)
-            if !resume_would_immediately_idle_pause(sandbox, now) =>
+            if !resume_would_immediately_idle_pause(sandbox, now)
+                && !resume_parked_since_last_activity(sandbox) =>
         {
             Some(Trigger::ResumeRequested)
         }
@@ -2790,6 +2793,67 @@ fn timeout_deadline(sandbox: &Sandbox) -> Option<DateTime<Utc>> {
 /// (`Suspended`, PVC retained) until real client activity refreshes the baseline.
 fn resume_would_immediately_idle_pause(sandbox: &Sandbox, now: DateTime<Utc>) -> bool {
     sandbox.spec.auto_pause && timeout_deadline(sandbox).is_some_and(|deadline| now >= deadline)
+}
+
+/// Whether this `Paused` sandbox was re-parked for lack of capacity at or after
+/// its last client activity (resume-unschedulable design A5).
+///
+/// The controller never writes `spec`, so a re-parked sandbox keeps
+/// `desiredPhase=Running`. Without this gate the `(Paused, Running)` edge would
+/// start another resume straight away. `/connect` stamps
+/// `lastActivityTimestamp = now` before it sets `desiredPhase`, so the next real
+/// connect passes this gate and gets exactly one fresh attempt. Mirrors the
+/// issue #654 gate.
+///
+/// # Parameters
+///
+/// - `sandbox`: the observed `Paused` sandbox.
+///
+/// # Returns
+///
+/// `true` when `status.resumeParkedAt` is set and is `>=` the
+/// [`activity_baseline`] (or no baseline exists). `false` when the sandbox was
+/// never re-parked or the stamp is malformed.
+fn resume_parked_since_last_activity(sandbox: &Sandbox) -> bool {
+    let Some(parked_at) = sandbox
+        .status
+        .as_ref()
+        .and_then(|s| s.resume_parked_at.as_deref())
+        .and_then(|ts| DateTime::parse_from_rfc3339(ts).ok())
+        .map(|dt| dt.with_timezone(&Utc))
+    else {
+        return false;
+    };
+    match activity_baseline(sandbox) {
+        Some(baseline) => parked_at >= baseline,
+        None => true,
+    }
+}
+
+/// Forget every trace of a capacity-blocked resume once the sandbox is
+/// `Running` (design A5/B3): flip `ResumeBlocked` and `AwaitingCapacity` to
+/// `"False"` when they are true, and clear `resumeParkedAt` and
+/// `capacityEvictedMember`.
+///
+/// # Parameters
+///
+/// - `status`: the status about to be patched.
+/// - `now`: the reconcile's single wall-clock read.
+fn clear_resume_capacity_state(status: &mut SandboxStatus, now: DateTime<Utc>) {
+    for kind in [RESUME_BLOCKED_CONDITION, AWAITING_CAPACITY_CONDITION] {
+        if status.condition_is_true(kind) {
+            upsert_condition(
+                status,
+                kind,
+                "False",
+                "Resumed",
+                "sandbox resumed to Running",
+                now,
+            );
+        }
+    }
+    status.resume_parked_at = None;
+    status.capacity_evicted_member = None;
 }
 
 /// Idle-timeout probe for a `Running` Sandbox: yield
@@ -4391,6 +4455,13 @@ async fn dispatch(
             // Pod — it is already container-Ready from the restore. Mirrors the
             // re-arm `Action::RecoverToRunning` performs on the tier-2 edge.
             new_status.last_activity_timestamp = Some(now.to_rfc3339());
+            // Resume-unschedulable design A5/B3: a resume that got through
+            // clears every capacity breadcrumb, so a later pause and resume
+            // start clean, and the owning pool's refill hold (design B4) is
+            // released. Runs for both persistence modes and whether or not the
+            // filesystem resume probe ever saw the Pod (a Pod that goes straight
+            // to Ready skips `filesystem_resuming_trigger`).
+            clear_resume_capacity_state(new_status, now);
             tracing::info!(
                 sandbox = %name,
                 "resumed Sandbox to Running; idle clock re-armed"
@@ -4622,17 +4693,18 @@ mod tests {
     };
 
     use super::{
-        derive_trigger, duration_secs_from_env, emit_running_usage, ensure_staging_root_absolute,
-        filesystem_suspended_at, past_deadline, pause_failure_location, pause_recovery_trigger,
-        paused_requeue_interval, phase_transition_event, pod_is_unschedulable,
-        pvc_retention_gc_due, repark_message, repark_redrive_trigger, resolve_pvc_retention,
-        restore_staging_path, resume_backoff, resume_recovery_trigger, resume_wait_anchor,
+        clear_resume_capacity_state, derive_trigger, duration_secs_from_env, emit_running_usage,
+        ensure_staging_root_absolute, filesystem_suspended_at, past_deadline,
+        pause_failure_location, pause_recovery_trigger, paused_requeue_interval,
+        phase_transition_event, pod_is_unschedulable, pvc_retention_gc_due, repark_message,
+        repark_redrive_trigger, resolve_pvc_retention, restore_staging_path, resume_backoff,
+        resume_parked_since_last_activity, resume_recovery_trigger, resume_wait_anchor,
         resume_would_immediately_idle_pause, running_requeue_interval, stamp_repark,
-        string_from_env, timeout_trigger, u32_from_env, unschedulable_verdict, usage_emit_backoff,
-        PvcRetentionConfig, ReconcileContext, UnschedulableVerdict, DEFAULT_PAUSE_MAX_RETRIES,
-        DEFAULT_RESTORE_STAGING_ROOT, DEFAULT_RESUME_MAX_RESTARTS, DEFAULT_RESUME_READY_DEADLINE,
-        DEFAULT_RESUME_SCHEDULE_DEADLINE, RESUME_BACKOFF_BASE, RESUME_BACKOFF_CAP,
-        USAGE_EMIT_BACKOFF, USAGE_EMIT_BACKOFF_CAP, USAGE_EMIT_MAX_ATTEMPTS,
+        string_from_env, timeout_trigger, u32_from_env, unschedulable_verdict, upsert_condition,
+        usage_emit_backoff, PvcRetentionConfig, ReconcileContext, UnschedulableVerdict,
+        DEFAULT_PAUSE_MAX_RETRIES, DEFAULT_RESTORE_STAGING_ROOT, DEFAULT_RESUME_MAX_RESTARTS,
+        DEFAULT_RESUME_READY_DEADLINE, DEFAULT_RESUME_SCHEDULE_DEADLINE, RESUME_BACKOFF_BASE,
+        RESUME_BACKOFF_CAP, USAGE_EMIT_BACKOFF, USAGE_EMIT_BACKOFF_CAP, USAGE_EMIT_MAX_ATTEMPTS,
     };
     use crate::state_machine::{FailureReason, Trigger};
     use crate::usage_spill::UsageSpillQueue;
@@ -4773,6 +4845,123 @@ mod tests {
             derive_trigger(&sb, SandboxPhase::Paused, now),
             Some(Trigger::ResumeRequested)
         );
+    }
+
+    #[test]
+    fn resume_withheld_while_parked_after_last_activity() {
+        // Design A5: a re-park at/after the last activity withholds the resume,
+        // so `desiredPhase=Running` doesn't loop through doomed resumes.
+        let last_activity = created_at();
+        let mut sb = paused_wants_running(0, false, last_activity);
+        sb.status.as_mut().expect("status").resume_parked_at =
+            Some((last_activity + chrono::Duration::seconds(5)).to_rfc3339());
+        let now = last_activity + chrono::Duration::seconds(10);
+        assert!(resume_parked_since_last_activity(&sb));
+        assert_eq!(derive_trigger(&sb, SandboxPhase::Paused, now), None);
+    }
+
+    #[test]
+    fn resume_withheld_when_park_equals_last_activity() {
+        let t = created_at();
+        let mut sb = paused_wants_running(0, false, t);
+        sb.status.as_mut().expect("status").resume_parked_at = Some(t.to_rfc3339());
+        assert!(
+            resume_parked_since_last_activity(&sb),
+            ">= withholds on a tie"
+        );
+    }
+
+    #[test]
+    fn resume_allowed_after_activity_newer_than_park() {
+        // `/connect` stamps fresher activity: exactly one new attempt is allowed.
+        let parked = created_at();
+        let mut sb = paused_wants_running(0, false, parked + chrono::Duration::seconds(5));
+        sb.status.as_mut().expect("status").resume_parked_at = Some(parked.to_rfc3339());
+        let now = parked + chrono::Duration::seconds(10);
+        assert!(!resume_parked_since_last_activity(&sb));
+        assert_eq!(
+            derive_trigger(&sb, SandboxPhase::Paused, now),
+            Some(Trigger::ResumeRequested)
+        );
+    }
+
+    #[test]
+    fn resume_not_withheld_when_never_reparked() {
+        let sb = paused_wants_running(0, false, created_at());
+        assert!(!resume_parked_since_last_activity(&sb));
+    }
+
+    #[test]
+    fn resume_not_withheld_by_malformed_park_stamp() {
+        let mut sb = paused_wants_running(0, false, created_at());
+        sb.status.as_mut().expect("status").resume_parked_at = Some("not-a-time".into());
+        assert!(!resume_parked_since_last_activity(&sb));
+    }
+
+    #[test]
+    fn resume_withheld_when_parked_and_no_activity_baseline() {
+        // No baseline at all: a park can't be older than "fresh activity".
+        let mut sb = paused_wants_running(0, false, created_at());
+        let status = sb.status.as_mut().expect("status");
+        status.last_activity_timestamp = None;
+        status.resume_parked_at = Some(created_at().to_rfc3339());
+        sb.metadata.creation_timestamp = None;
+        assert!(resume_parked_since_last_activity(&sb));
+    }
+
+    #[test]
+    fn clear_resume_capacity_state_flips_conditions_and_forgets_fields() {
+        let now = created_at();
+        let mut status = SandboxStatus {
+            resume_parked_at: Some(now.to_rfc3339()),
+            capacity_evicted_member: Some("sbx-p-0".into()),
+            ..Default::default()
+        };
+        stamp_repark(&mut status, "no capacity", now);
+        status.capacity_evicted_member = Some("sbx-p-0".into());
+        clear_resume_capacity_state(&mut status, now);
+        assert!(!status.condition_is_true(RESUME_BLOCKED_CONDITION));
+        assert!(!status.condition_is_true(AWAITING_CAPACITY_CONDITION));
+        assert_eq!(status.resume_parked_at, None);
+        assert_eq!(status.capacity_evicted_member, None);
+        assert!(
+            status
+                .conditions
+                .iter()
+                .any(|c| c.kind == RESUME_BLOCKED_CONDITION && c.status == "False"),
+            "the condition is flipped, not removed"
+        );
+    }
+
+    #[test]
+    fn clear_resume_capacity_state_adds_no_conditions_when_none_true() {
+        let mut status = SandboxStatus::default();
+        clear_resume_capacity_state(&mut status, created_at());
+        assert!(
+            status.conditions.is_empty(),
+            "nothing to flip, nothing added"
+        );
+    }
+
+    #[test]
+    fn clear_resume_capacity_state_flips_awaiting_capacity_alone() {
+        let now = created_at();
+        let mut status = SandboxStatus {
+            capacity_evicted_member: Some("sbx-p-0".into()),
+            ..Default::default()
+        };
+        upsert_condition(
+            &mut status,
+            AWAITING_CAPACITY_CONDITION,
+            "True",
+            "r",
+            "m",
+            now,
+        );
+        clear_resume_capacity_state(&mut status, now);
+        assert!(!status.condition_is_true(AWAITING_CAPACITY_CONDITION));
+        assert_eq!(status.capacity_evicted_member, None);
+        assert_eq!(status.conditions.len(), 1);
     }
 
     /// Build a `Paused` sandbox carrying a `Suspended=True` condition (the
