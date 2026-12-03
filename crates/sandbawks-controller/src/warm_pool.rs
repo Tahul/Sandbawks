@@ -34,7 +34,7 @@ use kube::{Resource, ResourceExt};
 use sandbawks_types::warm_pool::{TEMPLATE_RV_ANNOTATION, WARM_POOL_LABEL};
 use sandbawks_types::{
     NetworkPolicy, ResourceRequests, Sandbox, SandboxPhase, SandboxSpec, SandboxTemplate,
-    SandboxWarmPool, SandboxWarmPoolStatus,
+    SandboxWarmPool, SandboxWarmPoolStatus, AWAITING_CAPACITY_CONDITION,
 };
 
 use crate::reconcile::ControllerError;
@@ -813,6 +813,51 @@ impl PoolEvent {
     }
 }
 
+/// Whether `sandbox` names `owner_uid` as its controller owner.
+///
+/// # Parameters
+///
+/// - `sandbox`: any sandbox.
+/// - `owner_uid`: the pool's `metadata.uid`.
+///
+/// # Returns
+///
+/// `true` for a controller `ownerReference` with that uid. Claimed members
+/// keep it, which is how a pool finds the sandboxes it no longer labels.
+pub fn is_controlled_by(sandbox: &Sandbox, owner_uid: &str) -> bool {
+    sandbox
+        .owner_references()
+        .iter()
+        .any(|o| o.controller == Some(true) && o.uid == owner_uid)
+}
+
+/// Whether the pool must hold refills this pass (resume-unschedulable design
+/// B4): some sandbox it owns is actively `Resuming`, is not being deleted, and
+/// carries `AwaitingCapacity=True`, meaning a claimed sandbox is waiting for
+/// the very capacity a refill would take.
+///
+/// The phase and deletion checks matter: the condition is cleared on bind,
+/// promotion and re-park, but a resume can also leave `Resuming` another way
+/// (for example its Pod vanishes and it folds to `Failed`). A stale condition
+/// on such a sandbox must not hold the pool's refills forever.
+///
+/// # Parameters
+///
+/// - `owned`: every sandbox the pool controls, claimed or not.
+///
+/// # Returns
+///
+/// `true` while any of them is a live resume awaiting capacity.
+pub fn refill_held(owned: &[Sandbox]) -> bool {
+    owned.iter().any(|s| {
+        s.metadata.deletion_timestamp.is_none()
+            && s.status.as_ref().is_some_and(|st| {
+                st.phase == SandboxPhase::Resuming
+                    && st.condition_is_true(AWAITING_CAPACITY_CONDITION)
+            })
+    })
+}
+
 /// The `kube::Api` calls [`reconcile_pool`] makes, abstracted so the loop
 /// is unit-testable against [`FakeWarmPoolStore`]. Production wires
 /// [`KubeWarmPoolStore`].
@@ -824,6 +869,16 @@ pub trait WarmPoolStore: Send + Sync {
         namespace: &str,
         pool_name: &str,
     ) -> Result<Vec<Sandbox>, StoreError>;
+
+    /// List every `Sandbox` in `namespace` whose controller `ownerReference` is
+    /// the pool with uid `pool_uid`, including claimed ones (which no longer
+    /// carry the pool label).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError`] on a backing `kube` failure.
+    async fn list_owned(&self, namespace: &str, pool_uid: &str)
+        -> Result<Vec<Sandbox>, StoreError>;
 
     /// Create one warm `Sandbox` (carrying its `generateName`).
     async fn create_sandbox(&self, namespace: &str, sandbox: Sandbox) -> Result<(), StoreError>;
@@ -905,9 +960,9 @@ pub async fn reconcile_pool(
     // need it for the warm sandboxes' ownerReference (without it kube GC
     // won't cascade and deleting the pool would orphan its fleet). Fail
     // the reconcile loudly rather than create orphan-prone sandboxes.
-    if pool.uid().is_none() {
+    let Some(pool_uid) = pool.uid() else {
         return Err(ControllerError::Invariant("warm pool missing uid"));
-    }
+    };
 
     // Resolve the template defaults once, up front and unconditionally
     // (issue #397). The template's current `resourceVersion` is needed to
@@ -923,6 +978,16 @@ pub async fn reconcile_pool(
         current_rv,
     );
     let plan = plan_pool(pool.spec.min_ready, pool.spec.max_ready, &members);
+
+    // Resume-unschedulable design B4: while a sandbox this pool owns (claimed
+    // ones included) waits with `AwaitingCapacity=True`, a refill would take the
+    // capacity its resume needs. Hold the top-up until the condition clears
+    // (the resume Pod got bound, the sandbox re-parked, or it reached Running).
+    // Listed only on passes that would mint, so a steady-state pool pays nothing.
+    // `&&` short-circuits, so the list (and its `?`) runs only when
+    // `plan.create > 0`.
+    let refill_hold =
+        plan.create > 0 && refill_held(&store.list_owned(&namespace, &pool_uid).await?);
 
     // Circuit breaker (issue #615): decide whether a sustained mint-failure
     // storm should suppress this pass's top-up. The decision reads the breaker
@@ -1067,7 +1132,26 @@ pub async fn reconcile_pool(
     // mints to zero (or one probe once the window elapses), so a permanent
     // mint-failure storm is bounded to ~one mint per growing backoff window
     // instead of one per reconcile cadence.
-    let create = breaker.allowed_create;
+    let create = if refill_hold {
+        0
+    } else {
+        breaker.allowed_create
+    };
+    if refill_hold {
+        store
+            .record_event(
+                pool,
+                PoolEvent::normal(
+                    "RefillHeld",
+                    format!(
+                        "Holding {} refill(s): a sandbox owned by this pool is waiting for \
+                         capacity to resume",
+                        plan.create
+                    ),
+                ),
+            )
+            .await;
+    }
     if create > 0 {
         for _ in 0..create {
             let mut sandbox = warm_sandbox(pool, &pool.spec.template_ref, &defaults);
@@ -1258,6 +1342,29 @@ impl WarmPoolStore for KubeWarmPoolStore {
 
     #[tracing::instrument(
         skip_all,
+        name = "pool:controller::list_owned",
+        fields(namespace = %namespace)
+    )]
+    async fn list_owned(
+        &self,
+        namespace: &str,
+        pool_uid: &str,
+    ) -> Result<Vec<Sandbox>, StoreError> {
+        // Claimed sandboxes have lost the pool label, so a label selector can't
+        // find them. List the namespace and keep the ones this pool controls.
+        let all = self
+            .sandboxes(namespace)
+            .list(&ListParams::default())
+            .await?
+            .items;
+        Ok(all
+            .into_iter()
+            .filter(|s| is_controlled_by(s, pool_uid))
+            .collect())
+    }
+
+    #[tracing::instrument(
+        skip_all,
         name = "pool:controller::create_member",
         err,
         fields(namespace = %namespace)
@@ -1435,6 +1542,21 @@ impl WarmPoolStore for FakeWarmPoolStore {
             .collect())
     }
 
+    async fn list_owned(
+        &self,
+        _namespace: &str,
+        pool_uid: &str,
+    ) -> Result<Vec<Sandbox>, StoreError> {
+        Ok(self
+            .members
+            .lock()
+            .expect("poisoned")
+            .iter()
+            .filter(|s| is_controlled_by(s, pool_uid))
+            .cloned()
+            .collect())
+    }
+
     async fn create_sandbox(&self, _namespace: &str, sandbox: Sandbox) -> Result<(), StoreError> {
         self.created.lock().expect("poisoned").push(sandbox);
         Ok(())
@@ -1471,7 +1593,10 @@ impl WarmPoolStore for FakeWarmPoolStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sandbawks_types::{SandboxStatus, SandboxTemplateSpec, SandboxWarmPoolSpec};
+    use sandbawks_types::{
+        SandboxCondition, SandboxStatus, SandboxTemplateSpec, SandboxWarmPoolSpec,
+        INSUFFICIENT_CAPACITY_REASON,
+    };
 
     /// A namespaced, UID-stamped pool — both are required by [`reconcile_pool`].
     fn pool(name: &str, min: u32, max: u32) -> SandboxWarmPool {
@@ -1536,6 +1661,132 @@ mod tests {
             template_resource_version: None,
             network_policy: None,
         }
+    }
+
+    /// A claimed sandbox of pool `p`: the pool label is gone (claims strip it),
+    /// but the controller owner reference to `pool("p", ..)` remains.
+    /// `awaiting` sets `AwaitingCapacity=True`.
+    fn claimed(name: &str, awaiting: bool) -> Sandbox {
+        let mut s = member(name, "p", SandboxPhase::Resuming);
+        s.metadata.labels = None;
+        s.metadata.owner_references = Some(vec![OwnerReference {
+            api_version: SandboxWarmPool::api_version(&()).into_owned(),
+            kind: SandboxWarmPool::kind(&()).into_owned(),
+            name: "p".into(),
+            uid: "pool-uid-591".into(),
+            controller: Some(true),
+            block_owner_deletion: Some(true),
+        }]);
+        if awaiting {
+            s.status
+                .as_mut()
+                .expect("member has status")
+                .conditions
+                .push(SandboxCondition {
+                    kind: AWAITING_CAPACITY_CONDITION.into(),
+                    status: "True".into(),
+                    reason: Some(INSUFFICIENT_CAPACITY_REASON.into()),
+                    message: None,
+                    last_transition_time: None,
+                });
+        }
+        s
+    }
+
+    #[test]
+    fn refill_held_only_for_a_true_awaiting_capacity_condition() {
+        assert!(!refill_held(&[]));
+        assert!(!refill_held(&[claimed("a", false)]));
+        assert!(refill_held(&[claimed("a", false), claimed("b", true)]));
+    }
+
+    /// A stale `AwaitingCapacity=True` left on a sandbox that is no longer
+    /// actively resuming (it went `Failed`, was re-parked, or is being deleted)
+    /// must not hold refills: no resume is waiting for the capacity.
+    #[test]
+    fn refill_not_held_by_a_stale_condition_outside_resuming() {
+        for phase in [
+            SandboxPhase::Failed,
+            SandboxPhase::Paused,
+            SandboxPhase::Running,
+        ] {
+            let mut stale = claimed("a", true);
+            stale.status.as_mut().expect("claimed has status").phase = phase;
+            assert!(
+                !refill_held(&[stale]),
+                "phase {phase:?} must not hold refills"
+            );
+        }
+        let mut deleting = claimed("b", true);
+        deleting.metadata.deletion_timestamp = Some(
+            k8s_openapi::apimachinery::pkg::apis::meta::v1::Time(chrono::Utc::now()),
+        );
+        assert!(
+            !refill_held(&[deleting]),
+            "a deleting sandbox must not hold refills"
+        );
+    }
+
+    #[test]
+    fn is_controlled_by_matches_the_controller_owner_uid() {
+        assert!(is_controlled_by(&claimed("a", false), "pool-uid-591"));
+        assert!(!is_controlled_by(&claimed("a", false), "other-uid"));
+        assert!(!is_controlled_by(
+            &member("m", "p", SandboxPhase::Running),
+            "pool-uid-591"
+        ));
+    }
+
+    /// Design B4: no new members while an owned sandbox waits for capacity.
+    #[tokio::test]
+    async fn refill_held_while_owned_sandbox_awaits_capacity() {
+        let store = FakeWarmPoolStore::new().with_defaults(resolved_defaults());
+        store.insert_member(member("sbx-p-0", "p", SandboxPhase::Running));
+        store.insert_member(claimed("sbx-claimed", true));
+
+        reconcile_pool(&pool("p", 2, 4), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert!(store.created.lock().expect("poisoned").is_empty());
+        assert!(store
+            .events
+            .lock()
+            .expect("poisoned")
+            .iter()
+            .any(|e| e.reason == "RefillHeld" && !e.warning));
+    }
+
+    /// Design B4: the pool refills once the condition clears.
+    #[tokio::test]
+    async fn refill_resumes_once_awaiting_capacity_clears() {
+        let store = FakeWarmPoolStore::new().with_defaults(resolved_defaults());
+        store.insert_member(member("sbx-p-0", "p", SandboxPhase::Running));
+        store.insert_member(claimed("sbx-claimed", false));
+
+        reconcile_pool(&pool("p", 2, 4), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert_eq!(store.created.lock().expect("poisoned").len(), 1);
+    }
+
+    /// Design B4: a resume that was marked awaiting capacity and then failed
+    /// (e.g. its Pod vanished and the liveness probe folded it to `Failed`)
+    /// keeps the stale condition, but the pool refills anyway.
+    #[tokio::test]
+    async fn refill_released_when_awaiting_resume_fails() {
+        let store = FakeWarmPoolStore::new().with_defaults(resolved_defaults());
+        store.insert_member(member("sbx-p-0", "p", SandboxPhase::Running));
+        let mut failed = claimed("sbx-claimed", true);
+        failed.status.as_mut().expect("claimed has status").phase = SandboxPhase::Failed;
+        store.insert_member(failed);
+
+        reconcile_pool(&pool("p", 2, 4), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert_eq!(store.created.lock().expect("poisoned").len(), 1);
     }
 
     /// Issue #591: a `Failed` member is reaped *and* a `Warning` Event is
