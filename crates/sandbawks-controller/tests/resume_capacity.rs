@@ -910,3 +910,109 @@ async fn other_template_member_is_not_evicted() {
 
     assert!(store.deleted.lock().expect("poisoned").is_empty());
 }
+
+/// A reconcile context whose `kube::Client` is a `tower_test` mock that plays
+/// the apiserver for Event publishes only (the sandbox store is the fake).
+/// Returns the context and the bodies of every request the mock received, in
+/// order. The recorder task ends when the context is dropped.
+fn ctx_with_event_capture(
+    store: &FakeSandboxStore,
+    adapter: Arc<FakeRuntimeAdapter>,
+) -> (Arc<ReconcileContext>, Arc<std::sync::Mutex<Vec<String>>>) {
+    use http_body_util::BodyExt;
+    let (service, mut handle) = tower_test::mock::pair::<
+        http::Request<kube::client::Body>,
+        http::Response<kube::client::Body>,
+    >();
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let sink = seen.clone();
+    tokio::spawn(async move {
+        while let Some((request, send)) = handle.next_request().await {
+            let bytes = request
+                .into_body()
+                .collect()
+                .await
+                .expect("collect body")
+                .to_bytes();
+            sink.lock()
+                .expect("poisoned")
+                .push(String::from_utf8_lossy(&bytes).into_owned());
+            send.send_response(
+                http::Response::builder()
+                    .status(201)
+                    .header("content-type", "application/json")
+                    .body(kube::client::Body::from(bytes.to_vec()))
+                    .expect("build response"),
+            );
+        }
+    });
+    let base = ctx(store, adapter);
+    let with_client = ReconcileContext {
+        store: base.store.clone(),
+        adapter: base.adapter.clone(),
+        snapshot_jobs: base.snapshot_jobs.clone(),
+        templates: base.templates.clone(),
+        client: Some(kube::Client::new(service, "default")),
+        pvc_retention: PvcRetentionConfig::default(),
+        usage_sink: base.usage_sink.clone(),
+        usage_spill: base.usage_spill.clone(),
+    };
+    (Arc::new(with_client), seen)
+}
+
+/// The Events published during a reconcile whose body carries `reason`.
+fn events_with_reason(seen: &std::sync::Mutex<Vec<String>>, reason: &str) -> Vec<String> {
+    seen.lock()
+        .expect("poisoned")
+        .iter()
+        .filter(|b| b.contains(&format!("\"{reason}\"")))
+        .cloned()
+        .collect()
+}
+
+/// A successful eviction publishes exactly one Normal `CapacityEviction`
+/// Event naming the evicted member.
+#[tokio::test(flavor = "current_thread")]
+async fn successful_eviction_emits_a_normal_capacity_eviction_event() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+    let (context, seen) = ctx_with_event_capture(&store, Arc::new(unschedulable_adapter()));
+
+    reconcile("default", "sbx-claimed", context)
+        .await
+        .expect("reconcile succeeds");
+
+    let events = events_with_reason(&seen, "CapacityEviction");
+    assert_eq!(
+        events.len(),
+        1,
+        "seen: {:?}",
+        seen.lock().expect("poisoned")
+    );
+    assert!(events[0].contains("\"Normal\""), "{}", events[0]);
+    assert!(events[0].contains("sbx-p-young"), "{}", events[0]);
+}
+
+/// A lost race (409) and a pass with nothing to evict publish no
+/// `CapacityEviction` Event.
+#[tokio::test(flavor = "current_thread")]
+async fn conflict_and_no_candidate_passes_emit_no_capacity_eviction_event() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+    store.arm_delete_conflict("sbx-p-young");
+    let (context, seen) = ctx_with_event_capture(&store, Arc::new(unschedulable_adapter()));
+    reconcile("default", "sbx-claimed", context)
+        .await
+        .expect("conflict pass");
+    assert!(events_with_reason(&seen, "CapacityEviction").is_empty());
+
+    let empty = FakeSandboxStore::new();
+    empty.insert(claimed_resuming("sbx-claimed"));
+    let (context, seen) = ctx_with_event_capture(&empty, Arc::new(unschedulable_adapter()));
+    reconcile("default", "sbx-claimed", context)
+        .await
+        .expect("no-candidate pass");
+    assert!(events_with_reason(&seen, "CapacityEviction").is_empty());
+}
