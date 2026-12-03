@@ -129,13 +129,20 @@ still applies.
 `resourceVersion` precondition taken from the list read. A claim is a
 `resourceVersion`-guarded patch, so a member claimed meanwhile makes the delete
 fail with 409; the controller logs it, takes no further action this pass, and
-reconsiders on the next requeue.
+reconsiders on the next requeue. The other ordering, a claim listed after the
+delete started, is closed on the claim side: under foreground deletion the
+member stays labelled and `Running` until its Pod is gone, so `claim_for`
+skips every candidate with a `deletionTimestamp`.
 
-**B3. One eviction at a time.** On a successful delete the resuming sandbox
-records `status.capacityEvictedMember = <name>` and a Normal event
-`CapacityEviction`. While that member still exists, no further eviction runs. If
-it is gone and the resume Pod is still `Unschedulable`, another eviction may run
-(still bounded by the A3 deadline). Promotion or re-park clears the field.
+**B3. One eviction at a time.** While any member of the pool carries a
+`deletionTimestamp`, no eviction runs. That is the apiserver's own durable
+record, so it holds across a controller crash, a failed status patch after the
+delete, a lost delete response, and evictions by other resumes in the same
+pool. Once the member is gone and the resume Pod is still `Unschedulable`,
+another eviction may run (still bounded by the A3 deadline). On a successful
+delete the resuming sandbox also records `status.capacityEvictedMember = <name>`
+and a Normal event `CapacityEviction`; the field is informational only (the gate
+never reads it), and promotion or re-park clears it.
 The member is deleted with foreground propagation: its Pod's owner reference
 sets `blockOwnerDeletion`, so the Sandbox object stays (with a
 `deletionTimestamp`) until the garbage collector has removed the Pod. "The
@@ -170,6 +177,9 @@ on promotion, and on re-park.
   pattern); never fire a re-park or eviction on an unreadable state.
 - Delete 404 for an eviction candidate: treat it as already gone.
 - Delete 409: skip; the claim won.
+- Delete transport error (outcome unknown) or a failed status patch after the
+  delete: retry on requeue. If the delete did land, the member's
+  `deletionTimestamp` blocks a second eviction (B3).
 - Re-park `delete_pod` failure: status is patched before side effects (existing
   invariant), so the sandbox is already `Paused`. A self-loop edge
   `(Paused, ResumeUnschedulable) → (Paused, ReparkUnschedulable)` re-drives the
@@ -194,8 +204,10 @@ on promotion, and on re-park.
 - Fake-adapter tests for eviction: chooses only same-pool same-template
   unclaimed members whose Pod is bound to a matching node (an all-unbound set
   evicts nothing), picks the youngest, skips on 409, at most
-  one in flight (including while the evicted member is still terminating),
-  no-op without a pool owner.
+  one in flight (including while the evicted member is still terminating, and
+  after a failed bookkeeping patch or a lost delete response), no-op without
+  a pool owner.
+- Warm claim: a candidate with a `deletionTimestamp` is never claimed.
 - Failed re-park delete, then fresh activity: the next pass re-drives the
   delete before any new resume.
 - `warm_pool::reconcile_pool` / `plan_pool`: no creates while an owned sandbox

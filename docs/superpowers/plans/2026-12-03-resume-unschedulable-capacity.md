@@ -18,7 +18,7 @@
   - `warm_pool.rs` decides the refill hold.
 - **Async glue.** The async code only reads state, calls the pure functions, and patches status. The existing invariant #1 still holds: status is patched before any side effect.
 - **State machine.** One new edge, `(Resuming, ResumeUnschedulable) -> (Paused, ReparkUnschedulable)`, plus a re-drive self-loop, `(Paused, ResumeUnschedulable) -> (Paused, ReparkUnschedulable)`, for a re-park whose Pod delete failed.
-- **Eviction safety.** Evictions go through a new `SandboxStore::delete_if_unchanged`, a delete with a `resourceVersion` precondition, so a claim that lands mid-eviction makes the delete fail with 409.
+- **Eviction safety.** Evictions go through a new `SandboxStore::delete_if_unchanged`, a delete with a `resourceVersion` precondition, so a claim that lands mid-eviction makes the delete fail with 409. The delete is foreground, and claims skip members whose deletion has started. Only one eviction runs per pool at a time, judged from members' `deletionTimestamp`, not from bookkeeping.
 
 **Tech Stack:** Rust workspace (`sandbawks-types`, `sandbawks-controller`, `sandbawks-api`), kube-rs 0.97 (`kube::api::{DeleteParams, ListParams, Preconditions}`), k8s-openapi, chrono, thiserror, async-trait, tokio tests, proptest. Gates: `just check` (fmt-check, clippy `-D warnings`, `cargo test --workspace --all-targets`) and the CI CRD drift check (`cargo run -p sandbawks-types --bin crdgen -- deploy/crds` must produce no diff).
 
@@ -52,6 +52,7 @@
 | `crates/sandbawks-controller/src/capacity_eviction.rs` (create) | Pure B1 logic: the pool owner lookup, candidate filter, the bound node-match requirement and ranking. |
 | `crates/sandbawks-controller/src/lib.rs` (modify) | `pub mod capacity_eviction;` |
 | `crates/sandbawks-controller/src/store.rs` (modify) | `StoreError::Conflict`, `SandboxStore::list_pool_members` and `delete_if_unchanged` (Kube and fake impls), plus a testable `status_merge_patch` with the null-injection list extended. |
+| `crates/sandbawks-api/src/warm_claim.rs` (modify) | `claim_for` skips candidates whose deletion has started. |
 | `crates/sandbawks-controller/src/warm_pool.rs` (modify) | `WarmPoolStore::list_owned`, `is_controlled_by`, `refill_held`, and the refill hold in `reconcile_pool`. |
 | `crates/sandbawks-controller/tests/resume_capacity.rs` (create) | End-to-end reconcile tests for A1 to A5 and B1 to B3 against the fakes. |
 | `crates/sandbawks-controller/tests/reconcile.rs`, `tests/restore_config.rs` (modify) | Update the two tests that relied on "Pending past deadline → recreate". |
@@ -2365,7 +2366,7 @@ git commit -m "controller: withhold resume after a capacity re-park until fresh 
 
 ---
 
-## Task 6: Store support for listing pool members and a precondition delete
+## Task 6: Store support for listing pool members and a precondition delete; claims skip deleting members
 
 **Files:**
 - Modify: `crates/sandbawks-controller/src/store.rs`:
@@ -2376,6 +2377,7 @@ git commit -m "controller: withhold resume after a capacity re-park until fresh 
   - `KubeSandboxStore` impl: lines 190-271.
   - `FakeSandboxStore`: lines 279-342.
   - Tests: lines 708-866.
+- Modify: `crates/sandbawks-api/src/warm_claim.rs`: `claim_for` candidate loop (lines 233-240) and tests (after `claims_first_running_candidate`, line 762).
 
 - [ ] **Step 1: Write the failing tests.** In `store.rs` `mod tests`, change the import to `use sandbawks_types::{ResourceRequests, SandboxPhase, SandboxSpec};` followed by a new line `use std::collections::BTreeMap;`. Append before the final `}`:
 
@@ -2424,7 +2426,7 @@ git commit -m "controller: withhold resume after a capacity re-park until fresh 
     }
 
     #[tokio::test]
-    async fn fake_delete_if_unchanged_deletes_on_matching_version() {
+    async fn fake_delete_if_unchanged_models_foreground_deletion() {
         let store = FakeSandboxStore::new();
         let mut s = sandbox("sbx-1");
         s.metadata.resource_version = Some("7".into());
@@ -2433,13 +2435,57 @@ git commit -m "controller: withhold resume after a capacity re-park until fresh 
             .delete_if_unchanged("ns", "sbx-1", "7")
             .await
             .expect("matching version deletes");
-        assert!(store.peek("sbx-1").is_none());
+        // Foreground propagation: the object stays, marked for deletion, with
+        // a new resourceVersion, until the garbage collector finishes.
+        let deleting = store.peek("sbx-1").expect("still present while terminating");
+        assert!(deleting.metadata.deletion_timestamp.is_some());
+        assert_ne!(deleting.metadata.resource_version.as_deref(), Some("7"));
         assert_eq!(*store.deleted.lock().expect("poisoned"), vec!["sbx-1".to_owned()]);
+
+        store.finish_deletion("sbx-1");
+        assert!(store.peek("sbx-1").is_none());
         // An already-absent object is success, like the kube impl's 404.
         store
             .delete_if_unchanged("ns", "sbx-1", "7")
             .await
             .expect("absent is ok");
+    }
+
+    #[tokio::test]
+    async fn fake_delete_if_unchanged_can_lose_its_response() {
+        let store = FakeSandboxStore::new();
+        let mut s = sandbox("sbx-1");
+        s.metadata.resource_version = Some("7".into());
+        store.insert(s);
+        store.arm_delete_response_lost("sbx-1");
+        assert!(matches!(
+            store.delete_if_unchanged("ns", "sbx-1", "7").await,
+            Err(StoreError::Kube(_))
+        ));
+        assert!(
+            store
+                .peek("sbx-1")
+                .expect("present")
+                .metadata
+                .deletion_timestamp
+                .is_some(),
+            "the delete took effect even though the caller saw an error"
+        );
+    }
+
+    #[tokio::test]
+    async fn fake_patch_status_fails_once_when_armed() {
+        let store = FakeSandboxStore::new();
+        store.insert(sandbox("sbx-1"));
+        store.arm_patch_status_failure("sbx-1");
+        assert!(store
+            .patch_status("ns", "sbx-1", SandboxStatus::default())
+            .await
+            .is_err());
+        store
+            .patch_status("ns", "sbx-1", SandboxStatus::default())
+            .await
+            .expect("only the next patch fails");
     }
 
     #[tokio::test]
@@ -2643,6 +2689,13 @@ Add a `FakeSandboxStore` field after `deleted`:
     /// [`StoreError::Conflict`], modelling a claim landing between the list
     /// and the delete. Armed via [`FakeSandboxStore::arm_delete_conflict`].
     delete_conflicts: Arc<Mutex<HashSet<String>>>,
+    /// Names whose next `delete_if_unchanged` takes effect but reports a
+    /// transport error, modelling a delete whose response was lost. Armed via
+    /// [`FakeSandboxStore::arm_delete_response_lost`].
+    lost_delete_responses: Arc<Mutex<HashSet<String>>>,
+    /// Names whose next `patch_status` fails. Armed via
+    /// [`FakeSandboxStore::arm_patch_status_failure`].
+    patch_status_failures: Arc<Mutex<HashSet<String>>>,
 ```
 
 Add a method after `peek`:
@@ -2656,6 +2709,60 @@ Add a method after `peek`:
             .expect("poisoned")
             .insert(name.to_owned());
     }
+
+    /// Make the next `delete_if_unchanged` of `name` take effect but return a
+    /// transport error, as when the apiserver applied a delete and the
+    /// response never arrived.
+    pub fn arm_delete_response_lost(&self, name: &str) {
+        self.lost_delete_responses
+            .lock()
+            .expect("poisoned")
+            .insert(name.to_owned());
+    }
+
+    /// Make the next `patch_status` of `name` fail with a transport error.
+    pub fn arm_patch_status_failure(&self, name: &str) {
+        self.patch_status_failures
+            .lock()
+            .expect("poisoned")
+            .insert(name.to_owned());
+    }
+
+    /// Finish a foreground deletion started by `delete_if_unchanged`: the
+    /// garbage collector has removed the Pod, so the object disappears.
+    pub fn finish_deletion(&self, name: &str) {
+        self.inner.lock().expect("poisoned").remove(name);
+    }
+```
+
+Add a free function after the `impl FakeSandboxStore` block:
+
+```rust
+
+/// The transport error the fake returns for an armed failure. An
+/// `ErrorResponse` with a 504 code reads as a timeout, not as a 404 or 409,
+/// so callers treat it as "unknown outcome".
+fn synthetic_transport_error(what: &str) -> StoreError {
+    StoreError::Kube(kube::Error::Api(kube::core::ErrorResponse {
+        status: "Failure".to_owned(),
+        message: format!("synthetic {what} (test)"),
+        reason: "Timeout".to_owned(),
+        code: 504,
+    }))
+}
+```
+
+At the top of the fake's `patch_status` body, after its `seen_namespaces` push, add:
+
+```rust
+        if self
+            .patch_status_failures
+            .lock()
+            .expect("poisoned")
+            .remove(name)
+        {
+            return Err(synthetic_transport_error("patch_status failure"));
+        }
 ```
 
 Add to `impl SandboxStore for FakeSandboxStore`, after `delete`:
@@ -2702,17 +2809,35 @@ Add to `impl SandboxStore for FakeSandboxStore`, after `delete`:
         if self.delete_conflicts.lock().expect("poisoned").contains(name) {
             return Err(StoreError::Conflict(name.to_owned()));
         }
-        let mut guard = self.inner.lock().expect("poisoned");
-        let current_version = match guard.get(name) {
+        {
+            // A block scopes the lock guard: it is released at the closing
+            // brace, before the `deleted` lock below is taken.
+            let mut guard = self.inner.lock().expect("poisoned");
             // Already gone: success, like the kube impl's 404.
-            None => return Ok(()),
-            Some(s) => s.metadata.resource_version.clone(),
-        };
-        if current_version.as_deref() != Some(resource_version) {
-            return Err(StoreError::Conflict(name.to_owned()));
+            let Some(member) = guard.get_mut(name) else {
+                return Ok(());
+            };
+            if member.metadata.resource_version.as_deref() != Some(resource_version) {
+                return Err(StoreError::Conflict(name.to_owned()));
+            }
+            // Model foreground propagation: the object stays, marked for
+            // deletion, until the garbage collector removes its Pod
+            // (`finish_deletion`). Marking it is a write, so the
+            // resourceVersion moves on and a stale claim CAS fails.
+            member.metadata.deletion_timestamp = Some(
+                k8s_openapi::apimachinery::pkg::apis::meta::v1::Time(chrono::Utc::now()),
+            );
+            member.metadata.resource_version = Some(format!("{resource_version}-deleting"));
         }
-        guard.remove(name);
         self.deleted.lock().expect("poisoned").push(name.to_owned());
+        if self
+            .lost_delete_responses
+            .lock()
+            .expect("poisoned")
+            .remove(name)
+        {
+            return Err(synthetic_transport_error("lost delete response"));
+        }
         Ok(())
     }
 ```
@@ -2734,6 +2859,62 @@ git add crates/sandbawks-controller/src/store.rs
 git commit -m "controller: add pool-member listing and resourceVersion-guarded delete to SandboxStore" \
   -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
+
+- [ ] **Step 6: Write the failing warm-claim test.** Foreground deletion keeps an evicted member labelled and `Running` until its Pod is gone, so a claim listed after the delete started could select it and win the CAS on its new `resourceVersion`. (A delete that starts after the list already fails the claim's CAS, because marking the object changes its `resourceVersion`.) In `crates/sandbawks-api/src/warm_claim.rs` `mod tests`, add after `claims_first_running_candidate`:
+
+```rust
+
+    /// Resume-unschedulable design B2: a member whose deletion has started
+    /// (it stays listed under foreground propagation) is never handed out.
+    #[tokio::test(flavor = "current_thread")]
+    async fn claim_skips_a_member_being_deleted() {
+        let mut deleting = candidate("sbx-warm-1");
+        deleting.metadata.deletion_timestamp = Some(
+            k8s_openapi::apimachinery::pkg::apis::meta::v1::Time(chrono::Utc::now()),
+        );
+        let backend =
+            FakeWarmClaim::with_pool("py", "py-pool", vec![deleting, candidate("sbx-warm-2")]);
+        let got = claim_for(&backend, "ns", &requested(), "now", None)
+            .await
+            .unwrap()
+            .expect("claim succeeds");
+        assert_eq!(got.name_any(), "sbx-warm-2");
+        assert_eq!(backend.applied(), vec!["sbx-warm-2"]);
+    }
+```
+
+- [ ] **Step 7: Run it and watch it fail.**
+
+```bash
+cargo test -p sandbawks-api --lib warm_claim::tests::claim_skips_a_member_being_deleted
+```
+
+Expected: FAIL, `left: "sbx-warm-1"`.
+
+- [ ] **Step 8: Implement.** In `claim_for`, change `for candidate in candidates {` to:
+
+```rust
+    // Resume-unschedulable design B2: skip members whose deletion has
+    // started. Under foreground propagation (capacity eviction) they stay
+    // listed and `Running` until their Pod is gone. The filter sits here,
+    // not in one backend's `running_candidates`, so every backend gets it.
+    for candidate in candidates
+        .into_iter()
+        .filter(|c| c.metadata.deletion_timestamp.is_none())
+    {
+```
+
+- [ ] **Step 9: Run the tests, then commit.**
+
+```bash
+cargo test -p sandbawks-api --lib warm_claim
+cargo fmt --all
+git add crates/sandbawks-api/src/warm_claim.rs
+git commit -m "api: never claim a warm-pool member whose deletion has started" \
+  -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+```
+
+Expected: all pass.
 
 ---
 
@@ -3124,38 +3305,56 @@ async fn unschedulable_claimed_resume_evicts_youngest_bound_pool_member() {
         *store.deleted.lock().expect("poisoned"),
         vec!["sbx-p-young".to_owned()]
     );
-    assert!(store.peek("sbx-p-young").is_none());
-    assert!(store.peek("sbx-p-old").is_some());
+    let evicted = store.peek("sbx-p-young").expect("present until its Pod is gone");
+    assert!(evicted.metadata.deletion_timestamp.is_some());
+    assert!(store
+        .peek("sbx-p-old")
+        .expect("present")
+        .metadata
+        .deletion_timestamp
+        .is_none());
 }
 
-/// Design B3: while the previously evicted member still exists, no further
-/// eviction runs.
+/// Design B3: while the evicted member is still terminating, no further
+/// eviction runs. Once the garbage collector removes it, the next pass may
+/// evict again.
 #[tokio::test(flavor = "current_thread")]
-async fn eviction_in_flight_blocks_a_second_eviction() {
+async fn one_eviction_at_a_time_until_the_evicted_member_is_gone() {
     let store = FakeSandboxStore::new();
-    let mut s = claimed_resuming("sbx-claimed");
-    s.status.as_mut().expect("status").capacity_evicted_member = Some("sbx-p-old".to_owned());
-    store.insert(s);
+    store.insert(claimed_resuming("sbx-claimed"));
     store.insert(pool_member("sbx-p-old", "5", 600, Some("node-a")));
     store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+    let adapter = Arc::new(unschedulable_adapter());
 
-    reconcile("default", "sbx-claimed", ctx(&store, Arc::new(unschedulable_adapter())))
+    reconcile("default", "sbx-claimed", ctx(&store, adapter.clone()))
         .await
-        .expect("reconcile succeeds");
+        .expect("first eviction");
+    reconcile("default", "sbx-claimed", ctx(&store, adapter.clone()))
+        .await
+        .expect("waits");
+    assert_eq!(
+        *store.deleted.lock().expect("poisoned"),
+        vec!["sbx-p-young".to_owned()],
+        "a still-terminating eviction must not trigger another"
+    );
 
-    assert!(store.deleted.lock().expect("poisoned").is_empty());
+    store.finish_deletion("sbx-p-young");
+    reconcile("default", "sbx-claimed", ctx(&store, adapter))
+        .await
+        .expect("second eviction");
+    assert_eq!(
+        *store.deleted.lock().expect("poisoned"),
+        vec!["sbx-p-young".to_owned(), "sbx-p-old".to_owned()]
+    );
 }
 
-/// Design B3 with foreground deletion: the evicted member's Sandbox is still
-/// present with a `deletionTimestamp` because the garbage collector hasn't
-/// removed its terminating Pod yet. Its slot isn't free, so no second member
-/// is evicted.
+/// Design B3 without bookkeeping: a terminating member blocks eviction even
+/// when this sandbox never recorded `capacityEvictedMember` (another resume's
+/// eviction, or a crash before the record was written).
 #[tokio::test(flavor = "current_thread")]
-async fn terminating_evicted_member_blocks_a_second_eviction() {
+async fn terminating_pool_member_blocks_eviction_without_bookkeeping() {
     let store = FakeSandboxStore::new();
-    let mut s = claimed_resuming("sbx-claimed");
-    s.status.as_mut().expect("status").capacity_evicted_member = Some("sbx-p-old".to_owned());
-    store.insert(s);
+    store.insert(claimed_resuming("sbx-claimed"));
     let mut terminating = pool_member("sbx-p-old", "5", 600, Some("node-a"));
     terminating.metadata.deletion_timestamp = Some(
         k8s_openapi::apimachinery::pkg::apis::meta::v1::Time(chrono::Utc::now()),
@@ -3167,9 +3366,69 @@ async fn terminating_evicted_member_blocks_a_second_eviction() {
         .await
         .expect("reconcile succeeds");
 
+    assert!(store.deleted.lock().expect("poisoned").is_empty());
+}
+
+/// Design B3 failure injection: the delete succeeds but the bookkeeping
+/// patch fails. The next pass still sees the member terminating and evicts
+/// nothing more.
+#[tokio::test(flavor = "current_thread")]
+async fn failed_bookkeeping_patch_after_eviction_does_not_evict_again() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-pending", "3", 5, None));
+    let adapter = Arc::new(unschedulable_adapter());
+    // First pass: nothing bound to evict, so only `AwaitingCapacity` is
+    // patched. That leaves the eviction's record as the next status patch.
+    reconcile("default", "sbx-claimed", ctx(&store, adapter.clone()))
+        .await
+        .expect("marks AwaitingCapacity");
+
+    store.insert(pool_member("sbx-p-old", "5", 600, Some("node-a")));
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+    store.arm_patch_status_failure("sbx-claimed");
     assert!(
-        store.deleted.lock().expect("poisoned").is_empty(),
-        "a still-terminating eviction must not trigger another"
+        reconcile("default", "sbx-claimed", ctx(&store, adapter.clone()))
+            .await
+            .is_err(),
+        "the failed record surfaces as a reconcile error and a requeue"
+    );
+    assert_eq!(
+        store.peek("sbx-claimed").expect("present").status.expect("status")
+            .capacity_evicted_member,
+        None
+    );
+
+    reconcile("default", "sbx-claimed", ctx(&store, adapter))
+        .await
+        .expect("retry pass");
+    assert_eq!(
+        *store.deleted.lock().expect("poisoned"),
+        vec!["sbx-p-young".to_owned()]
+    );
+}
+
+/// Design B3 failure injection: the delete takes effect but its response is
+/// lost. Nothing is recorded, and the next pass still evicts nothing more.
+#[tokio::test(flavor = "current_thread")]
+async fn lost_delete_response_does_not_evict_again() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-old", "5", 600, Some("node-a")));
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+    store.arm_delete_response_lost("sbx-p-young");
+    let adapter = Arc::new(unschedulable_adapter());
+
+    reconcile("default", "sbx-claimed", ctx(&store, adapter.clone()))
+        .await
+        .expect("an unknown delete outcome is retried, not a reconcile error");
+    reconcile("default", "sbx-claimed", ctx(&store, adapter))
+        .await
+        .expect("retry pass");
+
+    assert_eq!(
+        *store.deleted.lock().expect("poisoned"),
+        vec!["sbx-p-young".to_owned()]
     );
 }
 
@@ -3229,13 +3488,17 @@ In `reconcile.rs`, extend line 47 to `use crate::store::{SandboxStore, SandboxTe
 ///    watches its labelled members, so the delete below wakes it, and it must
 ///    already see the hold (design B4) or it would refill the freed slot.
 /// 2. Run only for a sandbox controlled by a `SandboxWarmPool`.
-/// 3. One eviction at a time: while `capacityEvictedMember` still exists, do
-///    nothing.
-/// 4. List the pool's members, pick one with
+/// 3. List the pool's members. One eviction at a time (design B3): while any
+///    of them carries a `deletionTimestamp`, do nothing. That is the
+///    apiserver's own durable record of an eviction (or any other delete)
+///    whose Pod still holds capacity, so it survives a controller crash, a
+///    failed bookkeeping patch and a lost delete response alike.
+/// 4. Pick a member with
 ///    [`crate::capacity_eviction::select_eviction_candidate`], and delete it
 ///    with its listed `resourceVersion` as a precondition. A claim that landed
 ///    meanwhile wins (409) and nothing happens this pass.
-/// 5. On success, record `capacityEvictedMember`, emit a Normal
+/// 5. On success, record `capacityEvictedMember` (informational: operators
+///    see which member made room; step 3 never reads it), emit a Normal
 ///    `CapacityEviction` Event and count the eviction.
 ///
 /// Read and delete failures on pool members are logged at debug and retried on
@@ -3280,20 +3543,6 @@ async fn seek_capacity(
         return Ok(());
     };
 
-    if let Some(member) = status.capacity_evicted_member.as_deref() {
-        match ctx.store.get(namespace, member).await {
-            Ok(Some(_)) => {
-                tracing::debug!(sandbox = %name, member, "capacity eviction still in flight");
-                return Ok(());
-            }
-            Ok(None) => {}
-            Err(e) => {
-                tracing::debug!(sandbox = %name, error = %e, "evicted-member read failed; retry on requeue");
-                return Ok(());
-            }
-        }
-    }
-
     let members = match ctx.store.list_pool_members(namespace, &pool_name).await {
         Ok(members) => members,
         Err(e) => {
@@ -3301,6 +3550,24 @@ async fn seek_capacity(
             return Ok(());
         }
     };
+    // Design B3: one eviction at a time, judged from durable apiserver state.
+    // A foreground-deleted member keeps its pool label and a
+    // `deletionTimestamp` until its Pod is gone, so its capacity is still
+    // occupied. Waiting on it (rather than on this sandbox's
+    // `capacityEvictedMember`) also covers a crash or failed patch after the
+    // delete, a lost delete response, and another resume's eviction in the
+    // same pool.
+    if let Some(terminating) = members
+        .iter()
+        .find(|m| m.metadata.deletion_timestamp.is_some())
+    {
+        tracing::debug!(
+            sandbox = %name,
+            member = ?terminating.metadata.name,
+            "a pool member is still terminating; waiting for its capacity"
+        );
+        return Ok(());
+    }
     let Some(candidate) =
         crate::capacity_eviction::select_eviction_candidate(sandbox, &pool_name, &members)
     else {
