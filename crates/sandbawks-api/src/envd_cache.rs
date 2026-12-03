@@ -38,7 +38,7 @@ use dashmap::DashMap;
 use futures::StreamExt;
 use kube::runtime::watcher;
 use kube::{Api, ResourceExt};
-use sandbawks_types::{PodStatusSummary, Sandbox, SandboxPhase};
+use sandbawks_types::{PodStatusSummary, Sandbox, SandboxPhase, RESUME_BLOCKED_CONDITION};
 use tokio::sync::Notify;
 use tokio::time::Instant;
 
@@ -126,6 +126,11 @@ pub struct CachedSandbox {
     /// `Failed` sandbox terminal, surfaced in the terminal notice so the
     /// caller sees *why* it will not become ready.
     pub failure_reason: Option<String>,
+
+    /// Whether `status.conditions` carries `ResumeBlocked=True`: the controller
+    /// re-parked this sandbox because no node had capacity for its resume Pod
+    /// (resume-unschedulable design A6).
+    pub resume_blocked: bool,
 }
 
 impl CachedSandbox {
@@ -140,6 +145,7 @@ impl CachedSandbox {
             envd_address: status.and_then(|s| s.envd_address.clone()),
             pod_status: status.and_then(|s| s.pod_status.clone()),
             failure_reason: status.and_then(|s| s.failure_reason.clone()),
+            resume_blocked: status.is_some_and(|s| s.condition_is_true(RESUME_BLOCKED_CONDITION)),
         }
     }
 
@@ -167,6 +173,7 @@ impl CachedSandbox {
             pod: self.pod_status.clone(),
             failure_reason: self.failure_reason.clone(),
             terminal: self.is_terminal(),
+            resume_blocked: self.resume_blocked,
         }
     }
 
@@ -199,6 +206,11 @@ pub struct NotReady {
     /// `true` when this state will not recover without intervention — the
     /// gateway tells the caller to give up rather than retry.
     pub terminal: bool,
+
+    /// `true` when the controller re-parked the sandbox for lack of capacity
+    /// (`ResumeBlocked=True`). While the phase is `Paused` the gateway tells the
+    /// caller to connect again later instead of "restoring its state".
+    pub resume_blocked: bool,
 }
 
 impl NotReady {
@@ -225,6 +237,11 @@ impl NotReady {
     /// Only meaningful for a transient (`!terminal`) detail; a terminal detail
     /// is handled by the fast-fail path before this is consulted.
     pub fn can_serve_within_silent_window(&self) -> bool {
+        // A capacity re-park (design A6) will not start serving inside the short
+        // park: no resume is running until the caller connects again.
+        if self.resume_blocked && self.sandbox_phase == SandboxPhase::Paused {
+            return false;
+        }
         // Mid-restore phases ready fast and must stay transparent (#646) — keep
         // the short park regardless of the (often `Pending`) Pod projection.
         if matches!(
@@ -482,6 +499,7 @@ impl EnvdCache {
             pod: None,
             failure_reason: None,
             terminal: false,
+            resume_blocked: false,
         };
         loop {
             let notified = self.inner.notify.notified();
@@ -588,7 +606,10 @@ mod tests {
 
     /// Namespace every fixture sandbox lives in.
     const NS: &str = "team-a";
-    use sandbawks_types::{ResourceQuantity, ResourceRequests, SandboxSpec, SandboxStatus};
+    use sandbawks_types::{
+        ResourceQuantity, ResourceRequests, SandboxCondition, SandboxSpec, SandboxStatus,
+        INSUFFICIENT_CAPACITY_REASON,
+    };
 
     /// Build a `Sandbox` fixture with the given id, desired phase, and
     /// optional envd address. `Sandbox::new` stamps `metadata.name` from
@@ -828,6 +849,37 @@ mod tests {
     }
 
     #[test]
+    fn readiness_paused_resume_blocked_is_flagged_and_not_parked() {
+        // A sandbox re-parked for lack of capacity, with `/connect` having
+        // flipped `desiredPhase=Running` again.
+        let cache = EnvdCache::new();
+        cache.apply(&sandbox_with_status(
+            "sbx-1",
+            Some(SandboxPhase::Running),
+            SandboxStatus {
+                phase: SandboxPhase::Paused,
+                conditions: vec![SandboxCondition {
+                    kind: RESUME_BLOCKED_CONDITION.into(),
+                    status: "True".into(),
+                    reason: Some(INSUFFICIENT_CAPACITY_REASON.into()),
+                    message: None,
+                    last_transition_time: None,
+                }],
+                ..Default::default()
+            },
+        ));
+        let Readiness::NotReady(nr) = cache.lookup(NS, "sbx-1").unwrap().readiness() else {
+            panic!("expected NotReady");
+        };
+        assert!(nr.resume_blocked);
+        assert!(!nr.terminal, "a re-parked sandbox can resume later");
+        assert!(
+            !nr.can_serve_within_silent_window(),
+            "no capacity: tell the caller now instead of parking silently"
+        );
+    }
+
+    #[test]
     fn readiness_stuck_pod_reason_is_terminal() {
         // A `Creating` sandbox whose Pod is image-pull-backing-off is terminal
         // even though the *sandbox* phase is still the benign `Creating`.
@@ -874,6 +926,7 @@ mod tests {
             pod,
             failure_reason: None,
             terminal: false,
+            resume_blocked: false,
         }
     }
 
