@@ -49,7 +49,7 @@
 | `crates/sandbawks-controller/src/fake_adapter.rs` (modify) | A configurable `pod_status_summary`, a `delete_pod` recorder and a failure switch. |
 | `crates/sandbawks-controller/tests/fake_adapter.rs` (modify) | Tests for the new fake behaviours. |
 | `crates/sandbawks-controller/src/reconcile.rs` (modify) | The A1 stamp, A2 anchor, eviction-grace tunable, Unschedulable verdict and shared probe, re-park stamping and dispatch, re-drive probe, A5 gate, clearing on promotion and the capacity eviction glue. |
-| `crates/sandbawks-controller/src/capacity_eviction.rs` (create) | Pure B1 logic: the pool owner lookup, candidate filter, node match and ranking. |
+| `crates/sandbawks-controller/src/capacity_eviction.rs` (create) | Pure B1 logic: the pool owner lookup, candidate filter, the bound node-match requirement and ranking. |
 | `crates/sandbawks-controller/src/lib.rs` (modify) | `pub mod capacity_eviction;` |
 | `crates/sandbawks-controller/src/store.rs` (modify) | `StoreError::Conflict`, `SandboxStore::list_pool_members` and `delete_if_unchanged` (Kube and fake impls), plus a testable `status_merge_patch` with the null-injection list extended. |
 | `crates/sandbawks-controller/src/warm_pool.rs` (modify) | `WarmPoolStore::list_owned`, `is_controlled_by`, `refill_held`, and the refill hold in `reconcile_pool`. |
@@ -2787,11 +2787,14 @@ pub fn node_selector_satisfied(resuming: &Sandbox, candidate: &Sandbox) -> bool 
     wanted.iter().all(|(k, v)| has.get(k) == Some(v))
 }
 
-/// Pick the pool member to evict for `resuming` (design B1): among the
-/// [`is_eviction_candidate`] members, node-matching ones
-/// ([`node_selector_satisfied`]) come first, then the youngest
-/// (`creationTimestamp`, so the least warm-up time is lost), then the lexically
-/// smallest name, so the choice doesn't depend on list order.
+/// Pick the pool member to evict for `resuming` (design B1). A member is
+/// eligible only when it is an [`is_eviction_candidate`] **and** its Pod is
+/// bound to a node the resume Pod can use ([`node_selector_satisfied`]).
+/// Deleting an unbound (`Pending`) member frees no occupied capacity and
+/// would interfere with autoscaler scale-up, so unbound members are never
+/// chosen. Among eligible members the youngest (`creationTimestamp`, so the
+/// least warm-up time is lost) wins, then the lexically smallest name, so the
+/// choice doesn't depend on list order.
 ///
 /// # Parameters
 ///
@@ -2811,21 +2814,19 @@ pub fn select_eviction_candidate<'a>(
     members
         .iter()
         .filter(|m| is_eviction_candidate(resuming, pool_name, m))
+        .filter(|m| node_selector_satisfied(resuming, m))
         .max_by(|a, b| {
-            rank(resuming, a)
-                .cmp(&rank(resuming, b))
+            rank(a)
+                .cmp(&rank(b))
                 // Reversed so that on a full tie the smaller name ranks higher.
                 .then_with(|| b.metadata.name.cmp(&a.metadata.name))
         })
 }
 
-/// Ordering key: `(node match, creationTimestamp)`. `Option` orders `None`
-/// below `Some`, so a member with no timestamp counts as oldest.
-fn rank(resuming: &Sandbox, candidate: &Sandbox) -> (bool, Option<DateTime<Utc>>) {
-    (
-        node_selector_satisfied(resuming, candidate),
-        candidate.metadata.creation_timestamp.as_ref().map(|t| t.0),
-    )
+/// Ordering key: `creationTimestamp`. `Option` orders `None` below `Some`, so
+/// a member with no timestamp counts as oldest.
+fn rank(candidate: &Sandbox) -> Option<DateTime<Utc>> {
+    candidate.metadata.creation_timestamp.as_ref().map(|t| t.0)
 }
 
 #[cfg(test)]
@@ -2936,7 +2937,7 @@ mod tests {
     }
 
     #[test]
-    fn prefers_node_matching_then_youngest() {
+    fn picks_youngest_bound_member_and_never_an_unbound_one() {
         let resuming = sb("sbx-resuming");
         let members = vec![
             member("old-bound", 10, Some("node-a")),
@@ -2948,9 +2949,19 @@ mod tests {
     }
 
     #[test]
-    fn falls_back_to_unbound_members_and_breaks_ties_by_name() {
+    fn all_unbound_members_produce_no_eviction() {
         let resuming = sb("sbx-resuming");
         let members = vec![member("b", 10, None), member("a", 10, None)];
+        assert!(
+            select_eviction_candidate(&resuming, "p", &members).is_none(),
+            "deleting a Pending member frees no capacity and blocks autoscaler scale-up"
+        );
+    }
+
+    #[test]
+    fn breaks_ties_between_bound_members_by_name() {
+        let resuming = sb("sbx-resuming");
+        let members = vec![member("b", 10, Some("node-a")), member("a", 10, Some("node-a"))];
         let picked = select_eviction_candidate(&resuming, "p", &members).expect("candidate");
         assert_eq!(picked.metadata.name.as_deref(), Some("a"));
     }
@@ -3882,7 +3893,7 @@ sandbox needed.
   client activity arrives (a `/connect`). Promotion to `Running` clears every
   capacity breadcrumb.
 - For a claimed sandbox, the controller deletes one unclaimed same-pool,
-  same-template member (bound, node-matching and youngest first). It uses a
+  same-template member whose Pod is bound to a matching node (youngest first; unbound members are never chosen). It uses a
   `resourceVersion` delete precondition so a concurrent claim wins, and runs one
   eviction at a time.
 - `reconcile_pool` creates no members while a sandbox it owns has

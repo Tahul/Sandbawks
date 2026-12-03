@@ -119,7 +119,9 @@ controller `ownerReference` to a `SandboxWarmPool`. Candidates are that pool's
 **unclaimed** members (the pool's own membership: carries the pool label, no
 claimed-at annotation, not being deleted) with the same `spec.templateRef` as
 the resuming sandbox. Candidates whose Pod is bound to a node that satisfies the
-resume Pod's `nodeSelector` come first; ties go to the youngest member (least
+resume Pod's `nodeSelector` are the only eligible ones: an unbound (`Pending`)
+member is never deleted, because that frees no occupied capacity and would
+interfere with autoscaler scale-up. Among eligible members the youngest wins (least
 warm-up time lost). If there are no candidates, do nothing: the deadline in A3
 still applies.
 
@@ -179,7 +181,8 @@ on promotion, and on re-park.
   fallback, bound Pod (no-op).
 - `CreatePod` on resume stamps `resumeLastAttempt`.
 - Fake-adapter tests for eviction: chooses only same-pool same-template
-  unclaimed members, prefers node-matching then youngest, skips on 409, at most
+  unclaimed members whose Pod is bound to a matching node (an all-unbound set
+  evicts nothing), picks the youngest, skips on 409, at most
   one in flight, no-op without a pool owner.
 - `warm_pool::reconcile_pool` / `plan_pool`: no creates while an owned sandbox
   has `AwaitingCapacity=True`; refills once it clears.
