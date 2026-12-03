@@ -1471,7 +1471,7 @@ async fn restore_pod_pending_past_deadline_reparks_instead_of_recreating() {
 }
 ```
 
-> **Corrected (issue #85).** Replacing the test in (c) leaves the `rewind_resume_anchor` helper in `tests/reconcile.rs` with no caller, and `just check` (clippy `-D warnings`) rejects dead code. Delete that helper (and its doc comment) in the same edit. `tests/restore_config.rs` keeps its own copy, which stays in use.
+> **Corrected (issue #85, 2026-12-03).** Replacing the test in (c) leaves the `rewind_resume_anchor` helper in `tests/reconcile.rs` with no caller, and `just check` (clippy `-D warnings`) rejects dead code. Delete that helper (and its doc comment) in the same edit. `tests/restore_config.rs` keeps its own copy, which stays in use.
 
 **(d)** In `crates/sandbawks-controller/tests/restore_config.rs`, this test now drives the deadline-independent "restore Pod went terminal" recovery. Make these edits:
 - Replace doc lines 7-10 (from `//! test closes the wiring gap` through `//! *overridden* number of restarts — not the default 5.`) with:
