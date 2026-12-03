@@ -576,7 +576,7 @@ async fn snapshot_promotion_to_running_clears_resume_capacity_state() {
 }
 
 /// An unclaimed Running member of warm pool `p` with the given resource
-/// version, age and bound node.
+/// version, age and bound node. Its Pod is named `<name>-pod`.
 fn pool_member(name: &str, resource_version: &str, age_secs: i64, node: Option<&str>) -> Sandbox {
     let mut s = base_sandbox(name);
     s.metadata.labels = Some(BTreeMap::from([(
@@ -587,6 +587,7 @@ fn pool_member(name: &str, resource_version: &str, age_secs: i64, node: Option<&
     s.metadata.creation_timestamp = Some(Time(Utc::now() - chrono::Duration::seconds(age_secs)));
     s.status = Some(SandboxStatus {
         phase: SandboxPhase::Running,
+        pod_ref: Some(format!("default/{name}-pod")),
         assigned_node: node.map(str::to_owned),
         ..SandboxStatus::default()
     });
@@ -761,7 +762,8 @@ async fn failed_bookkeeping_patch_after_eviction_does_not_evict_again() {
 }
 
 /// Design B3 failure injection: the delete takes effect but its response is
-/// lost. Nothing is recorded, and the next pass still evicts nothing more.
+/// lost. The outcome is unknown, so nothing is counted or announced, and the
+/// retry (which sees the terminating member) accounts for nothing either.
 #[tokio::test(flavor = "current_thread")]
 async fn lost_delete_response_does_not_evict_again() {
     let store = FakeSandboxStore::new();
@@ -771,10 +773,12 @@ async fn lost_delete_response_does_not_evict_again() {
     store.arm_delete_response_lost("sbx-p-young");
     let adapter = Arc::new(unschedulable_adapter());
 
-    reconcile("default", "sbx-claimed", ctx(&store, adapter.clone()))
+    let (first_ctx, first_events) = ctx_with_event_capture(&store, adapter.clone());
+    reconcile("default", "sbx-claimed", first_ctx)
         .await
         .expect("an unknown delete outcome is retried, not a reconcile error");
-    reconcile("default", "sbx-claimed", ctx(&store, adapter))
+    let (retry_ctx, retry_events) = ctx_with_event_capture(&store, adapter);
+    reconcile("default", "sbx-claimed", retry_ctx)
         .await
         .expect("retry pass");
 
@@ -782,6 +786,43 @@ async fn lost_delete_response_does_not_evict_again() {
         *store.deleted.lock().expect("poisoned"),
         vec!["sbx-p-young".to_owned()]
     );
+    assert!(events_with_reason(&first_events, "CapacityEviction").is_empty());
+    assert!(events_with_reason(&retry_events, "CapacityEviction").is_empty());
+}
+
+/// A member removed by another actor between the list and the delete (404) is
+/// not an eviction performed here: no Event, no bookkeeping, and no second
+/// delete within the pass.
+#[tokio::test(flavor = "current_thread")]
+async fn member_gone_between_list_and_delete_is_not_counted_or_announced() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-old", "5", 600, Some("node-a")));
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+    store.arm_vanish_before_delete("sbx-p-young");
+    let (context, seen) = ctx_with_event_capture(&store, Arc::new(unschedulable_adapter()));
+
+    reconcile("default", "sbx-claimed", context)
+        .await
+        .expect("an already-gone member is not an error");
+
+    assert!(store.deleted.lock().expect("poisoned").is_empty());
+    assert!(events_with_reason(&seen, "CapacityEviction").is_empty());
+    assert_eq!(
+        store
+            .peek("sbx-claimed")
+            .expect("present")
+            .status
+            .expect("status")
+            .capacity_evicted_member,
+        None
+    );
+    assert!(store
+        .peek("sbx-p-old")
+        .expect("present")
+        .metadata
+        .deletion_timestamp
+        .is_none());
 }
 
 /// Design B2: a member claimed between the list and the delete makes the
@@ -1034,9 +1075,10 @@ async fn conflict_and_no_candidate_passes_emit_no_capacity_eviction_event() {
     assert!(events_with_reason(&seen, "CapacityEviction").is_empty());
 }
 
-/// A template `tpl` whose `nodeSelector` is `pool=gpu`. Pool members carry no
-/// selector of their own, so their Pods inherit it.
-fn gpu_template_store() -> FakeSandboxTemplateStore {
+/// A template `tpl` whose `nodeSelector` is `pool=cpu`: the template as it
+/// reads *now*, after the Pods under test were created. Eviction must not
+/// consult it.
+fn cpu_template_store() -> FakeSandboxTemplateStore {
     use sandbawks_types::{SandboxTemplate, SandboxTemplateSpec};
     let templates = FakeSandboxTemplateStore::strict();
     templates.insert(SandboxTemplate::new(
@@ -1053,7 +1095,7 @@ fn gpu_template_store() -> FakeSandboxTemplateStore {
             default_timeout_seconds: 60,
             network_policy: None,
             tolerations: None,
-            node_selector: Some(BTreeMap::from([("pool".to_owned(), "gpu".to_owned())])),
+            node_selector: Some(BTreeMap::from([("pool".to_owned(), "cpu".to_owned())])),
             security_context: None,
             container_security_context: None,
             volumes: None,
@@ -1068,28 +1110,16 @@ fn gpu_template_store() -> FakeSandboxTemplateStore {
 }
 
 /// Run one reconcile of a claimed, resuming sandbox against one bound pool
-/// member, with the `pool=gpu` template. `resume_selector` and
-/// `member_selector` are the stored `spec.nodeSelector` overrides. Returns the
-/// names `delete_if_unchanged` was called with.
-async fn evict_with_selectors(
-    resume_selector: Option<BTreeMap<String, String>>,
-    member_selector: Option<BTreeMap<String, String>>,
-) -> Vec<String> {
+/// member (`sbx-p-young`) and the given adapter, with the `pool=cpu` template
+/// in place. Returns the names `delete_if_unchanged` was called with.
+async fn evict_with_adapter(adapter: FakeRuntimeAdapter) -> Vec<String> {
     let store = FakeSandboxStore::new();
-    let mut resuming = claimed_resuming("sbx-claimed");
-    resuming.spec.node_selector = resume_selector;
-    store.insert(resuming);
-    let mut member = pool_member("sbx-p-young", "7", 60, Some("node-a"));
-    member.spec.node_selector = member_selector;
-    store.insert(member);
+    store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
     reconcile(
         "default",
         "sbx-claimed",
-        ctx_with_templates(
-            &store,
-            Arc::new(unschedulable_adapter()),
-            gpu_template_store(),
-        ),
+        ctx_with_templates(&store, Arc::new(adapter), cpu_template_store()),
     )
     .await
     .expect("reconcile succeeds");
@@ -1097,64 +1127,88 @@ async fn evict_with_selectors(
     deleted
 }
 
-fn selector(pool: &str) -> Option<BTreeMap<String, String>> {
-    Some(BTreeMap::from([("pool".to_owned(), pool.to_owned())]))
+const RESUME_POD: &str = "sbx-claimed-pod";
+const MEMBER_POD: &str = "sbx-p-young-pod";
+
+/// The template changed after the resume Pod was created: the resume Pod still
+/// requires `pool=gpu`, the member's Pod sits on `pool=cpu`, and the template
+/// now says `cpu`. Resolving from the template would evict; the actual Pods'
+/// selectors say it would not help.
+#[tokio::test(flavor = "current_thread")]
+async fn template_change_after_resume_pod_creation_does_not_evict_a_cpu_member() {
+    let adapter = unschedulable_adapter()
+        .with_pod_node_selector(RESUME_POD, &[("pool", "gpu")])
+        .with_pod_node_selector(MEMBER_POD, &[("pool", "cpu")]);
+    assert!(evict_with_adapter(adapter).await.is_empty());
 }
 
-/// A resume that explicitly selects the template's own selector still matches
-/// members, whose Pods inherited that selector.
+/// An explicit resume selector that a member's actual Pod satisfies (a
+/// superset) still evicts, whatever the template says.
 #[tokio::test(flavor = "current_thread")]
-async fn explicit_resume_selector_matching_the_template_evicts_inheriting_member() {
+async fn member_pod_selector_superset_of_the_resume_pods_evicts() {
+    let adapter = unschedulable_adapter()
+        .with_pod_node_selector(RESUME_POD, &[("pool", "gpu")])
+        .with_pod_node_selector(MEMBER_POD, &[("pool", "gpu"), ("zone", "a")]);
     assert_eq!(
-        evict_with_selectors(selector("gpu"), None).await,
+        evict_with_adapter(adapter).await,
         vec!["sbx-p-young".to_owned()]
     );
 }
 
-/// A resume inheriting the template's restrictive selector is constrained: a
-/// member whose Pod opted out of it (explicit empty selector) is not evicted.
+/// A resume Pod with no selector is satisfied by any bound member's Pod.
 #[tokio::test(flavor = "current_thread")]
-async fn inheriting_resume_is_constrained_by_the_template_selector() {
-    assert!(evict_with_selectors(None, Some(BTreeMap::new()))
-        .await
-        .is_empty());
-}
-
-/// Effective selectors that differ do not match, even though the stored
-/// member selector is absent.
-#[tokio::test(flavor = "current_thread")]
-async fn differing_effective_selectors_do_not_evict() {
-    assert!(evict_with_selectors(selector("cpu"), None).await.is_empty());
-}
-
-/// Two inheriting sandboxes share the template's selector and match.
-#[tokio::test(flavor = "current_thread")]
-async fn both_inheriting_the_template_selector_evicts() {
+async fn unconstrained_resume_pod_evicts_any_bound_member() {
+    let adapter = unschedulable_adapter().with_pod_node_selector(MEMBER_POD, &[("pool", "cpu")]);
     assert_eq!(
-        evict_with_selectors(None, None).await,
+        evict_with_adapter(adapter).await,
         vec!["sbx-p-young".to_owned()]
     );
 }
 
-/// Without a readable template the selectors can't be resolved, so nothing is
-/// evicted.
+/// If the resume Pod can't be read (gone, or a transient error), nothing is
+/// evicted this pass.
 #[tokio::test(flavor = "current_thread")]
-async fn missing_template_evicts_nothing() {
+async fn unreadable_resume_pod_evicts_nothing() {
+    assert!(
+        evict_with_adapter(unschedulable_adapter().with_missing_pod(RESUME_POD))
+            .await
+            .is_empty()
+    );
+    assert!(
+        evict_with_adapter(unschedulable_adapter().with_pod_read_error())
+            .await
+            .is_empty()
+    );
+}
+
+/// A candidate whose Pod is gone, or that has no podRef, is skipped; the next
+/// candidate is considered.
+#[tokio::test(flavor = "current_thread")]
+async fn candidate_with_unreadable_pod_is_skipped_for_the_next() {
     let store = FakeSandboxStore::new();
     store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-old", "5", 600, Some("node-a")));
     store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+    let adapter = unschedulable_adapter().with_missing_pod(MEMBER_POD);
+    reconcile("default", "sbx-claimed", ctx(&store, Arc::new(adapter)))
+        .await
+        .expect("reconcile succeeds");
+    assert_eq!(
+        *store.deleted.lock().expect("poisoned"),
+        vec!["sbx-p-old".to_owned()]
+    );
 
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    let mut young = pool_member("sbx-p-young", "7", 60, Some("node-a"));
+    young.status.as_mut().expect("status").pod_ref = None;
+    store.insert(young);
     reconcile(
         "default",
         "sbx-claimed",
-        ctx_with_templates(
-            &store,
-            Arc::new(unschedulable_adapter()),
-            FakeSandboxTemplateStore::strict(),
-        ),
+        ctx(&store, Arc::new(unschedulable_adapter())),
     )
     .await
     .expect("reconcile succeeds");
-
     assert!(store.deleted.lock().expect("poisoned").is_empty());
 }

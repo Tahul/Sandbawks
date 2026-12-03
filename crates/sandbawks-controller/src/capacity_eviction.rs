@@ -58,133 +58,75 @@ pub fn is_eviction_candidate(resuming: &Sandbox, pool_name: &str, candidate: &Sa
         && candidate.metadata.name != resuming.metadata.name
 }
 
-/// A node selector as stored on a Sandbox or template spec.
+/// A Pod's `spec.nodeSelector`.
 pub type NodeSelector = BTreeMap<String, String>;
 
-/// Whether `sandbox` inherits the template's `nodeSelector` (issue #592):
-/// an **absent** selector inherits, while an explicit `Some(empty)` opts out.
-/// Shared by Pod materialization (`reconcile::resolve_pod_inputs`) and
-/// eviction, so both agree on which selector a Pod actually carries.
-///
-/// # Parameters
-///
-/// - `sandbox`: the sandbox whose Pod is built.
-/// - `template_selector`: the template's `spec.nodeSelector`.
-///
-/// # Returns
-///
-/// `true` when the template's selector fills the sandbox's empty slot.
-pub fn inherits_template_node_selector(
-    sandbox: &Sandbox,
-    template_selector: Option<&NodeSelector>,
-) -> bool {
-    sandbox.spec.node_selector.is_none() && template_selector.is_some()
-}
-
-/// The `nodeSelector` `sandbox`'s Pod is created with: its own, or the
-/// template's when it inherits ([`inherits_template_node_selector`]).
-///
-/// # Parameters
-///
-/// - `sandbox`: the sandbox whose Pod is built.
-/// - `template_selector`: the template's `spec.nodeSelector`.
-///
-/// # Returns
-///
-/// The effective selector, or `None` when the Pod is unconstrained.
-pub fn effective_node_selector<'a>(
-    sandbox: &'a Sandbox,
-    template_selector: Option<&'a NodeSelector>,
-) -> Option<&'a NodeSelector> {
-    if inherits_template_node_selector(sandbox, template_selector) {
-        template_selector
-    } else {
-        sandbox.spec.node_selector.as_ref()
-    }
-}
-
-/// Whether `candidate`'s Pod is bound and its placement plausibly satisfies the
-/// resume Pod's `nodeSelector` (design B1).
+/// Whether a Pod carrying `has` plausibly sits on a node the resume Pod
+/// (selecting `wanted`) can use (design B1).
 ///
 /// The controller doesn't read Node labels, so this approximates "bound to a
-/// node that satisfies the resume Pod's `nodeSelector`" as: the candidate has
-/// `status.assignedNode`, and every entry of the resume Pod's **effective**
-/// selector appears in the candidate Pod's effective selector. A candidate
+/// node that satisfies the resume Pod's `nodeSelector`" as: every entry of the
+/// resume Pod's selector also appears in the candidate Pod's. A candidate
 /// whose scheduler honoured a superset of the selector landed on a node that
-/// also satisfies the subset. Effective selectors (template inheritance
-/// resolved) are compared, because warm-pool members carry no selector of
-/// their own and inherit the template's.
+/// also satisfies the subset. Both selectors are those of the **existing
+/// Pods** (`spec.nodeSelector` as created), not re-derived from a template
+/// that may have changed since.
 ///
 /// # Parameters
 ///
-/// - `candidate`: an eligible pool member.
-/// - `wanted`: the resume Pod's effective selector.
-/// - `has`: the candidate Pod's effective selector.
+/// - `wanted`: the unbound resume Pod's selector.
+/// - `has`: the candidate member's bound Pod's selector.
 ///
 /// # Returns
 ///
-/// `true` when both conditions hold.
-pub fn node_selector_satisfied(
-    candidate: &Sandbox,
-    wanted: Option<&NodeSelector>,
-    has: Option<&NodeSelector>,
-) -> bool {
-    let bound = candidate
-        .status
-        .as_ref()
-        .and_then(|s| s.assigned_node.as_deref())
-        .is_some();
-    if !bound {
-        return false;
-    }
-    wanted.is_none_or(|wanted| {
-        wanted
-            .iter()
-            .all(|(k, v)| has.and_then(|h| h.get(k)) == Some(v))
-    })
+/// `true` when `wanted` is a subset of `has`.
+pub fn node_selector_satisfied(wanted: &NodeSelector, has: &NodeSelector) -> bool {
+    wanted.iter().all(|(k, v)| has.get(k) == Some(v))
 }
 
-/// Pick the pool member to evict for `resuming` (design B1). A member is
-/// eligible only when it is an [`is_eviction_candidate`] **and** its Pod is
-/// bound to a node the resume Pod can use ([`node_selector_satisfied`]).
-/// Deleting an unbound (`Pending`) member frees no occupied capacity and
-/// would interfere with autoscaler scale-up, so unbound members are never
-/// chosen. Among eligible members the youngest (`creationTimestamp`, so the
-/// least warm-up time is lost) wins, then the lexically smallest name, so the
-/// choice doesn't depend on list order.
+/// The pool members that may be evicted for `resuming`, best first (design B1).
+/// A member qualifies only when it is an [`is_eviction_candidate`] **and** its
+/// Pod is bound (`status.assignedNode`). Deleting an unbound (`Pending`)
+/// member frees no occupied capacity and would interfere with autoscaler
+/// scale-up, so unbound members are never returned. Order: youngest
+/// (`creationTimestamp`, so the least warm-up time is lost) first, then the
+/// lexically smallest name, so the choice doesn't depend on list order.
+///
+/// The caller walks the result, reads each member's Pod selector, and takes the
+/// first one for which [`node_selector_satisfied`] holds.
 ///
 /// # Parameters
 ///
 /// - `resuming`: the sandbox whose resume Pod can't be scheduled.
 /// - `pool_name`: the pool from [`warm_pool_owner`].
 /// - `members`: the pool's listed members.
-/// - `template_selector`: `spec.nodeSelector` of the template all candidates
-///   share with `resuming` (same `templateRef` is an eligibility rule), used
-///   to resolve inheritance on both sides.
 ///
 /// # Returns
 ///
-/// A reference into `members` (the `'a` lifetime ties the result to that
-/// slice, not to `resuming`), or `None` when nothing is eligible.
-pub fn select_eviction_candidate<'a>(
+/// References into `members` (the `'a` lifetime ties them to that slice, not
+/// to `resuming`), best first; empty when nothing qualifies.
+pub fn eviction_candidates_best_first<'a>(
     resuming: &Sandbox,
     pool_name: &str,
     members: &'a [Sandbox],
-    template_selector: Option<&NodeSelector>,
-) -> Option<&'a Sandbox> {
-    let wanted = effective_node_selector(resuming, template_selector);
-    members
+) -> Vec<&'a Sandbox> {
+    let mut eligible: Vec<&Sandbox> = members
         .iter()
         .filter(|m| is_eviction_candidate(resuming, pool_name, m))
         .filter(|m| {
-            node_selector_satisfied(m, wanted, effective_node_selector(m, template_selector))
+            m.status
+                .as_ref()
+                .and_then(|s| s.assigned_node.as_deref())
+                .is_some()
         })
-        .max_by(|a, b| {
-            rank(a)
-                .cmp(&rank(b))
-                // Reversed so that on a full tie the smaller name ranks higher.
-                .then_with(|| b.metadata.name.cmp(&a.metadata.name))
-        })
+        .collect();
+    // Youngest first; on a full tie the smaller name first.
+    eligible.sort_by(|a, b| {
+        rank(b)
+            .cmp(&rank(a))
+            .then_with(|| a.metadata.name.cmp(&b.metadata.name))
+    });
+    eligible
 }
 
 /// Ordering key: `creationTimestamp`. `Option` orders `None` below `Some`, so
@@ -306,7 +248,10 @@ mod tests {
         let mut itself = member("sbx-resuming", 6, Some("node-a"));
         itself.spec.template_ref = "tpl".into();
         let members = vec![claimed, foreign, other_tpl, deleting, itself];
-        assert!(select_eviction_candidate(&resuming, "p", &members, None).is_none());
+        assert!(eviction_candidates_best_first(&resuming, "p", &members)
+            .first()
+            .copied()
+            .is_none());
     }
 
     #[test]
@@ -317,7 +262,10 @@ mod tests {
             member("young-bound", 20, Some("node-a")),
             member("youngest-unbound", 30, None),
         ];
-        let picked = select_eviction_candidate(&resuming, "p", &members, None).expect("candidate");
+        let picked = eviction_candidates_best_first(&resuming, "p", &members)
+            .first()
+            .copied()
+            .expect("candidate");
         assert_eq!(picked.metadata.name.as_deref(), Some("young-bound"));
     }
 
@@ -326,7 +274,10 @@ mod tests {
         let resuming = sb("sbx-resuming");
         let members = vec![member("b", 10, None), member("a", 10, None)];
         assert!(
-            select_eviction_candidate(&resuming, "p", &members, None).is_none(),
+            eviction_candidates_best_first(&resuming, "p", &members)
+                .first()
+                .copied()
+                .is_none(),
             "deleting a Pending member frees no capacity and blocks autoscaler scale-up"
         );
     }
@@ -338,7 +289,10 @@ mod tests {
             member("b", 10, Some("node-a")),
             member("a", 10, Some("node-a")),
         ];
-        let picked = select_eviction_candidate(&resuming, "p", &members, None).expect("candidate");
+        let picked = eviction_candidates_best_first(&resuming, "p", &members)
+            .first()
+            .copied()
+            .expect("candidate");
         assert_eq!(picked.metadata.name.as_deref(), Some("a"));
     }
 
@@ -350,74 +304,37 @@ mod tests {
     }
 
     #[test]
-    fn node_selector_must_be_a_subset_of_the_candidates() {
-        let mut resuming = sb("sbx-resuming");
-        resuming.spec.node_selector = Some(sel(&[("pool", "gpu")]));
-        let mut matching = member("matching", 10, Some("node-a"));
-        matching.spec.node_selector = Some(sel(&[("pool", "gpu")]));
-        let other = member("other", 20, Some("node-b"));
-        let wanted = resuming.spec.node_selector.as_ref();
+    fn selector_subset_rule() {
+        assert!(node_selector_satisfied(&sel(&[]), &sel(&[])));
+        assert!(node_selector_satisfied(&sel(&[]), &sel(&[("pool", "gpu")])));
         assert!(node_selector_satisfied(
-            &matching,
-            wanted,
-            matching.spec.node_selector.as_ref()
+            &sel(&[("pool", "gpu")]),
+            &sel(&[("pool", "gpu"), ("zone", "a")])
         ));
-        assert!(!node_selector_satisfied(&other, wanted, None));
-        let members = vec![matching, other];
-        let picked = select_eviction_candidate(&resuming, "p", &members, None).expect("candidate");
-        assert_eq!(picked.metadata.name.as_deref(), Some("matching"));
-    }
-
-    #[test]
-    fn effective_selector_inherits_only_when_absent() {
-        let template = sel(&[("pool", "gpu")]);
-        let absent = sb("a");
-        let mut explicit = sb("b");
-        explicit.spec.node_selector = Some(sel(&[("pool", "cpu")]));
-        let mut opted_out = sb("c");
-        opted_out.spec.node_selector = Some(NodeSelector::new());
-        assert_eq!(
-            effective_node_selector(&absent, Some(&template)),
-            Some(&template)
-        );
-        assert_eq!(effective_node_selector(&absent, None), None);
-        assert_eq!(
-            effective_node_selector(&explicit, Some(&template)),
-            explicit.spec.node_selector.as_ref()
-        );
-        assert_eq!(
-            effective_node_selector(&opted_out, Some(&template)),
-            opted_out.spec.node_selector.as_ref()
-        );
-        assert!(inherits_template_node_selector(&absent, Some(&template)));
-        assert!(!inherits_template_node_selector(&absent, None));
-        assert!(!inherits_template_node_selector(
-            &opted_out,
-            Some(&template)
+        assert!(!node_selector_satisfied(
+            &sel(&[("pool", "gpu")]),
+            &sel(&[])
+        ));
+        assert!(!node_selector_satisfied(
+            &sel(&[("pool", "gpu")]),
+            &sel(&[("pool", "cpu")])
         ));
     }
 
     #[test]
-    fn selection_compares_effective_selectors() {
-        let template = sel(&[("pool", "gpu")]);
-        // Members carry no selector of their own: they inherit the template's.
-        let members = vec![member("m", 10, Some("node-a"))];
-        let mut explicit_match = sb("sbx-resuming");
-        explicit_match.spec.node_selector = Some(template.clone());
-        assert!(
-            select_eviction_candidate(&explicit_match, "p", &members, Some(&template)).is_some()
-        );
-        // A resume inheriting the restrictive selector is constrained, so a
-        // member that opted out of it is rejected.
-        let inheriting = sb("sbx-resuming");
-        let mut opted_out = member("o", 10, Some("node-a"));
-        opted_out.spec.node_selector = Some(NodeSelector::new());
-        assert!(
-            select_eviction_candidate(&inheriting, "p", &[opted_out], Some(&template)).is_none()
-        );
-        // Explicit selectors that differ from the inherited one do not match.
-        let mut other = sb("sbx-resuming");
-        other.spec.node_selector = Some(sel(&[("pool", "cpu")]));
-        assert!(select_eviction_candidate(&other, "p", &members, Some(&template)).is_none());
+    fn candidates_are_ordered_youngest_first_then_by_name_and_skip_unbound() {
+        let resuming = sb("sbx-resuming");
+        let members = vec![
+            member("b", 10, Some("node-a")),
+            member("old", 5, Some("node-a")),
+            member("unbound", 99, None),
+            member("a", 10, Some("node-a")),
+            member("young", 20, Some("node-a")),
+        ];
+        let names: Vec<_> = eviction_candidates_best_first(&resuming, "p", &members)
+            .iter()
+            .map(|m| m.metadata.name.clone().expect("name"))
+            .collect();
+        assert_eq!(names, ["young", "a", "b", "old"]);
     }
 }

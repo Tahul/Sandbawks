@@ -21,7 +21,7 @@ Date: 2026-12-03T15:42:54Z
 
 The epic-level entry is owned by Task 10.
 
-## Review follow-up (PR #100)
+## Review follow-up (PR #100), round 1 (selector bullet superseded by round 2)
 
 - Selection compares effective `nodeSelector`s (template inheritance
   resolved with the same rule `resolve_pod_inputs` uses), so a resume that
@@ -31,3 +31,15 @@ The epic-level entry is owned by Task 10.
 - The counter and the Event are recorded right after the successful delete,
   before the informational `capacityEvictedMember` patch, so a failing patch
   cannot lose them.
+
+## Review follow-up, round 2 (PR #100)
+
+- Selectors are read from the actual Pods (`RuntimeAdapter::pod_node_selector`):
+  the resume Pod's via its `podRef`, each candidate's via its own. The
+  template is no longer read, so a template edited after the Pods were
+  created cannot misjudge a match. Unreadable candidate Pods are skipped; an
+  unreadable resume Pod evicts nothing.
+- `SandboxStore::delete_if_unchanged` returns `DeleteOutcome::{Deleted,
+  AlreadyGone}`. The `capacity_eviction` counter and Event mean
+  "acknowledged evictions": only `Deleted` counts. A 404 and a lost response
+  are not counted.

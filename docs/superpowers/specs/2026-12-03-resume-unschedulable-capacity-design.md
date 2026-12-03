@@ -181,11 +181,20 @@ on promotion, and on re-park.
 
 - Probe or list errors: log at debug and retry on the next requeue (existing
   pattern); never fire a re-park or eviction on an unreadable state.
-- Delete 404 for an eviction candidate: treat it as already gone.
+- Delete 404 for an eviction candidate: already gone (removed by another actor
+  after the list). It is not an eviction performed here, so it is neither
+  counted nor announced.
 - Delete 409: skip; the claim won.
 - Delete transport error (outcome unknown) or a failed status patch after the
   delete: retry on requeue. If the delete did land, the member's
   `deletionTimestamp` blocks a second eviction (B3).
+- Accounting is "acknowledged evictions": the `capacity_eviction` counter and
+  the `CapacityEviction` Event fire once, right after the apiserver
+  acknowledges the delete (before the informational status patch, so a failed
+  patch cannot lose them). A 404 and a lost response (unknown outcome) are not
+  counted, and the retry that finds the member terminating does not count it
+  either. An unacknowledged eviction may therefore go uncounted; none is
+  counted twice.
 - Re-park `delete_pod` failure: status is patched before side effects (existing
   invariant), so the sandbox is already `Paused`. A self-loop edge
   `(Paused, ResumeUnschedulable) → (Paused, ReparkUnschedulable)` re-drives the
@@ -194,10 +203,11 @@ on promotion, and on re-park.
   so a fresh `/connect` that passes the A5 gate can't start a resume while the
   old Pod still exists.
 - Node match in B1 is approximated without reading Nodes: the member has an
-  assigned node and the resuming sandbox's **effective** `nodeSelector` is a
-  subset of the member's effective one. Effective means the Pod's selector: a
-  Sandbox with no `nodeSelector` inherits the template's, and warm-pool members
-  carry none of their own. Same pool and template makes this exact in practice.
+  assigned node and the resume Pod's `spec.nodeSelector` is a subset of the
+  member's bound Pod's. Both are read from the **actual Pods** (through their
+  `podRef`s), not re-derived from the template, which may have changed since
+  they were created. A candidate whose Pod can't be read is skipped; if the
+  resume Pod can't be read, nothing is evicted that pass.
 
 ## Testing
 

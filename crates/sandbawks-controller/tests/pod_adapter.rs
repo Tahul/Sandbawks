@@ -1297,6 +1297,75 @@ async fn pod_scheduled_node_transport_error_is_transient() {
     );
 }
 
+/// Drive `pod_node_selector` against a mocked apiserver answering `response`.
+async fn run_pod_node_selector(
+    response: Response<Body>,
+) -> Result<Option<std::collections::BTreeMap<String, String>>, sandbawks_types::RuntimeError> {
+    let (mock_service, mut handle) = tower_test::mock::pair::<Request<Body>, Response<Body>>();
+    let adapter = PodAdapter::new(Client::new(mock_service, "team-acme"));
+    let pod_ref = sandbawks_types::PodRef {
+        name: "sbx-test".into(),
+        namespace: "team-acme".into(),
+    };
+    let task = tokio::spawn(async move { adapter.pod_node_selector(&pod_ref).await });
+    let (req, send) = handle.next_request().await.expect("one GET");
+    assert_eq!(req.method(), "GET");
+    assert!(req
+        .uri()
+        .path()
+        .ends_with("/namespaces/team-acme/pods/sbx-test"));
+    send.send_response(response);
+    task.await.expect("join pod_node_selector task")
+}
+
+/// The Pod's own `spec.nodeSelector` is returned, as created.
+#[tokio::test(flavor = "current_thread")]
+async fn pod_node_selector_returns_the_pods_selector() {
+    let pod = serde_json::json!({
+        "kind": "Pod", "apiVersion": "v1",
+        "metadata": { "name": "sbx-test", "namespace": "team-acme" },
+        "spec": { "nodeSelector": { "pool": "gpu" }, "containers": [] },
+    });
+    let response = Response::builder()
+        .status(200)
+        .header("content-type", "application/json")
+        .body(Body::from(serde_json::to_vec(&pod).unwrap()))
+        .expect("build pod response");
+    let got = run_pod_node_selector(response).await.expect("read ok");
+    assert_eq!(
+        got,
+        Some(std::collections::BTreeMap::from([(
+            "pool".to_owned(),
+            "gpu".to_owned()
+        )]))
+    );
+}
+
+/// A Pod with no selector reads as `Some(empty)`, distinct from a missing Pod.
+#[tokio::test(flavor = "current_thread")]
+async fn pod_node_selector_absent_selector_is_empty_map() {
+    let got = run_pod_node_selector(pod_with_node_response(Some("node-a")))
+        .await
+        .expect("read ok");
+    assert_eq!(got, Some(std::collections::BTreeMap::new()));
+}
+
+/// A 404 folds to `Ok(None)`; any other error is `Transient`.
+#[tokio::test(flavor = "current_thread")]
+async fn pod_node_selector_missing_pod_is_none_and_errors_are_transient() {
+    assert_eq!(
+        run_pod_node_selector(status_error_response(404, "NotFound"))
+            .await
+            .expect("404 folds to Ok(None)"),
+        None
+    );
+    let err = run_pod_node_selector(status_error_response(500, "InternalError")).await;
+    assert!(matches!(
+        err,
+        Err(sandbawks_types::RuntimeError::Transient(_))
+    ));
+}
+
 // ---------------------------------------------------------------------------
 // Issue #443: per-sandbox default-deny egress NetworkPolicy.
 // ---------------------------------------------------------------------------
