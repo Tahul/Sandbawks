@@ -10,10 +10,12 @@
 //! exercises them.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Mutex;
 
 use async_trait::async_trait;
 use sandbawks_types::{
-    PodReadiness, PodRef, PodTerminationCause, RuntimeAdapter, RuntimeError, Sandbox,
+    PodReadiness, PodRef, PodStatusSummary, PodTerminationCause, RuntimeAdapter, RuntimeError,
+    Sandbox,
 };
 
 /// A test double for [`RuntimeAdapter`] whose behavior is configured via the
@@ -85,6 +87,17 @@ pub struct FakeRuntimeAdapter {
     /// — a failing hook is logged and the lifecycle reconcile still proceeds.
     /// Set via [`FakeRuntimeAdapter::with_ensure_egress_error`].
     ensure_egress_fails: bool,
+    /// Projection [`RuntimeAdapter::pod_status_summary`] returns. `None` (the
+    /// default) matches the trait default. Set it to model a resume Pod the
+    /// scheduler reports `Unschedulable`. Set via
+    /// [`FakeRuntimeAdapter::with_pod_status_summary`].
+    pod_status_summary: Option<PodStatusSummary>,
+    /// Pod names passed to [`RuntimeAdapter::delete_pod`], in call order. Read
+    /// via [`FakeRuntimeAdapter::deleted_pods`].
+    deleted_pods: Mutex<Vec<String>>,
+    /// When `true`, [`RuntimeAdapter::delete_pod`] returns an `Err` and records
+    /// nothing. Set via [`FakeRuntimeAdapter::with_delete_pod_error`].
+    delete_pod_fails: bool,
 }
 
 impl FakeRuntimeAdapter {
@@ -102,6 +115,9 @@ impl FakeRuntimeAdapter {
             envd_serving: AtomicBool::new(true),
             ensure_egress_calls: AtomicUsize::new(0),
             ensure_egress_fails: false,
+            pod_status_summary: None,
+            deleted_pods: Mutex::new(Vec::new()),
+            delete_pod_fails: false,
         }
     }
 
@@ -218,6 +234,35 @@ impl FakeRuntimeAdapter {
         });
         self
     }
+
+    /// Make [`RuntimeAdapter::pod_status_summary`] report `summary` (for
+    /// example a `Pending` Pod with reason `Unschedulable`).
+    #[must_use]
+    pub fn with_pod_status_summary(mut self, summary: PodStatusSummary) -> Self {
+        self.pod_status_summary = Some(summary);
+        self
+    }
+
+    /// Make [`RuntimeAdapter::delete_pod`] fail with a transient error, so a
+    /// test can prove a failed re-park delete is re-driven.
+    #[must_use]
+    pub fn with_delete_pod_error(mut self) -> Self {
+        self.delete_pod_fails = true;
+        self
+    }
+
+    /// Names of the Pods [`RuntimeAdapter::delete_pod`] deleted, in call order.
+    ///
+    /// # Panics
+    ///
+    /// Panics only if a previous holder of the internal lock panicked (a test
+    /// bug, not a runtime condition).
+    pub fn deleted_pods(&self) -> Vec<String> {
+        self.deleted_pods
+            .lock()
+            .expect("deleted_pods mutex poisoned")
+            .clone()
+    }
 }
 
 #[async_trait]
@@ -226,7 +271,7 @@ impl RuntimeAdapter for FakeRuntimeAdapter {
         &self.runtime_class
     }
 
-    // `create_pod`, `delete_pod`, `pause`, `resume` inherit the
+    // `create_pod`, `pause`, `resume` inherit the
     // trait's default impls. `pod_ready` is overridden below to
     // surface a synthetic `pod_uid` so SnapshotJob dispatch assertions
     // have a stable, non-empty container ID to match against; the trait
@@ -292,6 +337,29 @@ impl RuntimeAdapter for FakeRuntimeAdapter {
             return Ok(None);
         }
         Ok(self.scheduled_node.clone())
+    }
+
+    /// Records the Pod name and succeeds, unless
+    /// [`with_delete_pod_error`](Self::with_delete_pod_error) armed a failure.
+    async fn delete_pod(&self, pod_ref: &PodRef) -> Result<(), RuntimeError> {
+        if self.delete_pod_fails {
+            return Err(RuntimeError::Transient(
+                "synthetic delete_pod failure (test)".into(),
+            ));
+        }
+        self.deleted_pods
+            .lock()
+            .expect("deleted_pods mutex poisoned")
+            .push(pod_ref.name.clone());
+        Ok(())
+    }
+
+    /// Reports the configured projection (`None` by default).
+    async fn pod_status_summary(
+        &self,
+        _pod_ref: &PodRef,
+    ) -> Result<Option<PodStatusSummary>, RuntimeError> {
+        Ok(self.pod_status_summary.clone())
     }
 
     /// Records the call (issue #542) and succeeds — unless

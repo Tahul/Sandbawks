@@ -4,10 +4,11 @@
 //! Issue #489 proved the bounded recovery works with the *compile-time*
 //! defaults (budget = 5, deadlines = 120s). Issue #490 made those values
 //! configurable through env vars the controller Deployment sets from Helm. This
-//! test closes the wiring gap the deploy phase owns: it overrides the budget and
-//! the schedule deadline via env, then drives the same Pending-forever recovery
-//! flow and asserts the Sandbox folds to `Failed (ResumeExhausted)` after the
-//! *overridden* number of restarts — not the default 5.
+//! test closes the wiring gap the deploy phase owns: it overrides the budget via
+//! env, then drives a restore Pod that keeps going terminal and asserts the
+//! Sandbox folds to `Failed (ResumeExhausted)` after the *overridden* number of
+//! restarts — not the default 5. (A Pod that merely stays unscheduled no longer
+//! spends retries: it re-parks, see `tests/resume_capacity.rs`.)
 //!
 //! It lives in its own integration-test binary on purpose: the controller reads
 //! each knob once through a process-global `OnceLock`, so the env override must
@@ -114,16 +115,17 @@ async fn env_override_resizes_the_resume_recovery_budget() {
         "SANDBAWKS_RESUME_MAX_RESTARTS",
         OVERRIDE_MAX_RESTARTS.to_string(),
     );
-    // A 1s schedule deadline keeps the test honest about *which* deadline trips
-    // (the Pod is never scheduled), independent of the default 120s.
-    std::env::set_var("SANDBAWKS_RESUME_SCHEDULE_DEADLINE_SECS", "1");
 
     let store = FakeSandboxStore::new();
     store.insert(resuming_mid_restore("sbx-cfg"));
     let jobs = FakeSnapshotJobStore::new();
-    // Never scheduled (no `with_scheduled_node`), never Ready → always Pending,
-    // so every pass sees the Pod Pending past the (overridden) schedule deadline.
-    let adapter = Arc::new(FakeRuntimeAdapter::new("fake").with_pod_ready(false));
+    // The restore Pod goes terminal on every pass, so each pass spends one retry
+    // through the deadline-independent "restore Pod went terminal" recovery.
+    let adapter = Arc::new(
+        FakeRuntimeAdapter::new("fake")
+            .with_pod_terminated(true)
+            .with_pod_ready(false),
+    );
 
     // Each pass spends one retry, up to the OVERRIDDEN budget. With the default
     // budget of 5 this loop would still be `Resuming` here, so reaching the fold
@@ -145,7 +147,7 @@ async fn env_override_resizes_the_resume_recovery_budget() {
         );
         assert_eq!(
             s.resume_restart_count, expected_count,
-            "each Pending-past-deadline pass spends exactly one retry"
+            "each terminal-Pod pass spends exactly one retry"
         );
     }
 
