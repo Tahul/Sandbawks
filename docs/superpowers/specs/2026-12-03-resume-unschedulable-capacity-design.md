@@ -160,8 +160,13 @@ on promotion, and on re-park.
   pattern); never fire a re-park or eviction on an unreadable state.
 - Delete 404 for an eviction candidate: treat it as already gone.
 - Delete 409: skip; the claim won.
-- Re-park `delete_pod` failure: return the error so the reconcile retries; the
-  phase transition is only committed on success (existing invariant).
+- Re-park `delete_pod` failure: status is patched before side effects (existing
+  invariant), so the sandbox is already `Paused`. A self-loop edge
+  `(Paused, ResumeUnschedulable) → (Paused, ReparkUnschedulable)` re-drives the
+  delete on the next pass while a parked sandbox still has a `podRef`.
+- Node match in B1 is approximated without reading Nodes: the member has an
+  assigned node and the resuming sandbox's `nodeSelector` is a subset of the
+  member's. Same pool and template makes this exact in practice.
 
 ## Testing
 
