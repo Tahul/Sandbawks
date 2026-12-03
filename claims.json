@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "a5de24beb99038798745896287c4ac97f52237445643145bec4a89a52cb6287f"
   },
-  "next_evidence_seq": 789,
+  "next_evidence_seq": 793,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "38a8de7454b2d0cf7eeb8686f01e6ec0a6d862ad0a6ec0018d4c9f59d39b6ca4"
+    "mac": "a61a072a8e2afd276f04d89effaa3991b5d757a9c1cd3a729e76916e2cc90553"
   },
   "claims": [
     {
@@ -39134,7 +39134,7 @@
     },
     {
       "id": "CLM-0522",
-      "statement": "select_eviction_candidate only considers members that are unclaimed (no claimed-at annotation), not deleting, labelled with the same pool, have the same templateRef, are not the resuming sandbox, and whose Pod is bound (status.assignedNode) with a nodeSelector superset of the resume Pod's",
+      "statement": "select_eviction_candidate only considers members that are unclaimed (no claimed-at annotation), not deleting, labelled with the same pool, have the same templateRef, are not the resuming sandbox, and whose Pod is bound (status.assignedNode) with a resume-Pod effective nodeSelector (own, or the template's when absent) that is a subset of the member Pod's effective nodeSelector",
       "kind": "functional",
       "level": "unit",
       "integrity_level": 3,
@@ -39174,6 +39174,28 @@
             "by": "server",
             "mac": "6155497e8f34e65481d9690956359d32b526d40f6514b53d9b9951f1ae0694e9"
           }
+        },
+        {
+          "id": "EVD-0789",
+          "kind": "test",
+          "locator": "capacity_eviction::tests::selection_compares_effective_selectors, ::effective_selector_inherits_only_when_absent; resume_capacity::explicit_resume_selector_matching_the_template_evicts_inheriting_member, inheriting_resume_is_constrained_by_the_template_selector, differing_effective_selectors_do_not_evict, both_inheriting_the_template_selector_evicts, missing_template_evicts_nothing",
+          "summary": "Selectors are resolved through inherits_template_node_selector (the rule resolve_pod_inputs also uses) before the subset check. Reconcile-level tests with a pool=gpu template: explicit matching resume evicts an inheriting member; an inheriting resume does not evict an opted-out member; differing effective selectors do not evict; a missing template evicts nothing. Seen failing first (2 failures) in target/i88-logs/review1-selector-fail.log; green in review1-just-check.log (1353 passed, 0 failed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/capacity_eviction.rs",
+              "lines": {
+                "start": 61,
+                "end": 145
+              },
+              "commit": "422e9525dd399cd442464f210921e4397313c9ab"
+            }
+          },
+          "recorded_at": "2026-12-03T16:02:42.372154103Z",
+          "seal": {
+            "by": "server",
+            "mac": "6aa12a02282a38bb9f9c4fb5598adf16e525bb8aa3dcd604da05864c267d870b"
+          }
         }
       ],
       "verdicts": [
@@ -39189,13 +39211,26 @@
             "by": "server",
             "mac": "077eb075ffeabc6ee782f891c90c5f3e1cf9aaf6b3f3192fb0839445fd1ef8d1"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Effective selectors compared; reconcile-level regression tests cover inheritance both ways.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0789"
+          ],
+          "recorded_at": "2026-12-03T16:02:48.610030148Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea38dc4309ce78be022b8aa169c2be00335aecc551a9871a73c409214074bcca"
+          }
         }
       ],
       "created_at": "2026-12-03T15:56:53.102122215Z",
-      "updated_at": "2026-12-03T15:57:42.824367Z",
+      "updated_at": "2026-12-03T16:02:48.610030148Z",
       "seal": {
         "by": "server",
-        "mac": "8533c5dbb35fbbc94a451c0ab275929eaa455e40b71de7e769825f435da5a655"
+        "mac": "266f3e302e2a6ba1a12d93729fcc4991f1d2d5da3582befd280096d28392ad8a"
       }
     },
     {
@@ -39467,7 +39502,7 @@
     },
     {
       "id": "CLM-0527",
-      "statement": "After a successful eviction delete, seek_capacity emits a Normal Event with reason CapacityEviction naming the member, and emits none on a 409 or when nothing is evictable",
+      "statement": "After a successful eviction delete, seek_capacity emits exactly one Normal Event with reason CapacityEviction naming the member, even when the following capacityEvictedMember status patch fails, and emits none on a 409 or when nothing is evictable",
       "kind": "functional",
       "level": "component",
       "integrity_level": 2,
@@ -39508,6 +39543,28 @@
             "by": "server",
             "mac": "ba19b00967b239556a926c1270a541d19d66cfb134cdb8ab28d27999a65d1149"
           }
+        },
+        {
+          "id": "EVD-0790",
+          "kind": "test",
+          "locator": "resume_capacity::failed_bookkeeping_patch_after_eviction_does_not_evict_again",
+          "summary": "With the bookkeeping patch armed to fail, the failing pass still publishes exactly one CapacityEviction Event naming sbx-p-young (captured by a mock kube client), and the retry pass publishes none. Event and counter now precede the patch in the Ok arm. Failed before the fix (review1-all-fail.log), passes in review1-just-check.log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
+              "lines": {
+                "start": 716,
+                "end": 775
+              },
+              "commit": "422e9525dd399cd442464f210921e4397313c9ab"
+            }
+          },
+          "recorded_at": "2026-12-03T16:02:42.407036273Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d8b1ad45569bba40f5eb5db3a2b2bcddb3dc6723ae194cb08b04b4ad98cfce1"
+          }
         }
       ],
       "verdicts": [
@@ -39523,18 +39580,32 @@
             "by": "server",
             "mac": "b0291ce285c640b8989ecb5fafb8a62cead9be230555c7148f381643af347c42"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Exactly one Event even when the bookkeeping patch fails.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0790",
+            "EVD-0781"
+          ],
+          "recorded_at": "2026-12-03T16:02:48.644575817Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae56dde00cef37166865fd791efde87fcf062a4152eb90a2339bff079b31ffc0"
+          }
         }
       ],
       "created_at": "2026-12-03T15:56:53.102122215Z",
-      "updated_at": "2026-12-03T15:57:43.062330535Z",
+      "updated_at": "2026-12-03T16:02:48.644575817Z",
       "seal": {
         "by": "server",
-        "mac": "93be2b89cf3aafb82e2ff78e62bef446f847f646faebca9bcdf3d160ae647e48"
+        "mac": "058fc363a57305fc2b94671fed0434aa503acff7d540f9d58c6fc1ac860cab42"
       }
     },
     {
       "id": "CLM-0528",
-      "statement": "seek_capacity increments the capacity_eviction recovery counter once per effective eviction and not when the delete conflicts or nothing is evictable",
+      "statement": "seek_capacity increments the capacity_eviction recovery counter exactly once per effective delete, even when the following capacityEvictedMember status patch fails, and not when the delete conflicts or nothing is evictable",
       "kind": "functional",
       "level": "component",
       "integrity_level": 2,
@@ -39575,6 +39646,28 @@
             "by": "server",
             "mac": "e6469859c488283433bcbe88a42f1a95418e7bf4c4376797990f3d28663ce569"
           }
+        },
+        {
+          "id": "EVD-0791",
+          "kind": "test",
+          "locator": "reconcile::tests::seek_capacity_counts_eviction_when_bookkeeping_patch_fails; seek_capacity_counts_only_effective_evictions",
+          "summary": "With the bookkeeping patch armed to fail, seek_capacity returns an error but the capacity_eviction counter is +1; a retry pass (member terminating) leaves it at +1. The 409 pass counts none. Failed before the fix (review1-bookkeeping-fail.log), passes in review1-just-check.log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 6759,
+                "end": 6830
+              },
+              "commit": "422e9525dd399cd442464f210921e4397313c9ab"
+            }
+          },
+          "recorded_at": "2026-12-03T16:02:42.439649555Z",
+          "seal": {
+            "by": "server",
+            "mac": "45ed593e12bc5e70f1e6ce2d178185f55223ee487c6e0f89947152f6127b7dc9"
+          }
         }
       ],
       "verdicts": [
@@ -39590,13 +39683,26 @@
             "by": "server",
             "mac": "a7400c843e55ea892c489dfd5bc9ef24908fe22f852ff496f12aa981568bc114"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Counted once per effective delete including when the patch fails.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0791"
+          ],
+          "recorded_at": "2026-12-03T16:02:48.678182453Z",
+          "seal": {
+            "by": "server",
+            "mac": "3536926c939a78777c6632f35f1a0c69c4a2adbfde7e0fcbc36689ea755bb7a7"
+          }
         }
       ],
       "created_at": "2026-12-03T15:56:53.102122215Z",
-      "updated_at": "2026-12-03T15:57:43.102416376Z",
+      "updated_at": "2026-12-03T16:02:48.678182453Z",
       "seal": {
         "by": "server",
-        "mac": "d49f5dd744f762472d9eeabb5be0aae7ece2ee17082222d12997a12fee70ff14"
+        "mac": "a002df01ed197719164f91af807e7d1651af4bc4ec377c1480f68dd470fa561a"
       }
     },
     {
@@ -39735,7 +39841,7 @@
     },
     {
       "id": "CLM-0531",
-      "statement": "`just check` passes on the merged head with 1345 tests passed, 0 failed",
+      "statement": "`just check` passes on the review-fix head with 1353 tests passed, 0 failed",
       "kind": "functional",
       "level": "artifact",
       "integrity_level": 2,
@@ -39766,6 +39872,18 @@
             "by": "server",
             "mac": "a9346b2d185a63ff5b6a6f8d2a3ce74a571bfdcb0034591c4c63b1ae787da0af"
           }
+        },
+        {
+          "id": "EVD-0792",
+          "kind": "log",
+          "locator": "target/i88-logs/review1-just-check.log (exit 0; sum of 'test result' lines: 1353 passed, 0 failed)",
+          "summary": "just check under the shared gate lock on the review-fix head exited 0; the passed and failed fields of every test result line sum to 1353 and 0.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T16:02:42.467477808Z",
+          "seal": {
+            "by": "server",
+            "mac": "35ca70b90b5029ec5d325443c58a9c4e04fd20cbbd85bf43daf710fc7b82518c"
+          }
         }
       ],
       "verdicts": [
@@ -39781,13 +39899,26 @@
             "by": "server",
             "mac": "702626eac075ad901b0bb7f880aac4188baf08fbe42eff9c1abe6da5bca7eeb1"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Review-fix head log sums to 1353 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0792"
+          ],
+          "recorded_at": "2026-12-03T16:02:48.711380046Z",
+          "seal": {
+            "by": "server",
+            "mac": "375b7280a0a995a6f0f0e96f00e788d8c238844c6c76357ccd40aad2885c68c2"
+          }
         }
       ],
       "created_at": "2026-12-03T15:56:53.102122215Z",
-      "updated_at": "2026-12-03T15:57:43.222653358Z",
+      "updated_at": "2026-12-03T16:02:48.711380046Z",
       "seal": {
         "by": "server",
-        "mac": "684ec144d43bd8ba9873f63b3fe6d260ddc4c8e0e18c1a0181392538c5cb2712"
+        "mac": "fe947c2a8d00d9c501698a42a212c12632512aa2880377a924bfb1799c1e2d45"
       }
     },
     {
