@@ -1605,10 +1605,10 @@ async fn creating_liveness_trigger(
 /// defense-in-depth backstop, so a *future* probe misconfiguration can never
 /// reproduce an unbounded hang.
 ///
-/// The `resume_last_attempt` anchor is stamped on the resume edge
-/// (`Action::CreateRestorePod`, line ~3168) for filesystem resumes just as for
-/// snapshot resumes, so the bounded readiness deadline measures from a real
-/// instant here. In priority order:
+/// The deadline anchor is [`resume_wait_anchor`]: `resumeLastAttempt`, which
+/// the `Paused → Resuming` edge stamps in `Action::CreatePod` for filesystem
+/// resumes (design A1), or `lastTransitionTime` for a sandbox that entered
+/// `Resuming` before that stamp existed (design A2). In priority order:
 ///
 /// 1. **vanished Pod** \u2014 [`creating_liveness_trigger`] folds a gone/terminal
 ///    restore Pod to `Failed`.
@@ -1637,11 +1637,7 @@ async fn filesystem_resuming_trigger(
     // sits past the readiness deadline without reaching Running is treated as a
     // wedged restore and recovered, never left to hang `Resuming` forever.
     let status = sandbox.status.as_ref()?;
-    let elapsed = status
-        .resume_last_attempt
-        .as_deref()
-        .and_then(|ts| DateTime::parse_from_rfc3339(ts).ok())
-        .map(|dt| now.signed_duration_since(dt.with_timezone(&Utc)));
+    let elapsed = resume_elapsed(status, now);
     if past_deadline(elapsed, resume_ready_deadline()) {
         return resume_recovery_trigger(
             status,
@@ -1836,15 +1832,11 @@ async fn resuming_trigger(
         }
     }
 
-    // Time the current restore Pod has been alive — the anchor for both the
-    // schedule and readiness deadlines is the last (re)creation attempt. Absent
-    // (legacy CR / a crash before the first stamp) ⇒ unmeasurable this pass, so
-    // only the terminal check above can fire.
-    let elapsed = status
-        .resume_last_attempt
-        .as_deref()
-        .and_then(|ts| DateTime::parse_from_rfc3339(ts).ok())
-        .map(|dt| now.signed_duration_since(dt.with_timezone(&Utc)));
+    // Time the current restore Pod has been waiting. Both the schedule and the
+    // readiness deadline measure from it. The anchor is the last (re)creation
+    // attempt, or `lastTransitionTime` for a sandbox written before that stamp
+    // existed (design A2).
+    let elapsed = resume_elapsed(status, now);
 
     match ctx.adapter.pod_scheduled_node(&pod_ref).await {
         // Scheduled. Node-discovery owns dispatch while no node is recorded;
@@ -1906,6 +1898,54 @@ fn past_deadline(elapsed: Option<chrono::Duration>, deadline: Duration) -> bool 
     elapsed
         .and_then(|e| e.to_std().ok())
         .is_some_and(|e| e >= deadline)
+}
+
+/// The instant the current resume started waiting. Every resume deadline
+/// measures from it (resume-unschedulable design A1/A2).
+///
+/// Prefers `status.resumeLastAttempt`, which is stamped on every resume Pod
+/// (re)creation in both persistence modes. A `Resuming` sandbox written before
+/// filesystem resumes stamped that field has none, so the fallback is
+/// `status.lastTransitionTime`, which the reconcile stamps when the sandbox
+/// enters `Resuming`. A malformed timestamp counts as absent.
+///
+/// # Parameters
+///
+/// - `status`: the sandbox's observed status.
+///
+/// # Returns
+///
+/// The anchor instant, or `None` when neither field holds a valid RFC 3339
+/// timestamp. The deadlines then can't fire.
+fn resume_wait_anchor(status: &SandboxStatus) -> Option<DateTime<Utc>> {
+    // A closure that captures nothing is `Copy` in Rust, so the same `parse`
+    // can be handed to two `and_then` calls without cloning it.
+    let parse = |ts: &str| {
+        DateTime::parse_from_rfc3339(ts)
+            .ok()
+            .map(|dt| dt.with_timezone(&Utc))
+    };
+    status
+        .resume_last_attempt
+        .as_deref()
+        .and_then(parse)
+        .or_else(|| status.last_transition_time.as_deref().and_then(parse))
+}
+
+/// Time the current resume has been waiting at `now`, measured from
+/// [`resume_wait_anchor`].
+///
+/// # Parameters
+///
+/// - `status`: the sandbox's observed status.
+/// - `now`: the reconcile's single wall-clock read.
+///
+/// # Returns
+///
+/// `None` when no anchor exists. The result can be negative under clock skew;
+/// [`past_deadline`] treats that as "not yet".
+fn resume_elapsed(status: &SandboxStatus, now: DateTime<Utc>) -> Option<chrono::Duration> {
+    resume_wait_anchor(status).map(|anchor| now.signed_duration_since(anchor))
 }
 
 /// Capped exponential backoff for the `count`-th retry:
@@ -3762,6 +3802,17 @@ async fn dispatch(
             // to `Failed` before any Pod/PVC is created. No-op for cold starts,
             // eviction reprovisions, and normal filesystem resumes.
             validate_filesystem_restore_source(ctx, namespace, sandbox).await?;
+            // Design A1: a filesystem resume (`Paused → Resuming`) runs this arm,
+            // not `CreateRestorePod`. Arm the resume clock and reset the
+            // per-resume budget exactly as `CreateRestorePod` does, so the
+            // schedule and readiness deadlines in `filesystem_resuming_trigger`
+            // measure from a real instant. `sandbox` still holds the
+            // *pre-transition* phase: the invariant-#1 patch only changed
+            // `new_status`.
+            if current_phase(sandbox) == SandboxPhase::Paused {
+                new_status.resume_restart_count = 0;
+                new_status.resume_last_attempt = Some(now.to_rfc3339());
+            }
             // The cold-start `(Creating, PodCreate)` edge only fires when no
             // `pod_ref` is recorded (`derive_trigger` gates it on
             // `!has_pod_ref`), so this delete-if-present is a no-op there. The
@@ -4154,11 +4205,11 @@ mod tests {
         filesystem_suspended_at, past_deadline, pause_failure_location, pause_recovery_trigger,
         paused_requeue_interval, phase_transition_event, pvc_retention_gc_due,
         resolve_pvc_retention, restore_staging_path, resume_backoff, resume_recovery_trigger,
-        resume_would_immediately_idle_pause, running_requeue_interval, string_from_env,
-        timeout_trigger, u32_from_env, usage_emit_backoff, PvcRetentionConfig, ReconcileContext,
-        DEFAULT_PAUSE_MAX_RETRIES, DEFAULT_RESTORE_STAGING_ROOT, DEFAULT_RESUME_MAX_RESTARTS,
-        DEFAULT_RESUME_READY_DEADLINE, RESUME_BACKOFF_BASE, RESUME_BACKOFF_CAP, USAGE_EMIT_BACKOFF,
-        USAGE_EMIT_BACKOFF_CAP, USAGE_EMIT_MAX_ATTEMPTS,
+        resume_wait_anchor, resume_would_immediately_idle_pause, running_requeue_interval,
+        string_from_env, timeout_trigger, u32_from_env, usage_emit_backoff, PvcRetentionConfig,
+        ReconcileContext, DEFAULT_PAUSE_MAX_RETRIES, DEFAULT_RESTORE_STAGING_ROOT,
+        DEFAULT_RESUME_MAX_RESTARTS, DEFAULT_RESUME_READY_DEADLINE, RESUME_BACKOFF_BASE,
+        RESUME_BACKOFF_CAP, USAGE_EMIT_BACKOFF, USAGE_EMIT_BACKOFF_CAP, USAGE_EMIT_MAX_ATTEMPTS,
     };
     use crate::state_machine::{FailureReason, Trigger};
     use crate::usage_spill::UsageSpillQueue;
@@ -5230,6 +5281,52 @@ mod tests {
             ),
             "a vanished filesystem restore Pod must fold to Failed"
         );
+    }
+
+    /// Design A2: a `Resuming` sandbox written before filesystem resumes stamped
+    /// `resumeLastAttempt` measures its deadlines from `lastTransitionTime`, so
+    /// a sandbox stuck before the upgrade recovers on the first reconcile.
+    #[tokio::test]
+    async fn filesystem_resume_without_last_attempt_measures_from_transition_time() {
+        let now = created_at();
+        let ctx = fs_resume_ctx();
+        let mut sb = fs_resuming_sandbox(now, Duration::from_secs(5));
+        let status = sb.status.as_mut().expect("status present");
+        status.resume_last_attempt = None;
+        status.last_transition_time = Some((now - chrono::Duration::seconds(600)).to_rfc3339());
+        assert_eq!(
+            super::filesystem_resuming_trigger(&ctx, &sb, "sbx-test", now).await,
+            Some(Trigger::RestorePodLost),
+            "the legacy anchor must make the readiness deadline measurable"
+        );
+    }
+
+    #[test]
+    fn resume_wait_anchor_prefers_last_attempt_then_transition_time() {
+        let t1 = created_at();
+        let t2 = t1 + chrono::Duration::seconds(60);
+        let both = SandboxStatus {
+            resume_last_attempt: Some(t2.to_rfc3339()),
+            last_transition_time: Some(t1.to_rfc3339()),
+            ..Default::default()
+        };
+        assert_eq!(resume_wait_anchor(&both), Some(t2));
+        let legacy = SandboxStatus {
+            last_transition_time: Some(t1.to_rfc3339()),
+            ..Default::default()
+        };
+        assert_eq!(resume_wait_anchor(&legacy), Some(t1));
+        let malformed = SandboxStatus {
+            resume_last_attempt: Some("not-a-time".into()),
+            last_transition_time: Some(t1.to_rfc3339()),
+            ..Default::default()
+        };
+        assert_eq!(
+            resume_wait_anchor(&malformed),
+            Some(t1),
+            "a malformed stamp counts as absent"
+        );
+        assert_eq!(resume_wait_anchor(&SandboxStatus::default()), None);
     }
 
     // ── Bounded pause-checkpoint retry (issue #510, tier 1) ──────────────
