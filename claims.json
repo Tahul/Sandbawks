@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "94d820604e2c217f4f5cd2a0f9da192cb303cfa29def03d0284afa91716a0e6a"
   },
-  "next_evidence_seq": 699,
+  "next_evidence_seq": 706,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "3e22854c157c5b591d84bb3c0d47844dc43e0ad39c36e0a4b41724c800567a6a"
+    "mac": "a272358e0b5e5a8483db342313d6469b55bed4b3a136c988dc074b05c04eda11"
   },
   "claims": [
     {
@@ -34255,6 +34255,28 @@
             "by": "server",
             "mac": "b8c6ff6c51bff1ad41aaa5c2f49d5924a929c2bbd53b26bcc56d03b0c51e1e3b"
           }
+        },
+        {
+          "id": "EVD-0699",
+          "kind": "test",
+          "locator": "target/i84-logs/check3.log:760,762 repark_dispatch_table_phase_by_delete_outcome, repark_dispatch_without_pod_ref_is_harmless ... ok",
+          "summary": "Direct dispatch tests with a fake adapter: on delete success the status equals the input with exactly pod_ref, pod_uid, envd_address, assigned_node and pod_status cleared (snapshot_ref, staging path, counters, last_transition_time intact); on delete failure the status is unchanged and the adapter error is returned; with no podRef no delete call is made. Supersedes the code-reading-only evidence.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 5737,
+                "end": 5800
+              },
+              "commit": "6e67bdfe9a7e2adff18bd46b73789931ebe1b63a"
+            }
+          },
+          "recorded_at": "2026-12-03T14:30:08.193475154Z",
+          "seal": {
+            "by": "server",
+            "mac": "7113db107a15a582ca0b914066b2104307a0d99acfbee0a8e480dc399f27f95b"
+          }
         }
       ],
       "verdicts": [
@@ -34270,13 +34292,26 @@
             "by": "server",
             "mac": "1c6af2a0ad8a2d43645b54de2e3b1fce6357cb9d3bef337a3fc7fb525b671ba6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Now backed by direct fake-backed dispatch tests, not code reading alone.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0699"
+          ],
+          "recorded_at": "2026-12-03T14:30:21.719450133Z",
+          "seal": {
+            "by": "server",
+            "mac": "3835b2ed6c0d16e9c4cd111c9c891ace98b0be497afb338382e22784d435c9ab"
+          }
         }
       ],
       "created_at": "2026-12-03T14:24:36.634460888Z",
-      "updated_at": "2026-12-03T14:25:37.725097672Z",
+      "updated_at": "2026-12-03T14:30:21.719450133Z",
       "seal": {
         "by": "server",
-        "mac": "816d29e8a71ced9dc445ebae4f6539e032e972ca0c2b22a2f26eb14e6ae906b1"
+        "mac": "252a85ed3dab3bae13671896a9f957a308b406197b66461beafa019f86739036"
       }
     },
     {
@@ -34387,6 +34422,28 @@
             "by": "server",
             "mac": "1bea04531015533d12d8e3ad3836ea1c440e42bcdb37ca7c020509081c10d413"
           }
+        },
+        {
+          "id": "EVD-0700",
+          "kind": "test",
+          "locator": "target/i84-logs/check3.log:760,763 repark_dispatch_table_phase_by_delete_outcome, repark_counted_once_when_first_delete_fails_and_retry_succeeds ... ok",
+          "summary": "The table test asserts the resume_reparked increment is 1 for observed Resuming (delete ok or failing) and 0 for observed Paused; the fail-then-retry test asserts exactly one increment overall. The increment now sits before the fallible delete. Failing-first run: target/i84-logs/red2.log (increment 0 vs 1 with the old placement). Supersedes the code-reading-only evidence.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 4166,
+                "end": 4210
+              },
+              "commit": "6e67bdfe9a7e2adff18bd46b73789931ebe1b63a"
+            }
+          },
+          "recorded_at": "2026-12-03T14:30:08.226727406Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7922d3e9c8b44a9632ebe573f5eea315a3c71f33d6584228bd9351b8b6ab74d"
+          }
         }
       ],
       "verdicts": [
@@ -34402,13 +34459,26 @@
             "by": "server",
             "mac": "c1b101bbe6aad825925d018a43e7e6934067fce10a3602742966c6d27ce26179"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Table and fail-then-retry tests assert the Resuming-only count, now surviving a failed first delete.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0700"
+          ],
+          "recorded_at": "2026-12-03T14:30:21.749543505Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d5fb755afeacd239e6d18fd6600d21684321e57f5fdf8067d7b310de0a35705"
+          }
         }
       ],
       "created_at": "2026-12-03T14:24:36.634460888Z",
-      "updated_at": "2026-12-03T14:25:37.790966350Z",
+      "updated_at": "2026-12-03T14:30:21.749543505Z",
       "seal": {
         "by": "server",
-        "mac": "b84dba52704f54594e65d21e2eddd8a8f33bd914621313abf13db3e86acf8fd7"
+        "mac": "a22f69d2e484adb55bde761f1876e7692c0e3ca855204ab3df21d1af0aeffc70"
       }
     },
     {
@@ -34591,6 +34661,28 @@
             "by": "server",
             "mac": "ef168db0a008d8c944b9c5e07c009b651c7b7dc56bc029730e478c636b7b92f0"
           }
+        },
+        {
+          "id": "EVD-0704",
+          "kind": "analysis",
+          "locator": "git diff origin/milestone/81-resume-capacity..HEAD --stat; crates/sandbawks-controller/src/sandbox_recovery_metrics.rs test_counts module",
+          "summary": "The review commit adds only: the metric increment moved before the delete, a cfg(test) tally in sandbox_recovery_metrics.rs, dispatch tests, the plan correction and a changelog line. The PR body Changes section lists these. No other production behavior changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/sandbox_recovery_metrics.rs",
+              "lines": {
+                "start": 100,
+                "end": 140
+              },
+              "commit": "6e67bdfe9a7e2adff18bd46b73789931ebe1b63a"
+            }
+          },
+          "recorded_at": "2026-12-03T14:30:08.338378942Z",
+          "seal": {
+            "by": "server",
+            "mac": "a24ebb3dbc10eee78f63d942ce6cd77035668cab6e2f6855bdeb9bfa0f07ac3c"
+          }
         }
       ],
       "verdicts": [
@@ -34606,13 +34698,26 @@
             "by": "server",
             "mac": "a9bb4cabc3a008c8d47ff3a2d807a2c838e9f91eb04ef7bb25b807b4273e7b54"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Review commit changes are all listed in the updated Changes section.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0704"
+          ],
+          "recorded_at": "2026-12-03T14:30:21.868425365Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5805e3a60fe5ab610b8e429dd647f5f37b086497e4f8a6ec9cb90c1354375a5"
+          }
         }
       ],
       "created_at": "2026-12-03T14:24:36.634460888Z",
-      "updated_at": "2026-12-03T14:25:37.886668936Z",
+      "updated_at": "2026-12-03T14:30:21.868425365Z",
       "seal": {
         "by": "server",
-        "mac": "aac8fae64d5714b5867583e2948afc05545bab34f83eb595ba2084c6f6c3db62"
+        "mac": "3b4a032311e6350befb9b56f125144136eee5e6b61eb2a1a9c12c32c58212978"
       }
     },
     {
@@ -34647,6 +34752,18 @@
             "by": "server",
             "mac": "bf836845d2d488a3546f6eb0485d7730fa98625b50e5bf83c312c8282bd79aa5"
           }
+        },
+        {
+          "id": "EVD-0701",
+          "kind": "test",
+          "locator": "target/i84-logs/check3.log (just check, exit 0)",
+          "summary": "All Step 4 targets and the three new dispatch tests pass in the post-review just check run.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T14:30:08.253584436Z",
+          "seal": {
+            "by": "server",
+            "mac": "04b057d5de37f986f6dfe8b61cdcfda053cc8b0fea6d9b4bbebfad5699e1eca6"
+          }
         }
       ],
       "verdicts": [
@@ -34662,13 +34779,26 @@
             "by": "server",
             "mac": "1a1ef9915a7a05270e34a5019846c6897c88054c587b00a6bbecd07031e121c9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Targets pass in the post-review run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0701"
+          ],
+          "recorded_at": "2026-12-03T14:30:21.779126434Z",
+          "seal": {
+            "by": "server",
+            "mac": "b213ce5ce4c47cd7a6424faba7c52eb53be52073707cd81c0f23544eb252e5f2"
+          }
         }
       ],
       "created_at": "2026-12-03T14:24:36.634460888Z",
-      "updated_at": "2026-12-03T14:25:37.918313461Z",
+      "updated_at": "2026-12-03T14:30:21.779126434Z",
       "seal": {
         "by": "server",
-        "mac": "83059dd3abd3b6afd46fb1053ea3166db6ea765ceabc0be258fe2e984c085fc4"
+        "mac": "67a24b04790a546f8b48d96e5a1f46d883039d54095f14694b542979e4d4b7f3"
       }
     },
     {
@@ -34760,6 +34890,18 @@
             "by": "server",
             "mac": "8d7b245e7a3fbc2ded671c6b6d1a5d9fbf4c80e49912320b3b45ac9cb22aebb5"
           }
+        },
+        {
+          "id": "EVD-0702",
+          "kind": "log",
+          "locator": "target/i84-logs/check3.log (just check on the committed review-fix head; ends \"exit 0\")",
+          "summary": "just check (fmt-check, clippy -D warnings, workspace tests) ran under the shared gate lock on the committed head after the review fix and exited 0.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T14:30:08.279487434Z",
+          "seal": {
+            "by": "server",
+            "mac": "568e4facb5deb69a2474a14034fa86aa18f79c563e9e81e0329d4a4022318573"
+          }
         }
       ],
       "verdicts": [
@@ -34775,13 +34917,26 @@
             "by": "server",
             "mac": "2056256f8a2c0fd5808474d10798fc303386826af21d19d7344fa5f877805ed2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Post-review just check exited 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0702"
+          ],
+          "recorded_at": "2026-12-03T14:30:21.809157976Z",
+          "seal": {
+            "by": "server",
+            "mac": "d30ad16f1839a94998f4ad1839c088e385ed1f60862d35d38f6d04aeac64162c"
+          }
         }
       ],
       "created_at": "2026-12-03T14:24:36.634460888Z",
-      "updated_at": "2026-12-03T14:25:37.987314899Z",
+      "updated_at": "2026-12-03T14:30:21.809157976Z",
       "seal": {
         "by": "server",
-        "mac": "a852a2b99198e2fe31b1e15d8c41c511ef08ef5335152d633a7c7e7ffd50b201"
+        "mac": "2874bec50f2448385fb0ac6d28507b801c5be3480ab5a17cb2d4ec8530491723"
       }
     },
     {
@@ -34817,6 +34972,18 @@
             "by": "server",
             "mac": "3e90af3032504c2b8f904bf4151c6ac1d5bcd167d70f850f702be4bb8881195a"
           }
+        },
+        {
+          "id": "EVD-0703",
+          "kind": "log",
+          "locator": "grep \"^test result\" target/i84-logs/check3.log",
+          "summary": "Summing passed/failed over the test-result lines of the post-review run gives 1283 passed, 0 failed (1280 before plus the three new dispatch tests).",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T14:30:08.305202830Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f086a22e9159114843372aa4eb7f2f5d5c358482f730874de0f7d4166bf1457"
+          }
         }
       ],
       "verdicts": [
@@ -34832,13 +34999,26 @@
             "by": "server",
             "mac": "03e368498cc6b0f08fbc290250dbb729a6cbc4a5e557b6deb5fd0d3767926809"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Post-review log sums to 1283 passed, 0 failed, matching the updated PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0703"
+          ],
+          "recorded_at": "2026-12-03T14:30:21.838131973Z",
+          "seal": {
+            "by": "server",
+            "mac": "3233c5bdd949e3edb6f1318ff22cb6c99b69bd66d4fa28974164647dbc605ab3"
+          }
         }
       ],
       "created_at": "2026-12-03T14:24:36.634460888Z",
-      "updated_at": "2026-12-03T14:25:38.019419765Z",
+      "updated_at": "2026-12-03T14:30:21.838131973Z",
       "seal": {
         "by": "server",
-        "mac": "a0fd4383087c34c2f40894293f62d83057b3018391c89c56ea8e318241ec5ac6"
+        "mac": "a681b97cf853d2c24e17af3ecbc83947906b3d1316fd4049c168ddd04c2d653e"
       }
     },
     {
@@ -34874,6 +35054,18 @@
             "by": "server",
             "mac": "238b472e4f3f746c77bf9013601ea02e66ef63c6c883d12eb52893d35fc36818"
           }
+        },
+        {
+          "id": "EVD-0705",
+          "kind": "log",
+          "locator": "target/i84-logs/red2.log",
+          "summary": "Review round: with the old increment placement, repark_dispatch_table_phase_by_delete_outcome failed (Resuming delete_fails=true: counter increment left 0, right 1) and repark_counted_once_when_first_delete_fails_and_retry_succeeds failed (left 0, right 1), before the fix.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T14:30:21.668941453Z",
+          "seal": {
+            "by": "server",
+            "mac": "a71b3745287693b36a19ea339ed7e48b3c2ff8427de11cc693656a059baa509a"
+          }
         }
       ],
       "verdicts": [
@@ -34889,13 +35081,26 @@
             "by": "server",
             "mac": "a193b8ac798b72ed04331c213b2951d6f1bc98fd7794f92d50d16aa03314b63f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "red.log and red2.log both show failing-first runs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0696"
+          ],
+          "recorded_at": "2026-12-03T14:30:21.907643818Z",
+          "seal": {
+            "by": "server",
+            "mac": "5559de4c4063a32f6a96729ca6506c51966d19160c0a72d4d384486bc849bdc8"
+          }
         }
       ],
       "created_at": "2026-12-03T14:24:36.634460888Z",
-      "updated_at": "2026-12-03T14:25:38.050898729Z",
+      "updated_at": "2026-12-03T14:30:21.907643818Z",
       "seal": {
         "by": "server",
-        "mac": "ce2a000cfbed49ac64aa355c5e193ed38dae5c9ff4660fd092303272419670a1"
+        "mac": "b772515e49bde6b66712e56b7ba1f21aea434c76844d92676e301e9de1eb05e1"
       }
     },
     {
