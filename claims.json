@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 534,
+  "next_claim_seq": 565,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "a5de24beb99038798745896287c4ac97f52237445643145bec4a89a52cb6287f"
+    "mac": "8badfba22a9c87cd68f46c8e02fc238a3906d4837fd14aee9090cb03295a22c2"
   },
-  "next_evidence_seq": 800,
+  "next_evidence_seq": 836,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "d7b0daf08cbbc1f74471b44b0b4e0e33c3247185a701944a1f3131df708be5dc"
+    "mac": "f614c3c81e96ac65c1bd31a9748e7667e3013f17e3ef2d06bb227a96a00a604f"
   },
   "claims": [
     {
@@ -40230,6 +40230,2377 @@
       "seal": {
         "by": "server",
         "mac": "2b73526fefb8a0422c48349f245c53f2381a914dd3faaeeb9cc4f1edf9948e40"
+      }
+    },
+    {
+      "id": "CLM-0534",
+      "statement": "Issue #91 is delivered: the eviction-grace Helm knob, the new status fields and conditions documentation, the changelog entry and the gates (just check, CRD drift) are complete and describe what the merged code does.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #91 'Resume capacity 10/10' body; plan Task 10",
+      "derived_from": [],
+      "artifacts": [
+        "deploy/helm/sandbawks",
+        "site/src/content/docs/reference",
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0831",
+          "kind": "analysis",
+          "locator": "children of CLM-0534",
+          "summary": "Helm wiring, defaults, chart bump, CRD drift, just check numbers, helm lint and nearly every changelog/doc statement are supported. Refuted children: CLM-0543 (sandbox.md AwaitingCapacity row overstates the refill hold), CLM-0553 (changelog refill-hold bullet same overstatement), and CLM-0564 (pre-existing stale Rust comment, elsewhere). CLM-0563 (kind smoke not run) is not_enough_info.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-03T16:35:02.055745167Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7f8d008a5af617286338cd9305b772a7ef5756724e135209ae2ced951edc3b3"
+          }
+        },
+        {
+          "id": "EVD-0834",
+          "kind": "analysis",
+          "locator": "children of CLM-0534",
+          "summary": "Every in-scope child is now supported, including CLM-0543 and CLM-0553 after 13c49b6. Remaining non-supported children: CLM-0564 (refuted, a stale Rust comment in code this PR did not change, elsewhere, does not block) and CLM-0563 (not_enough_info, kind smoke left to CI). Neither concerns what issue #91 delivers.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T16:36:03.308972364Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a462522bab01fca8cfc62ab4c35c9c58fc27e5fce9904626a9d7dab1effba33"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Two in-scope doc statements (sandbox.md:502, changelog:44-45) overstate the refill hold versus warm_pool.rs:849-860; the gates and wiring pass. Fix: apply the two wording fixes on CLM-0543 and CLM-0553, commit, and re-audit those two claims.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0831"
+          ],
+          "recorded_at": "2026-12-03T16:35:07.392465037Z",
+          "seal": {
+            "by": "server",
+            "mac": "09f982adffc992ba02bad17b2181b0f0c7cee10e46074d440056c529fab7b29e"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "With the two wording fixes in, all in-scope children are supported; the refuted CLM-0564 is pre-existing elsewhere and CLM-0563 is left to CI.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0834"
+          ],
+          "recorded_at": "2026-12-03T16:36:06.737411622Z",
+          "seal": {
+            "by": "server",
+            "mac": "8b4ee401e9ca3e0a10537e4864d56137e28b209d321f470d57e53488deab90d1"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:36:06.737411622Z",
+      "seal": {
+        "by": "server",
+        "mac": "f57b817b52defb78a837a8e5f05511b1e403e6c206aa1989956003424f579f6c"
+      }
+    },
+    {
+      "id": "CLM-0535",
+      "statement": "deploy/helm/sandbawks/values.yaml defines controller.restore.evictionGraceSeconds: 10 and the controller Deployment template passes it as SANDBAWKS_RESUME_EVICTION_GRACE_SECS (helm template renders \"10\" by default and the override value when set).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #91: Expose controller.restore.evictionGraceSeconds as SANDBAWKS_RESUME_EVICTION_GRACE_SECS",
+      "source_anchor": {
+        "path": "deploy/helm/sandbawks/values.yaml",
+        "lines": {
+          "start": 180,
+          "end": 184
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "deploy/helm/sandbawks/values.yaml",
+        "deploy/helm/sandbawks/templates/controller-deployment.yaml"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0800",
+          "kind": "test",
+          "locator": "helm template x deploy/helm/sandbawks [--set controller.restore.evictionGraceSeconds=33]",
+          "summary": "Ran helm template at HEAD 3564f08: default renders SANDBAWKS_RESUME_EVICTION_GRACE_SECS value \"10\"; with --set evictionGraceSeconds=33 it renders \"33\". Template lines 153-154 reference .Values.controller.restore.evictionGraceSeconds; values.yaml:184 sets 10.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "deploy/helm/sandbawks/templates/controller-deployment.yaml",
+              "lines": {
+                "start": 153,
+                "end": 154
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:32:58.677129758Z",
+          "seal": {
+            "by": "server",
+            "mac": "2171686d1240716ce24b5698535e8feb98df5582adb41634d581c57b7bc57a57"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "helm template renders the env var with the default and override values.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0800"
+          ],
+          "recorded_at": "2026-12-03T16:34:54.933525627Z",
+          "seal": {
+            "by": "server",
+            "mac": "3cb489c3f98cf74576f00e5e8207f7e03cb3886f4670e11fb6ca46d49641747a"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:54.933525627Z",
+      "seal": {
+        "by": "server",
+        "mac": "0b517d70cf0b881dca4db2060d72d99445501082b215825623415231ea27a631"
+      }
+    },
+    {
+      "id": "CLM-0536",
+      "statement": "The values.yaml comments for scheduleDeadlineSeconds and evictionGraceSeconds describe the controller's behavior: past the schedule deadline an unbound resume Pod is re-parked in Paused with ResumeBlocked (both persistence modes), and after the grace an Unschedulable resume Pod makes the controller delete one unclaimed member of its own warm pool and hold that pool's refills.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #91; plan Task 10 Step 1",
+      "source_anchor": {
+        "path": "deploy/helm/sandbawks/values.yaml",
+        "lines": {
+          "start": 175,
+          "end": 184
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "deploy/helm/sandbawks/values.yaml"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0801",
+          "kind": "analysis",
+          "locator": "values.yaml:175-184 vs reconcile.rs:2072-2085, 2292-2455, warm_pool.rs:849-860",
+          "summary": "unschedulable_verdict returns Repark past the deadline regardless of reason (both modes via the two call sites of unbound_resume_trigger); SeekCapacity past grace only when Unschedulable; seek_capacity deletes one unclaimed same-pool member; refill_held gates pool refills. Comments match.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2072,
+                "end": 2085
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:32:58.714087678Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f8f4f8b64e888c2bb57186ab8037cb52cbea3d369c9ed41d1940d1b313207fd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Comments match the verdict function, seek_capacity and refill_held code paths.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0801"
+          ],
+          "recorded_at": "2026-12-03T16:34:54.969470754Z",
+          "seal": {
+            "by": "server",
+            "mac": "12c8146010e4b946e0dfeb651dd2102a8db26ac4cec6bc8244c80e457c2917ed"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:54.969470754Z",
+      "seal": {
+        "by": "server",
+        "mac": "ca60eec57dd314711aeb436990fedc12910b339201ef945100a9a9d71b1a10e1"
+      }
+    },
+    {
+      "id": "CLM-0537",
+      "statement": "The two controller.restore rows added to site/src/content/docs/reference/helm-chart.md (scheduleDeadlineSeconds default 120, evictionGraceSeconds default 10, with their env var names) match the controller's env names, defaults and behavior.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #91: document ... helm-chart.md",
+      "source_anchor": {
+        "path": "site/src/content/docs/reference/helm-chart.md",
+        "lines": {
+          "start": 111,
+          "end": 112
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/helm-chart.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0802",
+          "kind": "analysis",
+          "locator": "helm-chart.md:111-112 vs reconcile.rs:78-109,188-197 and values.yaml:179,184",
+          "summary": "Env names SANDBAWKS_RESUME_SCHEDULE_DEADLINE_SECS/SANDBAWKS_RESUME_EVICTION_GRACE_SECS exist in code; defaults 120 s and 10 s match; behavior (return to Paused with ResumeBlocked, data kept; Unschedulable then delete one unclaimed own-pool member) matches the code paths.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/helm-chart.md",
+              "lines": {
+                "start": 111,
+                "end": 112
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:32:58.749989005Z",
+          "seal": {
+            "by": "server",
+            "mac": "08bdc0966a39952f607793e3d8e54d19d9f5231747b10607dcfce16f0e04ba32"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Env names, defaults and behavior match code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0802"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.005100569Z",
+          "seal": {
+            "by": "server",
+            "mac": "4025d8f50204b0dacff53ff13247619b7c5ffdddbbe38919e26a784cb667a083"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.005100569Z",
+      "seal": {
+        "by": "server",
+        "mac": "45a02ce24d2a1b7f0849c0d75f2192b3e995030047cbc1f98ced2d8297aa8e49"
+      }
+    },
+    {
+      "id": "CLM-0538",
+      "statement": "The controller reads SANDBAWKS_RESUME_EVICTION_GRACE_SECS as whole seconds with a default of 10 s, and the schedule deadline default is 120 s.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #91; helm-chart.md defaults",
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0803",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:78,105-109,188-197",
+          "summary": "DEFAULT_RESUME_EVICTION_GRACE = 10 s, env SANDBAWKS_RESUME_EVICTION_GRACE_SECS read via duration_secs_from_env (whole seconds); DEFAULT_RESUME_SCHEDULE_DEADLINE = 120 s (line 78).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 105,
+                "end": 109
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:32:58.789602643Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef146ca72f1b5ee6ed1203e84e681de8a35e057cb03a6cc78852f3ae21727df2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Constants and env lookup read directly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0803"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.038859968Z",
+          "seal": {
+            "by": "server",
+            "mac": "80536ecab201fa77ede9c2e26729079e87f01113a4f41061c146afa9b7c1e182"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.038859968Z",
+      "seal": {
+        "by": "server",
+        "mac": "f40b9c7871e395c1f5236fa65b3cf8e18a5f436c466feabade73c363d0aa361b"
+      }
+    },
+    {
+      "id": "CLM-0539",
+      "statement": "The sandbox.md status row for resumeParkedAt is accurate: it is stamped when the controller returns the sandbox to Paused because the resume Pod could not be scheduled, the controller withholds another desiredPhase=Running resume while it is at or after lastActivityTimestamp, and it is cleared when a resume reaches Running.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Issue #91: document the new status fields",
+      "source_anchor": {
+        "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+        "lines": {
+          "start": 452,
+          "end": 452
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/custom-resources/sandbox.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0804",
+          "kind": "analysis",
+          "locator": "reconcile.rs:2142-2163,3005-3019,1441,3030-3045",
+          "summary": "stamp_repark sets resume_parked_at=now on Resuming-to-Paused; resume_parked_since_last_activity returns parked_at >= activity_baseline (at or after); the Paused/desiredPhase=Running arm is gated on !resume_parked_since_last_activity (line 1441); clear_resume_capacity_state sets it None on promotion (line 4652 call).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 3005,
+                "end": 3019
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:32:58.824809627Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c0c42874554ab1ce6edd90640339e19eacfce7e968d42b83d3eb9671d1cb801"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Stamp, at-or-after gate and clear-on-Running all verified in code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0804"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.073714721Z",
+          "seal": {
+            "by": "server",
+            "mac": "c380d0c82ba9860f00c63b008e2c261771604ad9273c2546f045156df44ffccd"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.073714721Z",
+      "seal": {
+        "by": "server",
+        "mac": "9942829b24374be977351938d8bce4d4ae70d70e043ad7ac617611356abe54a3"
+      }
+    },
+    {
+      "id": "CLM-0540",
+      "statement": "The sandbox.md status row for capacityEvictedMember is accurate: it names the warm-pool member the controller deleted for this resume, and is cleared when the resume reaches Running or the sandbox is re-parked.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Issue #91: document the new status fields",
+      "source_anchor": {
+        "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+        "lines": {
+          "start": 453,
+          "end": 453
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/custom-resources/sandbox.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0805",
+          "kind": "analysis",
+          "locator": "reconcile.rs:2452,2162,3044",
+          "summary": "capacity_evicted_member is set to the deleted member's name at 2452; cleared to None in stamp_repark (2162, re-park) and clear_resume_capacity_state (3044, promotion). Row matches.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2452,
+                "end": 2452
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:32:58.864846747Z",
+          "seal": {
+            "by": "server",
+            "mac": "4244bad4139153115c061c7e3dee9a361b98ba2d2650c7b4481589aa9679dfc2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Set at eviction, cleared at re-park and promotion.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0805"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.108508354Z",
+          "seal": {
+            "by": "server",
+            "mac": "a904efbbdd2c7248527290f84aed92964d3492f46df379cec1094842fee08e8f"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.108508354Z",
+      "seal": {
+        "by": "server",
+        "mac": "46d2e4c9071103e8e45be2f9db6f856493945d2b1de4827f3e3322af745ac41d"
+      }
+    },
+    {
+      "id": "CLM-0541",
+      "statement": "The sandbox.md resumeLastAttempt row is accurate: it is stamped on resume-Pod creation for both persistence modes, and a resume without the stamp measures its deadlines from the last phase transition.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Plan Task 10 correction (3); sandbox.md:445",
+      "source_anchor": {
+        "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+        "lines": {
+          "start": 445,
+          "end": 445
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/custom-resources/sandbox.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0806",
+          "kind": "analysis",
+          "locator": "reconcile.rs:4446-4450,4581-4585,2011-2024",
+          "summary": "CreatePod arm stamps resume_last_attempt when current phase is Paused (filesystem resume); CreateRestorePod stamps it (4585, snapshot); resume_wait_anchor falls back to last_transition_time when the stamp is absent, and resume_elapsed (anchor for grace, schedule deadline and readiness checks) uses it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 4446,
+                "end": 4450
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:32:58.900674073Z",
+          "seal": {
+            "by": "server",
+            "mac": "051afc6986dd91ec2dee01081a6c3af4cad8368c3c971c891a6039821b32a53c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both modes stamp; fallback anchor is last transition time.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0806"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.142414744Z",
+          "seal": {
+            "by": "server",
+            "mac": "296f81befc5aa6b03918622aef28cfc645c6fb090f23c5a2dde61ec1ed083d0a"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.142414744Z",
+      "seal": {
+        "by": "server",
+        "mac": "dea9af57dc3b88037006f3e6abfba23e619345ddce3dbbae9084258701816408"
+      }
+    },
+    {
+      "id": "CLM-0542",
+      "statement": "The sandbox.md ResumeBlocked condition row is accurate: set True with reason InsufficientCapacity when a resume is abandoned for lack of capacity and the sandbox returns to Paused, and set to False when a later resume reaches Running.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Issue #91: document the new ... conditions",
+      "source_anchor": {
+        "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+        "lines": {
+          "start": 501,
+          "end": 501
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/custom-resources/sandbox.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0807",
+          "kind": "analysis",
+          "locator": "reconcile.rs:2142-2151,3030-3042, sandbawks-types/src/sandbox.rs:1904-1914",
+          "summary": "stamp_repark upserts ResumeBlocked \"True\" with INSUFFICIENT_CAPACITY_REASON (\"InsufficientCapacity\") on Resuming-to-Paused; clear_resume_capacity_state flips it to \"False\" on promotion to Running. Condition and reason names match the constants.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2142,
+                "end": 2151
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:32:58.941004164Z",
+          "seal": {
+            "by": "server",
+            "mac": "af120d0eb411d1d05c633b9b34de9651224bcd937d277ff74b6a669b5b9139e3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Condition type, status and reason match stamp_repark and the promotion clear.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0807"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.176076703Z",
+          "seal": {
+            "by": "server",
+            "mac": "adc3d8b9b300372ba31816a123237d56dbb3b2a6b43307814aaccb6b27c0cd98"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.176076703Z",
+      "seal": {
+        "by": "server",
+        "mac": "0626a00028773795a0f921e47dd016cc800cb23544f641cc3527545bb8fadd40"
+      }
+    },
+    {
+      "id": "CLM-0543",
+      "statement": "The sandbox.md AwaitingCapacity condition row is accurate: True/InsufficientCapacity while the resume Pod is Unschedulable; set to False when the Pod is scheduled, on re-park or on promotion; and while it is True the owning warm pool creates no new members.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Issue #91: document the new ... conditions",
+      "source_anchor": {
+        "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+        "lines": {
+          "start": 502,
+          "end": 502
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/custom-resources/sandbox.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0808",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:849-860",
+          "summary": "refill_held returns true only when the owned sandbox is not being deleted AND status.phase == Resuming AND AwaitingCapacity is True. The doc comment (835-847) states a stale True on a sandbox that left Resuming (e.g. folded to Failed) must not hold refills. So 'while it is True the pool creates no new members' is not what the code does; the hold applies only while the sandbox is also Resuming.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 849,
+                "end": 860
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:18.989407892Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d4f93f22d5fbc9f72d884aa29f5b059239eac46b6d9efd071d35d3ac1c8c805"
+          }
+        },
+        {
+          "id": "EVD-0809",
+          "kind": "analysis",
+          "locator": "reconcile.rs:2300-2310,2484-2506,2151-2160,3030-3041",
+          "summary": "The other parts of the row hold: AwaitingCapacity=True with reason InsufficientCapacity set in seek_capacity; set False on bind (clear_awaiting_capacity, reason PodScheduled), re-park (stamp_repark, Reparked) and promotion (clear_resume_capacity_state, Resumed).",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2484,
+                "end": 2506
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:19.025887500Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e1e2ce34674a46c035d7445ddb6353c16e152797e4bb5f33af590a36738e0c1"
+          }
+        },
+        {
+          "id": "EVD-0832",
+          "kind": "inspection",
+          "locator": "site/src/content/docs/reference/custom-resources/sandbox.md:502 at 13c49b6 vs warm_pool.rs:849-860",
+          "summary": "Row now says \"While it is True on a Resuming sandbox, the owning warm pool doesn't create new members\", which matches refill_held (Resuming, not deleting, AwaitingCapacity True). Other parts unchanged and correct.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+              "lines": {
+                "start": 502,
+                "end": 502
+              },
+              "commit": "13c49b67205d5683dff70fb5a7fbf56d7a61630a"
+            }
+          },
+          "recorded_at": "2026-12-03T16:35:55.654511632Z",
+          "seal": {
+            "by": "server",
+            "mac": "95c45d98f7cfa118467a0dab226e45b012297f673143e2ce8098b7d3cd8f7b88"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The row's last sentence overstates: warm_pool.rs:849-860 refill_held holds refills only while the owning sandbox is Resuming (and not deleting) as well as AwaitingCapacity=True; a stale True on a Failed sandbox does not hold. The rest of the row is correct (EVD-0809). Fix: in sandbox.md:502 change the last sentence to 'While it is True on a Resuming sandbox, the owning warm pool does not create new members.'",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0808"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.210692435Z",
+          "seal": {
+            "by": "server",
+            "mac": "b728a8f6163a9828a5a88ee4847dcc79708dfa051ba67fa4cf06d2ea5bcf72f2"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The overstated sentence is fixed at 13c49b6 and now matches refill_held.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0832"
+          ],
+          "recorded_at": "2026-12-03T16:36:03.238145534Z",
+          "seal": {
+            "by": "server",
+            "mac": "e92d2468bf23311a076a20cbfdf72561ecb1911b84e27a5b965c69ec8e39a87c"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:36:03.238145534Z",
+      "seal": {
+        "by": "server",
+        "mac": "268cc0e96ac5ebca39a1bdae0df2b113d65c9a9c59c2c0ffdae4cf6d94c0ea60"
+      }
+    },
+    {
+      "id": "CLM-0544",
+      "statement": "The capacityEvictedMember doc comment in sandboxes crate and the generated CRD description agree, state the controller never reads the field, and crdgen (cargo run -p sandbawks-types --bin crdgen -- deploy/crds) leaves no diff at HEAD.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #91: run the CRD drift check; PR body 'crdgen leaves no diff'",
+      "source_anchor": {
+        "path": "crates/sandbawks-types/src/sandbox.rs",
+        "lines": {
+          "start": 1886,
+          "end": 1894
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs",
+        "deploy/crds/sandboxes.sandbawks.dev.yaml"
+      ],
+      "tags": [
+        "from-issue:91",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0810",
+          "kind": "test",
+          "locator": "cargo run -q -p sandbawks-types --bin crdgen -- deploy/crds; git status --short (empty)",
+          "summary": "Reran crdgen at HEAD 3564f08: it rewrote all five CRDs and git status --short printed nothing, so no drift. sandbox.rs:1886-1894 comment and the CRD description (sandboxes.sandbawks.dev.yaml:491-494) carry the same text: informational, controller doesn't read it, holds evictions while any pool member terminates. Grep shows no read of capacity_evicted_member in reconcile.rs beyond writes (2162, 2452, 3044).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "deploy/crds/sandboxes.sandbawks.dev.yaml",
+              "lines": {
+                "start": 489,
+                "end": 495
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:19.059210188Z",
+          "seal": {
+            "by": "server",
+            "mac": "42902c7e804e979c9447a6d1c09c575f160299fc2ad7bb33114a72aaabba46e4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "crdgen rerun left git clean; comment and CRD text agree and match code behavior.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0810"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.245938480Z",
+          "seal": {
+            "by": "server",
+            "mac": "29017f56370947fa5695ed07d8a0f35bf2f0d9e8e93395b1c9b220651512b69b"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.245938480Z",
+      "seal": {
+        "by": "server",
+        "mac": "33ce61249fcf730af017dd2065628ad8b489be264dbd3b1d7caab305c44b9016"
+      }
+    },
+    {
+      "id": "CLM-0545",
+      "statement": "Changelog: filesystem resumes stamp resumeLastAttempt and reset resumeRestartCount on Paused to Resuming, and a Resuming sandbox without the stamp measures from lastTransitionTime.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:17-20",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 17,
+          "end": 20
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0811",
+          "kind": "analysis",
+          "locator": "reconcile.rs:4446-4450,2011-2024",
+          "summary": "CreatePod arm on current phase Paused sets resume_restart_count=0 and resume_last_attempt=now; resume_wait_anchor falls back to last_transition_time when the stamp is absent. Matches the bullet.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 4446,
+                "end": 4450
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:19.093257189Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f1c79a382cff4057d14e227089eccbab4a23d32535909de8f07fd3b2934d477"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code matches the bullet.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0811"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.279706239Z",
+          "seal": {
+            "by": "server",
+            "mac": "b186687cbc4355aacaf47d50b798a9388a8a64d171c6002380d58df8ba9d2399"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.279706239Z",
+      "seal": {
+        "by": "server",
+        "mac": "852986a2f197925f7c3696f0e1fde39cfb6ca4b2fd641d3dcf450e5b7fc7583b"
+      }
+    },
+    {
+      "id": "CLM-0546",
+      "statement": "Changelog: past the eviction grace the controller sets AwaitingCapacity=True for an Unschedulable resume Pod, in both persistence modes.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:21-23",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 21,
+          "end": 23
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0812",
+          "kind": "analysis",
+          "locator": "reconcile.rs:2072-2085,2206-2244,2292-2310,1704-1712,1950-1972",
+          "summary": "SeekCapacity verdict requires unschedulable && waited past grace (and not past deadline); seek_capacity then upserts AwaitingCapacity=True once. Both the snapshot (1704-1712) and filesystem (1972) probes call unbound_resume_trigger.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2292,
+                "end": 2310
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:19.133450659Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8309565092bcd7f981b316fcd2b13e568877e45a94d01030ca5eaabb9e67222"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both modes route to the shared probe (note: EVD-0812's summary swapped the mode labels: 1704-1712 is filesystem_resuming_trigger and 1972 is the snapshot resuming_trigger; both call unbound_resume_trigger, so the claim holds).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0812"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.313614669Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ae5d49800f8dede90691c43749648377e5129eca1f057be906c7b20160d19be"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.313614669Z",
+      "seal": {
+        "by": "server",
+        "mac": "b8f9e17bd5b102f8d73bfbbe71867d1d9fee4e92afe850803035749fed758e99"
+      }
+    },
+    {
+      "id": "CLM-0547",
+      "statement": "Changelog: past the schedule deadline the controller re-parks via the (Resuming, ResumeUnschedulable) to (Paused, ReparkUnschedulable) edge, deleting the resume Pod, keeping PVCs and snapshotRef, setting ResumeBlocked=True and resumeParkedAt, and emitting a Warning Event.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:24-27",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 24,
+          "end": 27
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0813",
+          "kind": "analysis",
+          "locator": "state_machine.rs:584; reconcile.rs:1052-1056,4795-4826,3836-3850",
+          "summary": "state_machine.rs:584 maps (Resuming, ResumeUnschedulable) to (Paused, Action::ReparkUnschedulable); stamp_repark sets ResumeBlocked=True and resume_parked_at before the patch; the dispatch arm deletes the Pod and clears only pod identity (pod_ref/uid/envd/node/pod_status), leaving PVCs and snapshotRef; phase_transition_event emits EventType::Warning reason ResumeUnschedulable.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/state_machine.rs",
+              "lines": {
+                "start": 584,
+                "end": 584
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:19.168632163Z",
+          "seal": {
+            "by": "server",
+            "mac": "f9e95fa340bc73c248b42ec4b89ec14c4c9dc3b12e6b0404936b42084e98be49"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Edge, Pod delete scope, condition, timestamp and Warning event all verified.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0813"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.348773943Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d6099a70806ef56ee26df2ef6bfc8f214116614d3d8569b40ac67f52a6bd577"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.348773943Z",
+      "seal": {
+        "by": "server",
+        "mac": "1cfb633bdd5d2fb73fa4187d76b413a85a2a07a8a8610ab1b13f4537e2447c00"
+      }
+    },
+    {
+      "id": "CLM-0548",
+      "statement": "Changelog: snapshot resumes no longer recreate an unbound Pod (the unbound/Unschedulable case goes through the shared probe instead of RestorePodLost recreation).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:28",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 28,
+          "end": 28
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0814",
+          "kind": "analysis",
+          "locator": "reconcile.rs:1700-1714,1969-1972",
+          "summary": "The snapshot-mode Resuming probe sends an unbound Pod to unbound_resume_trigger (line 1712); the comment at 1969-1971 says the old 'Pending past the deadline means recreate' branch was replaced since recreating an unbound Pod gains nothing. RestorePodLost recreation remains only for lost Pods.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 1704,
+                "end": 1712
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:19.202436282Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb4c016ddeca98a415b59da24aa72069fa5c6055db73b601c25d38761205a6f1"
+          }
+        },
+        {
+          "id": "EVD-0816",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:1902,1969-1972 (resuming_trigger, snapshot mode)",
+          "summary": "Correction to the prior item's mode labels: resuming_trigger (line 1902, the snapshot-restore probe) sends an unbound Pod (Ok(None) from pod_scheduled_node) to unbound_resume_trigger at line 1972; comment 1969-1971 says the old 'Pending past schedule deadline means recreate' branch was replaced because recreating an unbound Pod gains nothing. 1704-1712 is filesystem_resuming_trigger (1686).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 1969,
+                "end": 1972
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:49.464509619Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b1063365b9581cba31c54ea214a3225f289351f49bd25cd803ff75360a00cb2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Snapshot resuming_trigger now routes unbound Pods to the shared probe (EVD-0814 mislabeled the mode; EVD-0816 corrects it).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0816"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.387500858Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2104f7482e7cd2a0f3144c4a844e721fe70b16d0d948cc47433e64ac77f2bf3"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.387500858Z",
+      "seal": {
+        "by": "server",
+        "mac": "978f369abf43df9e7a02d50f0426bb1f07300a6b1b63c193d839aa7c9169eadc"
+      }
+    },
+    {
+      "id": "CLM-0549",
+      "statement": "Changelog: desiredPhase=Running does not resume a re-parked sandbox until fresher client activity arrives, and promotion to Running clears every capacity breadcrumb.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:29-31",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 29,
+          "end": 31
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0815",
+          "kind": "analysis",
+          "locator": "reconcile.rs:1441,3005-3019,4652",
+          "summary": "Paused with desiredPhase=Running yields ResumeRequested only if !resume_parked_since_last_activity (parked_at >= activity baseline withholds it); ResumeToRunning calls clear_resume_capacity_state, which flips ResumeBlocked/AwaitingCapacity to False and clears resumeParkedAt and capacityEvictedMember.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 3005,
+                "end": 3019
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:19.235566210Z",
+          "seal": {
+            "by": "server",
+            "mac": "c58742950959eda47db4da651959ba2b1f95822b18913785123bed4acc4e081a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Gate and clear verified in code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0815"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.422107581Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2cca31efa5381af6c0f412fb817d828784c1481e54577c6d323b3e9f4b25262"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.422107581Z",
+      "seal": {
+        "by": "server",
+        "mac": "0f0d518b2bc31bb6476d14642580dcc21d8de43adf25783961d7adb70b5cde1b"
+      }
+    },
+    {
+      "id": "CLM-0550",
+      "statement": "Changelog: eviction candidates are unclaimed same-pool same-template members whose Pod is bound to a node, youngest first, never unbound members, matched when the member Pod's nodeSelector includes every entry of the resume Pod's; both selectors are read from the actual Pods; an unreadable candidate Pod is skipped and an unreadable resume Pod means no eviction that pass.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:32-37",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 32,
+          "end": 37
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0817",
+          "kind": "analysis",
+          "locator": "capacity_eviction.rs:47-55,78-80,98-120; reconcile.rs:2344-2395",
+          "summary": "is_eviction_candidate: pool label, no claimed-at annotation, not deleting, same templateRef. eviction_candidates_best_first requires status.assignedNode, sorts youngest creationTimestamp first (name tiebreak). seek_capacity reads both Pods' spec.nodeSelector via adapter.pod_node_selector, node_selector_satisfied checks wanted is a subset of has; unreadable candidate (no podRef/404/err) is skipped (continue/Ok(_)); missing/unreadable resume Pod returns without evicting.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/capacity_eviction.rs",
+              "lines": {
+                "start": 98,
+                "end": 120
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:49.503524346Z",
+          "seal": {
+            "by": "server",
+            "mac": "86801a749bcd414d5981e1a0825169ea835bdfea421fa27cfdeb4c51a1f48bfa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Selection, ordering and Pod-read semantics match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0817"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.457759416Z",
+          "seal": {
+            "by": "server",
+            "mac": "f22d6661adf5f0542841f2ae8e7cfd67289fef17761293ffbd66a239ec0c3252"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.457759416Z",
+      "seal": {
+        "by": "server",
+        "mac": "ec373a2ee7120182367263447dd90f0ff1823e93489c1f05f07cece3e8517275"
+      }
+    },
+    {
+      "id": "CLM-0551",
+      "statement": "Changelog: the eviction delete carries a resourceVersion precondition so a concurrent claim wins, and while any pool member is terminating no further eviction starts.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:37-39",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 37,
+          "end": 39
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0818",
+          "kind": "analysis",
+          "locator": "store.rs:381-398; reconcile.rs:2341-2354",
+          "summary": "delete_if_unchanged sets Preconditions.resource_version and maps 409 to StoreError::Conflict (claim wins, seek_capacity skips the pass); seek_capacity returns without evicting when any listed pool member has a deletionTimestamp.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/store.rs",
+              "lines": {
+                "start": 381,
+                "end": 398
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:49.540536396Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d7ce9e8519e94eda802a5fdfe7ce2dd47e13da5c23e949ca8b5ef5f58c3bcf4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Precondition and terminating-member gate verified.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0818"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.492981120Z",
+          "seal": {
+            "by": "server",
+            "mac": "39acd8a26fe2b88ebb506aa60524be7d598ca14328930c15be40ec1043961c35"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.492981120Z",
+      "seal": {
+        "by": "server",
+        "mac": "28eeaec5581648c9293edbe56db50de526a96744398415b4dc88376b860b189e"
+      }
+    },
+    {
+      "id": "CLM-0552",
+      "statement": "Changelog: only an acknowledged delete increments the capacity_eviction recovery outcome and emits a Normal CapacityEviction Event, both before the informational capacityEvictedMember patch; a 404, a 409 and a lost delete response are neither counted nor announced.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:40-43",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 40,
+          "end": 43
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0819",
+          "kind": "analysis",
+          "locator": "reconcile.rs:2412-2480",
+          "summary": "Only the DeleteOutcome::Deleted arm calls record_recovery(CapacityEviction) and emit_event(Normal, \"CapacityEviction\") and these precede the patch_status that sets capacity_evicted_member; AlreadyGone (404) logs only; Err(StoreError::Conflict) (409) and other Err (lost response) log only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2412,
+                "end": 2476
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:49.575217828Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b38a945c9204de315eed048074a7c81e80720d64dffadf87e29dc092081a324"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Count/Event only in the Deleted arm, before the bookkeeping patch.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0819"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.532131837Z",
+          "seal": {
+            "by": "server",
+            "mac": "59e810a899b033276e40c57421e56ddf1624c93dbb447ce328886fe7ccd1d111"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.532131837Z",
+      "seal": {
+        "by": "server",
+        "mac": "9294db53c894d34285c3e44c1d01c945fcf0473cd18b6b8e12cd3007cd195804"
+      }
+    },
+    {
+      "id": "CLM-0553",
+      "statement": "Changelog: reconcile_pool creates no members while any sandbox it owns has AwaitingCapacity=True, emitting a Normal RefillHeld Event.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:44-45",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 44,
+          "end": 45
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0820",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:849-860,1126-1150",
+          "summary": "The hold sets create=0 and emits a Normal RefillHeld event (1126-1150), but refill_held requires the owned sandbox to be in phase Resuming and not deleting in addition to AwaitingCapacity=True (849-860); a True condition on a Failed or terminating sandbox does not hold. The changelog bullet's 'while a sandbox it owns has AwaitingCapacity=True' omits that.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 849,
+                "end": 860
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:49.607739113Z",
+          "seal": {
+            "by": "server",
+            "mac": "369a4894cc0d8a3ca6d9e14477b3632bae556248d5e3d2787953477caff7c994"
+          }
+        },
+        {
+          "id": "EVD-0833",
+          "kind": "inspection",
+          "locator": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:44-45 at 13c49b6 vs warm_pool.rs:849-860,1126-1150",
+          "summary": "Bullet now says reconcile_pool creates no members while a sandbox it owns is Resuming with AwaitingCapacity=True (Normal Event RefillHeld), matching refill_held and the RefillHeld Normal event.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+              "lines": {
+                "start": 44,
+                "end": 45
+              },
+              "commit": "13c49b67205d5683dff70fb5a7fbf56d7a61630a"
+            }
+          },
+          "recorded_at": "2026-12-03T16:35:55.694465201Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6a45f5f61e658e5e1b3103ed41bc7e4002de1250f9e2ca31e4030dc23ea65a3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "warm_pool.rs:849-860 refill_held also requires phase == Resuming and no deletionTimestamp; the changelog states the hold as 'while a sandbox it owns has AwaitingCapacity=True' (changelog:44-45). Event name and Normal type are correct. Fix: in the changelog bullet (lines 44-45) say 'creates no members while a sandbox it owns is Resuming with AwaitingCapacity=True'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0820"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.568827406Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a56bc211da9deff37c1b2f7578da727904d70a4c4b3d913cb19ffa754189e27"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The bullet is fixed at 13c49b6 and now matches refill_held and the RefillHeld Event.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0833"
+          ],
+          "recorded_at": "2026-12-03T16:36:03.274155081Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6719a6f9204a2f24f0844c4fdd189d785adff9c05b96c266e900b02533bde29"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:36:03.274155081Z",
+      "seal": {
+        "by": "server",
+        "mac": "42d3dd3331d9f7ee1da5ec4e3f21959bf8ffe4266794a4ab4ff476b336fbd467"
+      }
+    },
+    {
+      "id": "CLM-0554",
+      "statement": "Changelog: the envd proxy answers 'no capacity to resume this sandbox; call connect again later' for a re-parked Paused sandbox without the silent park.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:46-47",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 46,
+          "end": 47
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0821",
+          "kind": "analysis",
+          "locator": "sandbawks-api/src/routes/envd_proxy.rs:693-699; envd_cache.rs:148,242",
+          "summary": "RESUME_BLOCKED_NOTICE = \"no capacity to resume this sandbox; call connect again later\" returned by not_ready_message when resume_blocked (ResumeBlocked condition True) and phase Paused and not terminal; envd_cache.rs:242 branches on resume_blocked && Paused (test readiness_paused_resume_blocked_is_flagged_and_not_parked at envd_cache.rs:852).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-api/src/routes/envd_proxy.rs",
+              "lines": {
+                "start": 693,
+                "end": 699
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:49.646315649Z",
+          "seal": {
+            "by": "server",
+            "mac": "468c8b27903fe927e8083c29e8629955b61891b4ac88832a754133643da718c6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Message text and condition matches code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0821"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.603964840Z",
+          "seal": {
+            "by": "server",
+            "mac": "3e78c68dd94927dfd1e23354c61eda05db918462958bff2f4785f2f84e343085"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.603964840Z",
+      "seal": {
+        "by": "server",
+        "mac": "85d3f6495249fe7e1e9d26a3201167de06a86e98a1051fb50886fb3b05f8d5d8"
+      }
+    },
+    {
+      "id": "CLM-0555",
+      "statement": "Changelog: the names it gives match the code: status fields resumeParkedAt and capacityEvictedMember, Helm value controller.restore.evictionGraceSeconds, chart version 0.1.32, recovery metric outcome labels resume_reparked and capacity_eviction.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:48-51",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 48,
+          "end": 51
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0822",
+          "kind": "inspection",
+          "locator": "sandbox_recovery_metrics.rs:75-90; sandbawks-types sandbox.rs resume_parked_at/capacity_evicted_member; Chart.yaml:5; values.yaml:184",
+          "summary": "Labels resume_reparked and capacity_eviction exist (lines 88-89); camelCase fields resumeParkedAt/capacityEvictedMember are serde renames of resume_parked_at/capacity_evicted_member; Helm key evictionGraceSeconds at values.yaml:184; Chart version 0.1.32.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/sandbox_recovery_metrics.rs",
+              "lines": {
+                "start": 84,
+                "end": 91
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:49.684418732Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5604b95c3187f63660309c002f4000aea919660c005bfe7325eede28e91a986"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Metric labels, Helm key, fields and chart version all match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0822"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.639419535Z",
+          "seal": {
+            "by": "server",
+            "mac": "873f860182c582b68fc0e4ab2847752056ee808a2372ae0a7d8ccf4867603703"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.639419535Z",
+      "seal": {
+        "by": "server",
+        "mac": "afb74f6cac81e58d42ca744c3bee1941001f4e7dbc6ae64dc9c12adafe95b41f"
+      }
+    },
+    {
+      "id": "CLM-0556",
+      "statement": "Changelog: status merge patches send an explicit null for podStatus, resumeParkedAt and capacityEvictedMember.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:52-54",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 52,
+          "end": 54
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0823",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-controller/src/store.rs:43-53 and test status_merge_patch_sends_explicit_null_for_clearable_fields (store.rs:1182)",
+          "summary": "CLEARABLE_STATUS_FIELDS includes podStatus, resumeParkedAt, capacityEvictedMember; the patch builder inserts explicit Null for each when absent.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/store.rs",
+              "lines": {
+                "start": 43,
+                "end": 53
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:49.722986087Z",
+          "seal": {
+            "by": "server",
+            "mac": "79f045549e9cba4598e7e520a95d3d7f32929fc75763abb6c772564d083baa59"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "CLEARABLE_STATUS_FIELDS lists all three.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0823"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.675407031Z",
+          "seal": {
+            "by": "server",
+            "mac": "d004a6a42d54b0dcdc319e9d44d7635947873d833129b88f16b2fdc86b205d9d"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.675407031Z",
+      "seal": {
+        "by": "server",
+        "mac": "0cc71cf769d615474f99d965018953365791f11d7a304c5bc08cde5f9b5a7461"
+      }
+    },
+    {
+      "id": "CLM-0557",
+      "statement": "Changelog 'Deviations': a failed re-park Pod delete does not roll back the phase and is re-driven through a (Paused, ResumeUnschedulable) self-loop; node-bound eligibility is approximated without reading Nodes via assigned node plus nodeSelector subset.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261203T120000Z-resume-unschedulable-capacity.md:56-64",
+      "source_anchor": {
+        "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 56,
+          "end": 64
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0824",
+          "kind": "analysis",
+          "locator": "reconcile.rs:2165-2188,4795-4826; state_machine.rs:552; capacity_eviction.rs:67-80",
+          "summary": "Status is patched Paused (stamp_repark before patch) before dispatch deletes the Pod; repark_redrive_trigger re-emits ResumeUnschedulable for Paused with resumeParkedAt, ResumeBlocked True and podRef set, mapped to (Paused, ReparkUnschedulable) at state_machine.rs:552. Node eligibility uses assignedNode plus nodeSelector subset (no Node reads).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2180,
+                "end": 2188
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:49.758733073Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2e6f766778de16a955707a7f68866137b330e24f61be9c254818cc087e2303f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Re-drive and approximation match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0824"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.710849116Z",
+          "seal": {
+            "by": "server",
+            "mac": "03da497f4c997acec8b8d306ef3e880e9d2072cd1cc8795b0c6180bfb98cef73"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.710849116Z",
+      "seal": {
+        "by": "server",
+        "mac": "ffe3811c893afc6ed9813b1b01e70c8743dd993a747d6394ee3b47c9be425798"
+      }
+    },
+    {
+      "id": "CLM-0558",
+      "statement": "The new changelog entry lives under changelog/ with a date-and-timestamp file name, as .claude/CLAUDE.md requires, and the file name matches the plan (20261203T120000Z-resume-unschedulable-capacity.md).",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": ".claude/CLAUDE.md 'create these docs under changelog/ and will date-and-timestamp'; issue #91 'add the changelog entry'",
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "changelog/20261203T120000Z-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0825",
+          "kind": "inspection",
+          "locator": "changelog/20261203T120000Z-resume-unschedulable-capacity.md; git diff --stat origin/milestone/81-resume-capacity...HEAD",
+          "summary": "File added under changelog/ with name 20261203T120000Z-resume-unschedulable-capacity.md, matching the plan's Task 10 Step 4 path and the sibling YYYYMMDDTHHMMSSZ-slug.md convention; it has a Date: header.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261203T120000Z-resume-unschedulable-capacity.md",
+              "lines": {
+                "start": 1,
+                "end": 3
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:33:49.797785339Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a44b420b1e339a401366960678b391a0803cdcef1893e3a9dd48582cbf9f289"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Filename and location follow the convention and the plan.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0825"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.747313904Z",
+          "seal": {
+            "by": "server",
+            "mac": "74257ca8dca61ae516d52e43dd287b31ca8be5fb927ff1b934046ee3c95f2204"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.747313904Z",
+      "seal": {
+        "by": "server",
+        "mac": "470319c34329f09d4ff87673a8ea6099cc5719049f8602d42bfd05fe2fc7d938"
+      }
+    },
+    {
+      "id": "CLM-0559",
+      "statement": "`just check` passes on the merged HEAD: 76 test binaries ok, 1357 tests passed, 0 failed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"`just check` passed: 76 test binaries ok, 1357 tests passed, 0 failed.\"",
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "target/i91-logs/check2.log"
+      ],
+      "tags": [
+        "from-issue:91",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0826",
+          "kind": "log",
+          "locator": "target/i91-logs/check2.log (grep -c '^test result: ok' = 76; grep -c '^test result: FAILED' = 0; sum of passed = 1357, failed = 0)",
+          "summary": "The log shows the just check recipe order (cargo fmt --all -- --check at line 19, cargo clippy -D warnings at line 20, then tests); 76 'test result: ok' lines, 0 FAILED, passed total 1357, failed total 0. Only warnings are unused-dependency manifest warnings (reqwest, hmac), which clippy does not deny. Caveat: the log's mtime (11:29:24) is 17 s before HEAD's commit time (11:29:41) and line 13 shows ' M deploy/crds/sandboxes.sandbawks.dev.yaml', so it ran on the tree before the final doc-comment/CRD commit; that commit changed only a doc comment and the generated description text.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T16:34:05.969154884Z",
+          "seal": {
+            "by": "server",
+            "mac": "b63f1e3997844a8b7afa2399d4252f87df5a1a26a7ff541aea452e1d754df2f2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counts recomputed from the log equal the PR numbers (76/1357/0). Caveat recorded: log predates the final comment-only commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0826"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.783487841Z",
+          "seal": {
+            "by": "server",
+            "mac": "76f63a3de7a65b8ea3ae54fae3fff8f63992d449c8d16cbef5d7335a9ce1db73"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.783487841Z",
+      "seal": {
+        "by": "server",
+        "mac": "6b7bc3666a6beb1518ea13085a85e966615cb4af35594c524aad6a83ea90723f"
+      }
+    },
+    {
+      "id": "CLM-0560",
+      "statement": "`helm lint deploy/helm/sandbawks` reports 1 chart linted, 0 failed, and `helm template` renders SANDBAWKS_RESUME_EVICTION_GRACE_SECS: \"10\".",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`helm lint deploy/helm/sandbawks`: 1 chart linted, 0 failed. `helm template` renders `SANDBAWKS_RESUME_EVICTION_GRACE_SECS: \\\"10\\\"`.\"",
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "deploy/helm/sandbawks"
+      ],
+      "tags": [
+        "from-issue:91",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0827",
+          "kind": "test",
+          "locator": "helm lint deploy/helm/sandbawks; helm template x deploy/helm/sandbawks | grep RESUME_EVICTION_GRACE -A1",
+          "summary": "Reran at HEAD: '1 chart(s) linted, 0 chart(s) failed' (one INFO: icon recommended); template output line 759-760: name SANDBAWKS_RESUME_EVICTION_GRACE_SECS, value \"10\".",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T16:34:06.005239011Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ad50d4fa109d587ad1db027dd9479cb27761fc0c5bd0126c041b8bc3db163d7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Rerun reproduces both statements.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0827"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.818454835Z",
+          "seal": {
+            "by": "server",
+            "mac": "f922661ea8866952391d8d816e7a6b9dfdb662368ab1af0316059604c4f1e41c"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.818454835Z",
+      "seal": {
+        "by": "server",
+        "mac": "fb53bc3e013af70a744eabb1044ab28f11cd9c15dcebfcd40318f330763dad59"
+      }
+    },
+    {
+      "id": "CLM-0561",
+      "statement": "Chart.yaml version is bumped 0.1.31 to 0.1.32 with appVersion unchanged (0.1.31), satisfying the CI chart-version-bump check.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"chart `version` bumped 0.1.31 to 0.1.32 (required by `chart-version-bump`; `appVersion` unchanged)\"",
+      "source_anchor": {
+        "path": "deploy/helm/sandbawks/Chart.yaml",
+        "lines": {
+          "start": 5,
+          "end": 6
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "deploy/helm/sandbawks/Chart.yaml"
+      ],
+      "tags": [
+        "from-issue:91",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0828",
+          "kind": "inspection",
+          "locator": "deploy/helm/sandbawks/Chart.yaml:5-6; .github/workflows/ci.yml:295-330",
+          "summary": "Diff vs base shows version 0.1.31 -> 0.1.32 with appVersion \"0.1.31\" untouched; the chart-version-bump job only requires version to differ from the base ref's.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "deploy/helm/sandbawks/Chart.yaml",
+              "lines": {
+                "start": 5,
+                "end": 6
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:34:06.041424998Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d829521f9e298e997f4a5b42267a95e7404022608dedc53ecdff4e50438b8b7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Chart.yaml diff confirms.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0828"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.853022817Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c05a620cf01b0fc632ae06ec710369c1dd7731dd3ec072562092c5358caad47"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.853022817Z",
+      "seal": {
+        "by": "server",
+        "mac": "3fea23f27084669dca9f0ae8a73e6c09b26638e123dbd7e3c0d7ef6694efdc10"
+      }
+    },
+    {
+      "id": "CLM-0562",
+      "statement": "The plan doc carries a dated 'Corrected (issue #91)' note inside Task 10 and the plan's Task 10 file/step content (steps 1-4) matches what was committed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Plan: dated `Corrected (issue #91)` note inside Task 10.\"; issue #91 'every step of plan Task 10 complete'",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md",
+        "lines": {
+          "start": 4223,
+          "end": 4223
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:91",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0829",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md:4223 vs git diff origin/milestone/81-resume-capacity...HEAD",
+          "summary": "Line 4223 is the dated 'Corrected (issue #91, 2026-12-03)' note inside Task 10. Compared Steps 1-4 with the diff: values.yaml comment and key, deployment env, helm-chart.md rows, sandbox.md rows and conditions and changelog all present; deliberate deltas are the 'at or after' wording, the reworded resumeLastAttempt row, Chart version bump and an updated changelog (the plan's embedded changelog text itself was not updated and differs from the committed file).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md",
+              "lines": {
+                "start": 4223,
+                "end": 4223
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:34:06.081229477Z",
+          "seal": {
+            "by": "server",
+            "mac": "4caa466d3fed5833f855b2c9d0d0337c494a6be3ea64bcf915d4671fb706d873"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Note present and steps 1-4 realized in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0829"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.897058299Z",
+          "seal": {
+            "by": "server",
+            "mac": "6fd42043c9dcaa91fbeb6d0a55ebbe2cebb5d1af1657b959e4960280c65ea4ba"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.897058299Z",
+      "seal": {
+        "by": "server",
+        "mac": "bb96f6ed47cf6545951e2a4ff6fc622a13f2e57bfbf4c2533984c7f0efbf83cf"
+      }
+    },
+    {
+      "id": "CLM-0563",
+      "statement": "The kind smoke test was not run locally for this change.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body: \"Kind smoke test not run locally; CI runs it.\"",
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:91",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "A negative statement about what the author ran cannot be verified from the repository; no kind-smoke log exists in target/i91-logs (only check.log and check2.log), which is consistent but not proof. Fix: none needed to merge; CI's kind-smoke job result on the PR decides whether the change works in a cluster.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-12-03T16:34:55.931714822Z",
+          "seal": {
+            "by": "server",
+            "mac": "b48ea265e74edf483de3185e2f31e0340e30a9490ec1ab377eae12e99c5f0d12"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:34:55.931714822Z",
+      "seal": {
+        "by": "server",
+        "mac": "db8469f3830f032461d9aac16f24c0071892300c013809b42a461718198fc335"
+      }
+    },
+    {
+      "id": "CLM-0564",
+      "statement": "The Rust doc comment on DEFAULT_RESUME_SCHEDULE_DEADLINE in reconcile.rs describes what the schedule deadline does in the merged code.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Found while verifying values.yaml/helm-chart.md wording against code (pre-existing, not changed by this PR)",
+      "source_anchor": {
+        "path": "crates/sandbawks-controller/src/reconcile.rs",
+        "lines": {
+          "start": 73,
+          "end": 78
+        },
+        "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+      },
+      "derived_from": [
+        "CLM-0534"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:91"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0830",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:73-78 vs 2072-2085",
+          "summary": "The doc comment says a Pending restore Pod past the deadline is treated as lost and 'recreates it unpinned'. In the merged code unschedulable_verdict returns Repark past the deadline, which re-parks the sandbox to Paused (ReparkUnschedulable) and does not recreate the Pod. The docs/values.yaml/helm-chart.md describe the new behavior correctly; this comment, untouched by the PR, is stale.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 73,
+                "end": 78
+              },
+              "commit": "3564f080b4bc2d3613c03dab6bbca7a957128777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:34:06.120968286Z",
+          "seal": {
+            "by": "server",
+            "mac": "85a2b223c155bc5b7bd39803d86ef55516fe977f77db41a94cb311ddf720ac1a"
+          }
+        },
+        {
+          "id": "EVD-0835",
+          "kind": "inspection",
+          "locator": "reconcile.rs:73-79 at 489dda6 vs reconcile.rs unschedulable_verdict, state_machine.rs:584,552, call sites in filesystem_resuming_trigger and resuming_trigger",
+          "summary": "New comment: unbound past the deadline re-parks Resuming to Paused via ResumeUnschedulable with ResumeBlocked=True, both persistence modes, next connect retries. Code: past_deadline gives UnschedulableVerdict::Repark, edge (Resuming, ResumeUnschedulable) maps to (Paused, ReparkUnschedulable) (state_machine.rs:584), stamp_repark sets ResumeBlocked=True, and both mode probes call unbound_resume_trigger. Nuance: the comment frames it for a Pod the scheduler reports Unschedulable, while code re-parks any unbound Pod past the deadline whatever the reason; this narrows but does not contradict it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 73,
+                "end": 79
+              },
+              "commit": "489dda6b54f09edcbf3aa5d38cf410386d499ab7"
+            }
+          },
+          "recorded_at": "2026-12-03T16:37:48.893929756Z",
+          "seal": {
+            "by": "server",
+            "mac": "553e28cc760ffba90b1c53384bc9216aa5fa048cc55c80cc3e0a0ba980c8bd35"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "reconcile.rs:73-78 says a Pending restore Pod past the deadline is recreated unpinned; unschedulable_verdict (2072-2085) now re-parks to Paused instead. Pre-existing stale comment in code this PR did not change. Fix: rewrite the DEFAULT_RESUME_SCHEDULE_DEADLINE doc comment to say a resume Pod still unbound past the deadline makes the controller re-park the sandbox in Paused with ResumeBlocked.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0830"
+          ],
+          "recorded_at": "2026-12-03T16:34:55.966435514Z",
+          "seal": {
+            "by": "server",
+            "mac": "87fe0be2cc730786b939c3b94eb0e80929edc94f914d895eebe7120819892362"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The rewritten comment matches the re-park behavior and edge in both modes; the earlier refutation (stale 'recreates it unpinned') no longer applies. Minor nuance recorded in the evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0835"
+          ],
+          "recorded_at": "2026-12-03T16:37:53.148262722Z",
+          "seal": {
+            "by": "server",
+            "mac": "212036486f8104f68eba5090c2ebcba7676ce3185c2a7aa43d083254a622a691"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T16:32:31.466538740Z",
+      "updated_at": "2026-12-03T16:37:53.148262722Z",
+      "seal": {
+        "by": "server",
+        "mac": "e4a8b7de252353a27877afae41ffd8d0dd808efeffea59eb85b4d8a2693ca2b2"
       }
     }
   ]

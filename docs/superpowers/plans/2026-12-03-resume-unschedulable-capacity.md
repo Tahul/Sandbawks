@@ -4220,6 +4220,8 @@ git commit -m "api: tell callers a re-parked sandbox has no capacity to resume" 
 - Create: `changelog/20261203T120000Z-resume-unschedulable-capacity.md`.
 - Verify: `deploy/crds/sandboxes.sandbawks.dev.yaml`.
 
+> **Corrected (issue #91, 2026-12-03).** (1) CI's `chart-version-bump` check fails any PR that touches `deploy/helm/sandbawks` without changing `Chart.yaml` `version`, so this task also bumps `version` from 0.1.31 to 0.1.32 (`appVersion` stays: it names the image tag and moves only in release commits). (2) The `resumeParkedAt` doc says the controller withholds a resume while the stamp is "at or after" `lastActivityTimestamp`, matching `sandbox.rs`, not "newer than". (3) The `resumeLastAttempt` row in `sandbox.md` is reworded, because filesystem resumes now stamp it too (Task 2). (4) The changelog's Helm bullet also names the chart version.
+
 - [ ] **Step 1: Helm values.** In `values.yaml`:
 - Replace the `scheduleDeadlineSeconds` comment (the 3 lines starting `# \`SANDBAWKS_RESUME_SCHEDULE_DEADLINE_SECS\``) with:
 
