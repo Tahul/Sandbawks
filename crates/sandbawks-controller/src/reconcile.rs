@@ -3211,6 +3211,19 @@ fn phase_transition_event(
             "EvictionRecovery",
             format!("Pod evicted with no snapshot — re-provisioning ({message})"),
         ),
+        Trigger::ResumeUnschedulable { message } => match from {
+            // The re-drive self-loop: only the Pod delete is being retried.
+            SandboxPhase::Paused => (
+                EventType::Warning,
+                "ReparkCleanupRetried",
+                format!("Retrying deletion of the unschedulable resume Pod ({message})"),
+            ),
+            _ => (
+                EventType::Warning,
+                "ResumeUnschedulable",
+                format!("Resume Pod could not be scheduled; sandbox re-parked ({message})"),
+            ),
+        },
         Trigger::Failure { reason, message } => (
             EventType::Warning,
             "Failed",
@@ -4148,6 +4161,38 @@ async fn dispatch(
             crate::sandbox_recovery_metrics::record_recovery(
                 crate::sandbox_recovery_metrics::RecoveryOutcome::RecoveredToRunning,
             );
+            Ok(())
+        }
+        Action::ReparkUnschedulable => {
+            // Resume-unschedulable design A4. The invariant-#1 patch already
+            // committed `Paused` and the `ResumeBlocked` condition, so if this
+            // delete fails the sandbox stays parked with a surviving Pod, and
+            // `repark_redrive_trigger` re-drives this arm on a later pass.
+            // `delete_pod` treats a 404 as success and waits until the
+            // apiserver confirms the Pod is gone.
+            if let Some(pr) = new_status.pod_ref.as_deref().and_then(parse_pod_ref) {
+                tracing::warn!(
+                    sandbox = %name,
+                    pod = %pr.name,
+                    "deleting unschedulable resume Pod; re-parking Sandbox"
+                );
+                ctx.adapter.delete_pod(&pr).await?;
+            }
+            // Only the Pod's identity goes. PVCs, `snapshotRef` and every
+            // other persisted field stay, so the next resume starts from the
+            // same state.
+            new_status.pod_ref = None;
+            new_status.pod_uid = None;
+            new_status.envd_address = None;
+            new_status.assigned_node = None;
+            new_status.pod_status = None;
+            // Count the re-park once, on the `Resuming -> Paused` edge, and not
+            // again on each re-drive of a failed delete.
+            if current_phase(sandbox) == SandboxPhase::Resuming {
+                crate::sandbox_recovery_metrics::record_recovery(
+                    crate::sandbox_recovery_metrics::RecoveryOutcome::ResumeReparked,
+                );
+            }
             Ok(())
         }
         Action::GcOrphanedPod => {
@@ -5551,6 +5596,34 @@ mod tests {
             note.contains(msg),
             "note must include eviction detail; got: {note}"
         );
+    }
+
+    #[test]
+    fn resume_unschedulable_yields_warning_naming_the_cause() {
+        let msg = "0/1 nodes are available: 1 Insufficient cpu.";
+        let (ty, reason, note) = phase_transition_event(
+            SandboxPhase::Resuming,
+            SandboxPhase::Paused,
+            &Trigger::ResumeUnschedulable {
+                message: msg.into(),
+            },
+        );
+        assert_eq!(ty, EventType::Warning);
+        assert_eq!(reason, "ResumeUnschedulable");
+        assert!(
+            note.contains(msg),
+            "note must carry the scheduler message; got: {note}"
+        );
+
+        let (ty, reason, _) = phase_transition_event(
+            SandboxPhase::Paused,
+            SandboxPhase::Paused,
+            &Trigger::ResumeUnschedulable {
+                message: msg.into(),
+            },
+        );
+        assert_eq!(ty, EventType::Warning);
+        assert_eq!(reason, "ReparkCleanupRetried");
     }
 
     #[test]

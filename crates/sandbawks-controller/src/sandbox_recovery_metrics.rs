@@ -68,6 +68,10 @@ pub enum RecoveryOutcome {
     /// snapshot to restore from, so a fresh clean-state Pod was provisioned and
     /// the in-flight filesystem state was lost (issue #407): `Running → Creating`.
     EvictionStateLost,
+    /// A `Resuming` Sandbox whose resume Pod could not be scheduled within the
+    /// schedule deadline was re-parked to `Paused` with its state intact
+    /// (resume-unschedulable design A4).
+    ResumeReparked,
 }
 
 impl RecoveryOutcome {
@@ -78,6 +82,7 @@ impl RecoveryOutcome {
             Self::OrphanGc => "orphan_gc",
             Self::EvictionRestored => "eviction_restored",
             Self::EvictionStateLost => "eviction_state_lost",
+            Self::ResumeReparked => "resume_reparked",
         }
     }
 }
@@ -140,6 +145,7 @@ mod tests {
             RecoveryOutcome::EvictionStateLost.label(),
             "eviction_state_lost"
         );
+        assert_eq!(RecoveryOutcome::ResumeReparked.label(), "resume_reparked");
     }
 
     #[test]
