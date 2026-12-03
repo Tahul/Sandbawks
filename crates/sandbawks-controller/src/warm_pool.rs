@@ -1727,6 +1727,22 @@ mod tests {
         );
     }
 
+    /// Only a `True` status holds: a `False` (or any other) `AwaitingCapacity`
+    /// condition on a live `Resuming` sandbox must not.
+    #[test]
+    fn refill_not_held_by_a_non_true_awaiting_capacity_condition() {
+        for status in ["False", "Unknown"] {
+            let mut s = claimed("a", true);
+            s.status
+                .as_mut()
+                .expect("claimed has status")
+                .conditions
+                .iter_mut()
+                .for_each(|c| c.status = status.into());
+            assert!(!refill_held(&[s]), "status {status} must not hold refills");
+        }
+    }
+
     #[test]
     fn is_controlled_by_matches_the_controller_owner_uid() {
         assert!(is_controlled_by(&claimed("a", false), "pool-uid-591"));
