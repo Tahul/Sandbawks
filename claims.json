@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "8badfba22a9c87cd68f46c8e02fc238a3906d4837fd14aee9090cb03295a22c2"
   },
-  "next_evidence_seq": 835,
+  "next_evidence_seq": 836,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "913c798e145e73285545cb2b15f8c168fae4b722449ee285c1196b50df24fe2c"
+    "mac": "f614c3c81e96ac65c1bd31a9748e7667e3013f17e3ef2d06bb227a96a00a604f"
   },
   "claims": [
     {
@@ -42544,6 +42544,28 @@
             "by": "server",
             "mac": "85a2b223c155bc5b7bd39803d86ef55516fe977f77db41a94cb311ddf720ac1a"
           }
+        },
+        {
+          "id": "EVD-0835",
+          "kind": "inspection",
+          "locator": "reconcile.rs:73-79 at 489dda6 vs reconcile.rs unschedulable_verdict, state_machine.rs:584,552, call sites in filesystem_resuming_trigger and resuming_trigger",
+          "summary": "New comment: unbound past the deadline re-parks Resuming to Paused via ResumeUnschedulable with ResumeBlocked=True, both persistence modes, next connect retries. Code: past_deadline gives UnschedulableVerdict::Repark, edge (Resuming, ResumeUnschedulable) maps to (Paused, ReparkUnschedulable) (state_machine.rs:584), stamp_repark sets ResumeBlocked=True, and both mode probes call unbound_resume_trigger. Nuance: the comment frames it for a Pod the scheduler reports Unschedulable, while code re-parks any unbound Pod past the deadline whatever the reason; this narrows but does not contradict it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 73,
+                "end": 79
+              },
+              "commit": "489dda6b54f09edcbf3aa5d38cf410386d499ab7"
+            }
+          },
+          "recorded_at": "2026-12-03T16:37:48.893929756Z",
+          "seal": {
+            "by": "server",
+            "mac": "553e28cc760ffba90b1c53384bc9216aa5fa048cc55c80cc3e0a0ba980c8bd35"
+          }
         }
       ],
       "verdicts": [
@@ -42559,13 +42581,26 @@
             "by": "server",
             "mac": "87fe0be2cc730786b939c3b94eb0e80929edc94f914d895eebe7120819892362"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The rewritten comment matches the re-park behavior and edge in both modes; the earlier refutation (stale 'recreates it unpinned') no longer applies. Minor nuance recorded in the evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0835"
+          ],
+          "recorded_at": "2026-12-03T16:37:53.148262722Z",
+          "seal": {
+            "by": "server",
+            "mac": "212036486f8104f68eba5090c2ebcba7676ce3185c2a7aa43d083254a622a691"
+          }
         }
       ],
       "created_at": "2026-12-03T16:32:31.466538740Z",
-      "updated_at": "2026-12-03T16:34:55.966435514Z",
+      "updated_at": "2026-12-03T16:37:53.148262722Z",
       "seal": {
         "by": "server",
-        "mac": "1fd6940e39930ecb7f2ef38a50997f836eb5dbf4fa09781a2cabb89bfcf89f0f"
+        "mac": "e4a8b7de252353a27877afae41ffd8d0dd808efeffea59eb85b4d8a2693ca2b2"
       }
     }
   ]
