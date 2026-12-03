@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 509,
+  "next_claim_seq": 510,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "79ac8b4498285c3d05a6cfe8dd54d70639d2b35d3c5687dc4b7d9d8e0fa29062"
+    "mac": "2e8dded9ccf6fe8b73579e314bc19c943b00ca8f395ab9f4eb97d804b006fc2f"
   },
-  "next_evidence_seq": 767,
+  "next_evidence_seq": 765,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "4d8810006973c852852d62e1617514e04f639856906989407edd9cf5907fea0b"
+    "mac": "15736e30f78fca805eb12b4f161b798b6c706523eb34ba7137574bcf84b727a4"
   },
   "claims": [
     {
@@ -37629,18 +37629,19 @@
     },
     {
       "id": "CLM-0499",
-      "statement": "Issue #89: reconcile_pool creates no warm members while a sandbox the pool owns is Resuming, has no deletionTimestamp, and has AwaitingCapacity=True.",
+      "statement": "Issue #86 is delivered: derive_trigger withholds ResumeRequested after a capacity re-park until fresh activity, and promotion to Running clears ResumeBlocked, AwaitingCapacity, resumeParkedAt and capacityEvictedMember in both persistence modes, with every new branch tested directly.",
       "kind": "functional",
       "level": "system",
       "integrity_level": 3,
       "verification_method": "test",
-      "source": "https://github.com/hypotheosis/Sandbawks/issues/89 (Resume capacity 8/10); spec rule B4",
+      "source": "hypotheosis/Sandbawks#86 'Resume capacity 5/10: Withhold resume after a re-park until fresh activity (A5); clear capacity state on promotion'",
       "derived_from": [],
       "artifacts": [
-        "crates/sandbawks-controller/src/warm_pool.rs"
+        "crates/sandbawks-controller/src/reconcile.rs",
+        "crates/sandbawks-controller/tests/resume_capacity.rs"
       ],
       "tags": [
-        "from-issue:89"
+        "from-issue:86"
       ],
       "status": {
         "state": "active"
@@ -37650,53 +37651,61 @@
           "id": "EVD-0763",
           "kind": "analysis",
           "locator": "children of CLM-0499",
-          "summary": "The predicate (0500), each non-hold branch (0501), reconcile-level behavior (0502) and owner listing (0503) together give the hold; the narrative claims (0504-0508) are supported.",
+          "summary": "The gate (CLM-0500, 0501, 0502), the promotion clearing (CLM-0503, 0504) and direct branch coverage (CLM-0505) together cover each requirement of the issue; all supported.",
           "stance": "supports",
-          "recorded_at": "2026-12-03T15:24:12.441408279Z",
+          "recorded_at": "2026-12-03T15:25:10.475318233Z",
           "seal": {
             "by": "server",
-            "mac": "183f2c48b464bd5a4e8e5a143c30a54fe69d7f92621bdf1078862d68212b0d2d"
+            "mac": "2ead0277515b72cebe55e6b802f6097a310dad5ff61534255f8157c57a7c1453"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "All children supported; hold implemented and tested per branch.",
+          "rationale": "All five child claims are supported; see roll-up analysis.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
             "EVD-0763"
           ],
-          "recorded_at": "2026-12-03T15:24:16.966649920Z",
+          "recorded_at": "2026-12-03T15:25:15.059292943Z",
           "seal": {
             "by": "server",
-            "mac": "e2235e1acf570f9bd7ac4d81b0504c8a8454ceeb5703b92eb7de4d8be9092ebf"
+            "mac": "5693e0c0d7bdea2417ae35f352f46133f85838fcfc83bcd68dc3c3bae6666cf3"
           }
         }
       ],
-      "created_at": "2026-12-03T15:23:23.067883876Z",
-      "updated_at": "2026-12-03T15:24:16.966649920Z",
+      "created_at": "2026-12-03T15:24:23.582204458Z",
+      "updated_at": "2026-12-03T15:25:15.059292943Z",
       "seal": {
         "by": "server",
-        "mac": "92d27325884cdbfd8f56a44b59c5ded61dff4927f903108bb537233f0680825d"
+        "mac": "188e9b29871b3989c13ab81dc75e385793b610a370158b85fcf4aaa22ece51d1"
       }
     },
     {
       "id": "CLM-0500",
-      "statement": "refill_held returns true only when an owned sandbox has phase Resuming, no deletionTimestamp, and AwaitingCapacity=True (all three required).",
+      "statement": "derive_trigger's (Paused, Running) arm yields ResumeRequested only when resume_parked_since_last_activity is false, i.e. it withholds the resume while status.resumeParkedAt >= the activity baseline.",
       "kind": "functional",
       "level": "unit",
       "integrity_level": 3,
       "verification_method": "test",
-      "source": "spec rule B4; plan Task 8 Step 3",
+      "source": "Issue #86: derive_trigger withholds ResumeRequested while resumeParkedAt >= lastActivityTimestamp",
+      "source_anchor": {
+        "path": "crates/sandbawks-controller/src/reconcile.rs",
+        "lines": {
+          "start": 1437,
+          "end": 1444
+        },
+        "commit": "b08e5633985de2ee13addef347139085e69a8071"
+      },
       "derived_from": [
         "CLM-0499"
       ],
       "artifacts": [
-        "crates/sandbawks-controller/src/warm_pool.rs"
+        "crates/sandbawks-controller/src/reconcile.rs"
       ],
       "tags": [
-        "from-issue:89"
+        "from-issue:86"
       ],
       "status": {
         "state": "active"
@@ -37705,122 +37714,95 @@
         {
           "id": "EVD-0752",
           "kind": "inspection",
-          "locator": "crates/sandbawks-controller/src/warm_pool.rs:851-859",
-          "summary": "refill_held is any(): deletion_timestamp.is_none() && status phase == Resuming && condition_is_true(AWAITING_CAPACITY_CONDITION); all three are conjuncts.",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:1437-1444",
+          "summary": "(Paused, Some(Running)) arm guard is !resume_would_immediately_idle_pause && !resume_parked_since_last_activity(sandbox) before Some(ResumeRequested).",
           "stance": "supports",
           "anchor": {
             "file": {
-              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
               "lines": {
-                "start": 851,
-                "end": 859
+                "start": 1437,
+                "end": 1444
               },
-              "commit": "686246c695311f653ef94eca1176e6c7183bd004"
+              "commit": "b08e5633985de2ee13addef347139085e69a8071"
             }
           },
-          "recorded_at": "2026-12-03T15:23:50.272734033Z",
+          "recorded_at": "2026-12-03T15:24:49.455869821Z",
           "seal": {
             "by": "server",
-            "mac": "619c3588a6343a86e57c55ae0756b8d0bf1c8fb225fb7598d7eee328821e0cab"
+            "mac": "df9fa75749581de5b3244f8391f8711764241068b42e9e6ac30e07cf076c3f72"
           }
         },
         {
           "id": "EVD-0753",
           "kind": "test",
-          "locator": "cargo test -p sandbawks-controller --lib warm_pool::tests (22 passed, 0 failed); refill_held_only_for_a_true_awaiting_capacity_condition, refill_not_held_by_a_stale_condition_outside_resuming",
-          "summary": "Reran on HEAD. Tests assert false for empty slice, for Resuming without the condition, true for Resuming+condition; and false when each of phase/deletion is flipped individually with the condition True. Every conjunct is exercised.",
+          "locator": "cargo test -p sandbawks-controller --lib -- resume_withheld resume_allowed resume_not_withheld clear_resume (12 passed)",
+          "summary": "resume_withheld_while_parked_after_last_activity asserts derive_trigger(...)==None for a park 5s after activity; resume_allowed_after_activity_newer_than_park asserts Some(ResumeRequested) when activity is newer. Both pass at head (12 passed, 0 failed).",
           "stance": "supports",
           "anchor": {
             "file": {
-              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
               "lines": {
-                "start": 1696,
-                "end": 1728
+                "start": 4850,
+                "end": 4885
               },
-              "commit": "686246c695311f653ef94eca1176e6c7183bd004"
+              "commit": "b08e5633985de2ee13addef347139085e69a8071"
             }
           },
-          "recorded_at": "2026-12-03T15:23:50.319963878Z",
+          "recorded_at": "2026-12-03T15:24:49.576083218Z",
           "seal": {
             "by": "server",
-            "mac": "771e50bf23d2312ac12828182056a3690764f32759235bd1a1146a2d47ddf99b"
-          }
-        },
-        {
-          "id": "EVD-0765",
-          "kind": "test",
-          "locator": "warm_pool::tests::refill_not_held_by_a_non_true_awaiting_capacity_condition (check2.log:865)",
-          "summary": "AwaitingCapacity with status False and Unknown on a live Resuming sandbox does not hold refills; the test failed when the status check was dropped (target/i89-logs/mutation-fail.log).",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "crates/sandbawks-controller/src/warm_pool.rs",
-              "lines": {
-                "start": 1730,
-                "end": 1745
-              },
-              "commit": "35144e2bf189af2b0591274c14261c88922b4689"
-            }
-          },
-          "recorded_at": "2026-12-03T15:26:07.092344824Z",
-          "seal": {
-            "by": "server",
-            "mac": "65dc5d6e5c4eaf2b195ca6b76045ba800e4b8ba223fc0166ef2d622c13d5eac0"
+            "mac": "5d4652951086356d3cc17fe993745ad46c4d163ddc57deac553feaa66b9f7b2d"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Code has all three conjuncts and tests flip each one.",
+          "rationale": "Guard code plus direct tests of withheld and allowed outcomes through derive_trigger.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
             "EVD-0752",
             "EVD-0753"
           ],
-          "recorded_at": "2026-12-03T15:24:08.656202734Z",
+          "recorded_at": "2026-12-03T15:25:06.158123879Z",
           "seal": {
             "by": "server",
-            "mac": "1217ea65d792350ad93914aaa2ff8704128021464c69c2e7acc070d3fd1c1814"
-          }
-        },
-        {
-          "verdict": "supported",
-          "rationale": "Code at refill_held plus direct tests for each branch, now including a non-True AwaitingCapacity status.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-0765"
-          ],
-          "recorded_at": "2026-12-03T15:26:11.256283791Z",
-          "seal": {
-            "by": "server",
-            "mac": "c05e2c090a6b246f7f110cc2e1d4516c75d7cf7005b83194b5e299d0909931a1"
+            "mac": "72d8fa26382204a6dae3515c4dfcaac0e010e5b214b7d049db56f5ebe8720b15"
           }
         }
       ],
-      "created_at": "2026-12-03T15:23:23.067883876Z",
-      "updated_at": "2026-12-03T15:26:11.256283791Z",
+      "created_at": "2026-12-03T15:24:23.582204458Z",
+      "updated_at": "2026-12-03T15:25:06.158123879Z",
       "seal": {
         "by": "server",
-        "mac": "4404314022d32970cf14615c69ef0665f252637bbb7b640de416682de06162f7"
+        "mac": "c3b0748348707e36df7696af690dcefc1ff6312505b68f69bb53b6a626b1a20e"
       }
     },
     {
       "id": "CLM-0501",
-      "statement": "A stale AwaitingCapacity=True on a sandbox in phase Failed, Paused or Running, or on a sandbox with a deletionTimestamp, does not hold refills; each branch is asserted directly.",
+      "statement": "resume_parked_since_last_activity returns false when resumeParkedAt is unset or malformed, compares parked_at >= activity_baseline otherwise, and returns true when a park exists but no baseline does.",
       "kind": "functional",
       "level": "unit",
       "integrity_level": 3,
       "verification_method": "test",
-      "source": "issue #89: 'A stale condition outside Resuming never holds refills'; spec rule B4",
+      "source": "Issue #86: withhold while resumeParkedAt >= activity baseline",
+      "source_anchor": {
+        "path": "crates/sandbawks-controller/src/reconcile.rs",
+        "lines": {
+          "start": 2817,
+          "end": 2833
+        },
+        "commit": "b08e5633985de2ee13addef347139085e69a8071"
+      },
       "derived_from": [
-        "CLM-0499"
+        "CLM-0500"
       ],
       "artifacts": [
-        "crates/sandbawks-controller/src/warm_pool.rs"
+        "crates/sandbawks-controller/src/reconcile.rs"
       ],
       "tags": [
-        "from-issue:89"
+        "from-issue:86"
       ],
       "status": {
         "state": "active"
@@ -37829,64 +37811,72 @@
         {
           "id": "EVD-0754",
           "kind": "test",
-          "locator": "cargo test -p sandbawks-controller --lib warm_pool::tests::refill_not_held_by_a_stale_condition_outside_resuming (ok)",
-          "summary": "Test loops phases Failed, Paused, Running with AwaitingCapacity=True and asserts !refill_held for each (message names the phase); separate case sets deletion_timestamp on a Resuming+True sandbox and asserts !refill_held. Assertions read, not just the name.",
+          "locator": "reconcile::tests::resume_withheld_when_park_equals_last_activity, resume_not_withheld_when_never_reparked, resume_not_withheld_by_malformed_park_stamp, resume_withheld_when_parked_and_no_activity_baseline",
+          "summary": "Each branch of resume_parked_since_last_activity is asserted directly (tie => true, never parked => false, malformed => false, no baseline => true, before => false). All pass at head. Code at 2817-2833 matches.",
           "stance": "supports",
           "anchor": {
             "file": {
-              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
               "lines": {
-                "start": 1706,
-                "end": 1728
+                "start": 2817,
+                "end": 2833
               },
-              "commit": "686246c695311f653ef94eca1176e6c7183bd004"
+              "commit": "b08e5633985de2ee13addef347139085e69a8071"
             }
           },
-          "recorded_at": "2026-12-03T15:23:50.351075890Z",
+          "recorded_at": "2026-12-03T15:24:49.607996624Z",
           "seal": {
             "by": "server",
-            "mac": "b61ddf8dd8d5b586bac38db89781977160c55878b8b94e4151625f63684367dd"
+            "mac": "ca69446d38d99c4aeb6b7a0792119385b186763fa4d265d12c2b90c2e905814e"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Test directly asserts no hold for Failed, Paused, Running and deleting with the condition True.",
+          "rationale": "Every branch of the helper has a passing direct unit test.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
             "EVD-0754"
           ],
-          "recorded_at": "2026-12-03T15:24:08.703380089Z",
+          "recorded_at": "2026-12-03T15:25:06.205329920Z",
           "seal": {
             "by": "server",
-            "mac": "e6df7a584f4cf421a3c99f6336f7f5c87ce5d8b838930d1e2ed24980c91f3908"
+            "mac": "f5c925f5dc63cdcdf210c0b6da2e75eaf34c74b3d5d7a3c88e0471b12b5592ba"
           }
         }
       ],
-      "created_at": "2026-12-03T15:23:23.067883876Z",
-      "updated_at": "2026-12-03T15:24:08.703380089Z",
+      "created_at": "2026-12-03T15:24:23.582204458Z",
+      "updated_at": "2026-12-03T15:25:06.205329920Z",
       "seal": {
         "by": "server",
-        "mac": "48173d6673650c9aee265e5e173351378ce1166fc54d5f348800f340381e1020"
+        "mac": "278698ee304cf37408e04a8914083c82e10aa25075179b0359ae145f085e5659"
       }
     },
     {
       "id": "CLM-0502",
-      "statement": "reconcile_pool, with an owned claimed Resuming sandbox carrying AwaitingCapacity=True, creates no members and records a Normal RefillHeld event; with the condition absent it creates one; with the sandbox Failed and the condition True it creates one.",
+      "statement": "After a capacity re-park, a reconcile with no fresher activity leaves the sandbox Paused with no pod, and once lastActivityTimestamp is newer than the park one reconcile moves it to Resuming with a pod and a fresh resumeLastAttempt (exactly one new attempt).",
       "kind": "functional",
       "level": "component",
       "integrity_level": 3,
       "verification_method": "test",
-      "source": "plan Task 8 Step 1 tests; issue #89",
+      "source": "Issue #86: so /connect gets exactly one fresh attempt",
+      "source_anchor": {
+        "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
+        "lines": {
+          "start": 455,
+          "end": 508
+        },
+        "commit": "b08e5633985de2ee13addef347139085e69a8071"
+      },
       "derived_from": [
-        "CLM-0499"
+        "CLM-0500"
       ],
       "artifacts": [
-        "crates/sandbawks-controller/src/warm_pool.rs"
+        "crates/sandbawks-controller/tests/resume_capacity.rs"
       ],
       "tags": [
-        "from-issue:89"
+        "from-issue:86"
       ],
       "status": {
         "state": "active"
@@ -37895,87 +37885,146 @@
         {
           "id": "EVD-0755",
           "kind": "test",
-          "locator": "cargo test -p sandbawks-controller --lib warm_pool::tests (refill_held_while_owned_sandbox_awaits_capacity, refill_resumes_once_awaiting_capacity_clears, refill_released_when_awaiting_resume_fails: ok)",
-          "summary": "Reran on HEAD. Held case asserts created is empty and a non-warning RefillHeld event; cleared case asserts 1 created; Failed+True case asserts 1 created. Fake store resolves claimed sandboxes by owner uid pool-uid-591.",
+          "locator": "cargo test -p sandbawks-controller --test resume_capacity (13 passed) incl. reparked_sandbox_waits_for_fresh_activity_before_resuming",
+          "summary": "Test re-parks, asserts Paused and pod_ref None after an idle pass, stamps newer lastActivityTimestamp, then asserts Resuming, pod_ref Some, resumeLastAttempt != FAR_PAST. Passes at head; red-integ.log shows it failing ('no resume without fresh activity') before the implementation.",
           "stance": "supports",
           "anchor": {
             "file": {
-              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
               "lines": {
-                "start": 1740,
-                "end": 1790
+                "start": 455,
+                "end": 508
               },
-              "commit": "686246c695311f653ef94eca1176e6c7183bd004"
+              "commit": "b08e5633985de2ee13addef347139085e69a8071"
             }
           },
-          "recorded_at": "2026-12-03T15:23:50.381958300Z",
+          "recorded_at": "2026-12-03T15:24:49.646076260Z",
           "seal": {
             "by": "server",
-            "mac": "5310dfdd4291f3df8bbc1fbe16919c6663db7387b9fa45023558df0000e11960"
-          }
-        },
-        {
-          "id": "EVD-0756",
-          "kind": "inspection",
-          "locator": "crates/sandbawks-controller/src/warm_pool.rs:989-990,1135-1155",
-          "summary": "refill_hold gates create to 0 and records PoolEvent::normal(\"RefillHeld\", ...).",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "crates/sandbawks-controller/src/warm_pool.rs",
-              "lines": {
-                "start": 1135,
-                "end": 1155
-              },
-              "commit": "686246c695311f653ef94eca1176e6c7183bd004"
-            }
-          },
-          "recorded_at": "2026-12-03T15:23:50.413982905Z",
-          "seal": {
-            "by": "server",
-            "mac": "c5b0e2eb6567198f79f003a1eea0b8c5ce40e5ea13b782a445d52dba39e6546d"
+            "mac": "b802145d313e5149ba39b044a1b67d24a072fe09cae246576a46c2f58e0ac5bd"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Reconcile-level tests assert the held, cleared and Failed outcomes, and code gates create and emits the event.",
+          "rationale": "End-to-end reconcile test asserts both the withheld and the single fresh attempt; it failed red-first and passes at head.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-0755",
-            "EVD-0756"
+            "EVD-0755"
           ],
-          "recorded_at": "2026-12-03T15:24:08.735304595Z",
+          "recorded_at": "2026-12-03T15:25:06.239081294Z",
           "seal": {
             "by": "server",
-            "mac": "9d7ffcf8300c0a467fb7bbd5edbe7a9b8fe4f629d9144ea4cc1bda3b875fdbb6"
+            "mac": "ea9824382f6238826a734022bfce05bb41dc44195a5558381e6bac8889f40e03"
           }
         }
       ],
-      "created_at": "2026-12-03T15:23:23.067883876Z",
-      "updated_at": "2026-12-03T15:24:08.735304595Z",
+      "created_at": "2026-12-03T15:24:23.582204458Z",
+      "updated_at": "2026-12-03T15:25:06.239081294Z",
       "seal": {
         "by": "server",
-        "mac": "f50c2c1fc052f0a68c7e0cf9d2768771a720a036376d4335edc7d1ee6e17511b"
+        "mac": "ceca725c80bf64f1131dcd0ca073bc80e1f730d3e1ee48b625927e6d8fdaa1fc"
       }
     },
     {
       "id": "CLM-0503",
-      "statement": "WarmPoolStore::list_owned returns every sandbox in the namespace whose controller ownerReference uid equals the pool uid, including claimed ones without the pool label, in both the kube and fake stores, and reconcile_pool calls it only when plan.create > 0.",
+      "statement": "Action::ResumeToRunning calls clear_resume_capacity_state, which flips ResumeBlocked and AwaitingCapacity to False only when they are True and sets resumeParkedAt and capacityEvictedMember to None; because it sits on the (Resuming, PodReady) action it covers a Pod that goes straight to Ready.",
       "kind": "functional",
       "level": "unit",
-      "integrity_level": 2,
-      "verification_method": "analysis",
-      "source": "plan Task 8 Step 3",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #86: Promotion to Running clears ... including when a resume Pod goes straight to PodReady (bypassing filesystem_resuming_trigger)",
+      "source_anchor": {
+        "path": "crates/sandbawks-controller/src/reconcile.rs",
+        "lines": {
+          "start": 4441,
+          "end": 4466
+        },
+        "commit": "b08e5633985de2ee13addef347139085e69a8071"
+      },
       "derived_from": [
         "CLM-0499"
       ],
       "artifacts": [
-        "crates/sandbawks-controller/src/warm_pool.rs"
+        "crates/sandbawks-controller/src/reconcile.rs"
       ],
       "tags": [
-        "from-issue:89"
+        "from-issue:86"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0756",
+          "kind": "inspection",
+          "locator": "reconcile.rs:2842-2857 and 4441-4466; state_machine.rs:578",
+          "summary": "clear_resume_capacity_state flips each of the two conditions to False only if condition_is_true, then sets both fields None; called from Action::ResumeToRunning. state_machine.rs:578 maps (Resuming, PodReady) to ResumeToRunning, and derive_trigger (line 1447) emits PodReady directly from Resuming for the no-snapshot-job case, so the filesystem resume probe is bypassed yet clearing still runs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 4441,
+                "end": 4466
+              },
+              "commit": "b08e5633985de2ee13addef347139085e69a8071"
+            }
+          },
+          "recorded_at": "2026-12-03T15:24:49.689035412Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6793b1dca3130c3887667e4a749f7433444fe2a0ceaab2b6a594d51923861c2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The helper is called at the (Resuming, PodReady) action, which both persistence modes and the straight-to-Ready path reach; behavior verified by the promotion tests and the helper unit tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0756"
+          ],
+          "recorded_at": "2026-12-03T15:25:06.272911240Z",
+          "seal": {
+            "by": "server",
+            "mac": "612278188377ae0fa6ce3524b46f6176d05a67a3d4386432e1485f711c01c985"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:24:23.582204458Z",
+      "updated_at": "2026-12-03T15:25:06.272911240Z",
+      "seal": {
+        "by": "server",
+        "mac": "78a8e93a2dbdf13f137528d266f39a02089a81ff2f35dacf9cc4dc3c6629934a"
+      }
+    },
+    {
+      "id": "CLM-0504",
+      "statement": "A Resuming sandbox seeded with ResumeBlocked=True, AwaitingCapacity=True, resumeParkedAt and capacityEvictedMember, with a scheduled Ready Pod, is promoted to Running with all four cleared, in filesystem mode and in snapshot mode (one test each).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #86: in BOTH persistence modes",
+      "source_anchor": {
+        "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
+        "lines": {
+          "start": 513,
+          "end": 565
+        },
+        "commit": "b08e5633985de2ee13addef347139085e69a8071"
+      },
+      "derived_from": [
+        "CLM-0503"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/tests/resume_capacity.rs"
+      ],
+      "tags": [
+        "from-issue:86"
       ],
       "status": {
         "state": "active"
@@ -37983,183 +38032,65 @@
       "evidence": [
         {
           "id": "EVD-0757",
-          "kind": "inspection",
-          "locator": "crates/sandbawks-controller/src/warm_pool.rs:827-832,989-990,1348-1365,1545-1558",
-          "summary": "is_controlled_by checks controller==Some(true)&&uid match; kube list_owned lists the namespace unfiltered by label and filters with is_controlled_by; fake does the same over members; reconcile_pool uses `plan.create > 0 && refill_held(&list_owned(..)?)`, short-circuiting. is_controlled_by is unit-tested for match, other uid, and no owner ref. The kube list_owned itself has no test (needs a cluster), only inspection.",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "crates/sandbawks-controller/src/warm_pool.rs",
-              "lines": {
-                "start": 1348,
-                "end": 1365
-              },
-              "commit": "686246c695311f653ef94eca1176e6c7183bd004"
-            }
-          },
-          "recorded_at": "2026-12-03T15:23:50.450466565Z",
-          "seal": {
-            "by": "server",
-            "mac": "f204a0ff0df71126879fd3a5557c6aba35e49e5e6d0bf7f7ab40bc7205c74fb9"
-          }
-        },
-        {
-          "id": "EVD-0764",
           "kind": "test",
-          "locator": "cargo test -p sandbawks-controller --test warm_pool_store_kube (target/i89-logs/check2.log:1213)",
-          "summary": "KubeWarmPoolStore::list_owned runs against a tower_test mock client: GET on the namespaced sandboxes path, no labelSelector, and only controller-uid-owned sandboxes (claimed and labelled) are returned; other-pool, non-controller refs and unowned are filtered. Mutating the controller check made it fail (target/i89-logs/mutation-fail-kube.log).",
+          "locator": "cargo test -p sandbawks-controller --test resume_capacity: promotion_to_running_clears_resume_capacity_state, snapshot_promotion_to_running_clears_resume_capacity_state (both ok)",
+          "summary": "Shared helper seeds both conditions True plus both fields, uses FakeRuntimeAdapter with_scheduled_node, reconciles once and asserts phase Running, both conditions not true, both fields None. Snapshot variant sets snapshot_ref and clears persistence_mode. Both fail in red-integ.log (RESUME_BLOCKED still true) and pass at head.",
           "stance": "supports",
           "anchor": {
             "file": {
-              "path": "crates/sandbawks-controller/tests/warm_pool_store_kube.rs",
+              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
               "lines": {
-                "start": 58,
-                "end": 95
+                "start": 513,
+                "end": 565
               },
-              "commit": "35144e2bf189af2b0591274c14261c88922b4689"
+              "commit": "b08e5633985de2ee13addef347139085e69a8071"
             }
           },
-          "recorded_at": "2026-12-03T15:26:07.043388440Z",
+          "recorded_at": "2026-12-03T15:24:49.721313108Z",
           "seal": {
             "by": "server",
-            "mac": "119154f86748246926dd4f9ea91a5d9ae83a4f1f8c8ba57a812c7ff816e58178"
+            "mac": "33481ed588deb81ddd9ce182df2f8aeeb86edd7aba45add2e39f4c9ffd6dc914"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Inspection of both impls and the short-circuit call site matches the claim (kube impl untestable without a cluster; fake path is exercised by the reconcile tests).",
+          "rationale": "Both-mode promotion tests assert all four items cleared, failed red-first, pass at head.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
             "EVD-0757"
           ],
-          "recorded_at": "2026-12-03T15:24:08.766801389Z",
+          "recorded_at": "2026-12-03T15:25:06.306123952Z",
           "seal": {
             "by": "server",
-            "mac": "85caf2b9650b1d131c8826fc38bb8655fc7c260d2852b62fbb420788a296102c"
-          }
-        },
-        {
-          "verdict": "supported",
-          "rationale": "The kube list_owned is now exercised against a mocked client (request path, no label selector, controller-uid filtering), not only inspected.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-0764"
-          ],
-          "recorded_at": "2026-12-03T15:26:11.222712272Z",
-          "seal": {
-            "by": "server",
-            "mac": "f70dc1e373ab951362c36812389b0fcfb0bc22d998a9e9dc86e63b03e83ca1f1"
+            "mac": "95aaa93c655d1f366a4cc6b11b98cbcfcf3337da969de2aa4aa727c9840989db"
           }
         }
       ],
-      "created_at": "2026-12-03T15:23:23.067883876Z",
-      "updated_at": "2026-12-03T15:26:11.222712272Z",
+      "created_at": "2026-12-03T15:24:23.582204458Z",
+      "updated_at": "2026-12-03T15:25:06.306123952Z",
       "seal": {
         "by": "server",
-        "mac": "9ae139c0e0c4489796920fb52baeb3c9d0d57979615b296e35391ac344fa1c50"
-      }
-    },
-    {
-      "id": "CLM-0504",
-      "statement": "`just check` on the final branch head passes with 1313 tests passed and 0 failed (target/i89-logs/check2.log).",
-      "kind": "functional",
-      "level": "artifact",
-      "integrity_level": 2,
-      "verification_method": "test",
-      "source": "PR body: 'just check passes: 1311 tests passed, 0 failed.'",
-      "derived_from": [
-        "CLM-0499"
-      ],
-      "artifacts": [
-        "target/i89-logs/pr-89-body.md"
-      ],
-      "tags": [
-        "from-issue:89",
-        "pr-narrative"
-      ],
-      "status": {
-        "state": "active"
-      },
-      "evidence": [
-        {
-          "id": "EVD-0761",
-          "kind": "log",
-          "locator": "target/i89-logs/check.log: sum of all \"test result\" lines (awk over 75 lines)",
-          "summary": "Summed passed=1311, failed=0 across 75 result lines; no error/FAILED lines. The log is the author's (untracked, so unanchored), not a rerun of the full suite by me. I independently reran fmt --check (ok), clippy -p sandbawks-controller --all-targets -D warnings (ok) and warm_pool::tests (22 passed).",
-          "stance": "supports",
-          "recorded_at": "2026-12-03T15:23:54.859590471Z",
-          "seal": {
-            "by": "server",
-            "mac": "32d6cd43ec6e85b88e429950fbf69145a66f67e7098da054b03cea985af06814"
-          }
-        },
-        {
-          "id": "EVD-0766",
-          "kind": "log",
-          "locator": "target/i89-logs/check2.log",
-          "summary": "Summing every \"test result\" line of the just check run on the follow-up commit gives 1313 passed, 0 failed; exit status 0.",
-          "stance": "supports",
-          "recorded_at": "2026-12-03T15:26:17.595558124Z",
-          "seal": {
-            "by": "server",
-            "mac": "be70d59e71958a8654804a8ca8d35c7d0229cc81798b0077b522d7228933b8b6"
-          }
-        }
-      ],
-      "verdicts": [
-        {
-          "verdict": "supported",
-          "rationale": "Log sums to 1311 passed, 0 failed; spot reruns of fmt, clippy and warm_pool tests agree. Full suite not rerun by me.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-0761"
-          ],
-          "recorded_at": "2026-12-03T15:24:08.797621641Z",
-          "seal": {
-            "by": "server",
-            "mac": "e96a61e59e02fb9c70ca24534a3f86653e77d096301d1bc849ac2e62db3bb29b"
-          }
-        },
-        {
-          "verdict": "supported",
-          "rationale": "check2.log sums to 1313 passed, 0 failed on the final head's code.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-0766"
-          ],
-          "recorded_at": "2026-12-03T15:26:20.447693960Z",
-          "seal": {
-            "by": "server",
-            "mac": "f8fdf60003cb69baf399e24412a177cb28189fc794e63418d0768aface02fb23"
-          }
-        }
-      ],
-      "created_at": "2026-12-03T15:23:23.067883876Z",
-      "updated_at": "2026-12-03T15:26:20.447693960Z",
-      "seal": {
-        "by": "server",
-        "mac": "67e0ea2ee34bfa2b10af6a0334b0f705d470e673fd0879c73c2225d9e5cf7e60"
+        "mac": "c4f4ecd969c257c0a9ad2dfce8ef5bd1e89cacc363ea417fe3b259d7d379c7d0"
       }
     },
     {
       "id": "CLM-0505",
-      "statement": "cargo run -p sandbawks-types --bin crdgen -- deploy/crds leaves no diff.",
+      "statement": "Each branch of the gate and of the clearing helper has a direct unit test: park after, equal to and before activity; never parked; malformed stamp; no baseline; both conditions true; no condition true; AwaitingCapacity alone.",
       "kind": "functional",
-      "level": "artifact",
+      "level": "unit",
       "integrity_level": 2,
-      "verification_method": "demonstration",
-      "source": "PR body: 'crdgen -- deploy/crds leaves no diff.'",
+      "verification_method": "test",
+      "source": "Issue #86: Every new branch must be tested directly",
       "derived_from": [
         "CLM-0499"
       ],
       "artifacts": [
-        "deploy/crds"
+        "crates/sandbawks-controller/src/reconcile.rs"
       ],
       "tags": [
-        "from-issue:89",
-        "pr-narrative"
+        "from-issue:86"
       ],
       "status": {
         "state": "active"
@@ -38167,113 +38098,63 @@
       "evidence": [
         {
           "id": "EVD-0758",
-          "kind": "demonstration",
-          "locator": "cargo run -q -p sandbawks-types --bin crdgen -- deploy/crds; git status --short",
-          "summary": "Ran crdgen on HEAD; it rewrote the CRDs and git status --short printed nothing, so no diff.",
+          "kind": "test",
+          "locator": "reconcile.rs:4850-4966 (12 matching lib tests passed at head)",
+          "summary": "Nine new unit tests map one-to-one to the listed branches (gate: after/equal/before/never/malformed/no-baseline; helper: both true, none true, AwaitingCapacity alone). ResumeBlocked-alone is not a separate test but is the same loop body as AwaitingCapacity-alone and both-true covers it.",
           "stance": "supports",
-          "recorded_at": "2026-12-03T15:23:50.506563158Z",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 4850,
+                "end": 4966
+              },
+              "commit": "b08e5633985de2ee13addef347139085e69a8071"
+            }
+          },
+          "recorded_at": "2026-12-03T15:24:49.761506611Z",
           "seal": {
             "by": "server",
-            "mac": "a9c21e4bd475caa5f1787a7af488f34981760299c6b2be3fb2a20d10efc1d688"
+            "mac": "155f4a89a3385e5f0a829f49088d8f027267011a36938da257bb83a7caace487"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Reran crdgen; tree stayed clean.",
+          "rationale": "Each listed branch maps to a named passing test; ResumeBlocked-alone is covered by the shared loop body.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
             "EVD-0758"
           ],
-          "recorded_at": "2026-12-03T15:24:08.829217915Z",
+          "recorded_at": "2026-12-03T15:25:06.339606276Z",
           "seal": {
             "by": "server",
-            "mac": "2fa403bf0c3826662679229d5fd23d7159523c8792a6270139b76575ca39cf7b"
+            "mac": "b93d581b687d443a7b89301a4c210b280519a9503b5b616bec73ac20d7c87907"
           }
         }
       ],
-      "created_at": "2026-12-03T15:23:23.067883876Z",
-      "updated_at": "2026-12-03T15:24:08.829217915Z",
+      "created_at": "2026-12-03T15:24:23.582204458Z",
+      "updated_at": "2026-12-03T15:25:06.339606276Z",
       "seal": {
         "by": "server",
-        "mac": "a86bd6392fda1e59cb970ebd9c90ef3dc59dd47da17526a2d95cf5b2f6acbe22"
+        "mac": "ca08152efb23ccdbba6277ddc4e864e828555a7732eb4626a99c31b594df8c95"
       }
     },
     {
       "id": "CLM-0506",
-      "statement": "The new tests failed to compile before the implementation, with errors for missing refill_held, is_controlled_by and AWAITING_CAPACITY_CONDITION (log target/i89-logs/step2-fail.log), and pass after.",
+      "statement": "PR body: just check is green with 1317 tests passed and 0 failed, backed by target/i86-logs/check.log.",
       "kind": "functional",
       "level": "artifact",
       "integrity_level": 2,
       "verification_method": "test",
-      "source": "PR body: 'The new tests failed to compile before the implementation (missing refill_held, is_controlled_by, AWAITING_CAPACITY_CONDITION) and pass after.'",
-      "derived_from": [
-        "CLM-0499"
-      ],
+      "source": "PR body: \"just check: green, 1317 tests passed, 0 failed.\"",
+      "derived_from": [],
       "artifacts": [
-        "target/i89-logs/step2-fail.log"
+        "target/i86-logs/check.log"
       ],
       "tags": [
-        "from-issue:89",
-        "pr-narrative"
-      ],
-      "status": {
-        "state": "active"
-      },
-      "evidence": [
-        {
-          "id": "EVD-0762",
-          "kind": "log",
-          "locator": "target/i89-logs/step2-fail.log:329-377",
-          "summary": "Log (untracked, unanchored) shows E0425 for AWAITING_CAPACITY_CONDITION (line 329), refill_held (x5) and is_controlled_by (x3). All three names in the PR appear. Post-implementation pass confirmed by my rerun of warm_pool::tests (22 passed).",
-          "stance": "supports",
-          "recorded_at": "2026-12-03T15:23:54.961693029Z",
-          "seal": {
-            "by": "server",
-            "mac": "465f3f382b332113e89acf9d19d3a73129b846c32725ca6eeafa831dbaf0419f"
-          }
-        }
-      ],
-      "verdicts": [
-        {
-          "verdict": "supported",
-          "rationale": "Fail log shows the three named compile errors; tests pass now.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-0762"
-          ],
-          "recorded_at": "2026-12-03T15:24:08.860554039Z",
-          "seal": {
-            "by": "server",
-            "mac": "dc93840196159824862c391ebe2894c5d13f5c8e756d95a1729bbb7de1993bd6"
-          }
-        }
-      ],
-      "created_at": "2026-12-03T15:23:23.067883876Z",
-      "updated_at": "2026-12-03T15:24:08.860554039Z",
-      "seal": {
-        "by": "server",
-        "mac": "52c59bdd6d43e9c9fec5219e2e6695ef2256650747c4864d05fbc0a54ef368a0"
-      }
-    },
-    {
-      "id": "CLM-0507",
-      "statement": "The change implements plan Task 8 without divergence: the PR touches only warm_pool.rs and a changelog note (plus claims.json), and the implementation matches the plan's Step 3 code.",
-      "kind": "functional",
-      "level": "artifact",
-      "integrity_level": 2,
-      "verification_method": "inspection",
-      "source": "PR body: 'No plan divergence.'; changelog note",
-      "derived_from": [
-        "CLM-0499"
-      ],
-      "artifacts": [
-        "crates/sandbawks-controller/src/warm_pool.rs",
-        "changelog/20261203T152126Z-pool-refill-hold.md"
-      ],
-      "tags": [
-        "from-issue:89",
+        "from-issue:86",
         "pr-narrative"
       ],
       "status": {
@@ -38282,55 +38163,54 @@
       "evidence": [
         {
           "id": "EVD-0759",
-          "kind": "inspection",
-          "locator": "git diff origin/milestone/81-resume-capacity..HEAD --stat; plan Task 8 Step 3 vs diff",
-          "summary": "Diff touches exactly warm_pool.rs and the changelog note. Helpers, trait method, reconcile_pool hold and event text, kube and fake list_owned, and tests match the plan code verbatim apart from rustfmt layout.",
+          "kind": "log",
+          "locator": "target/i86-logs/check.log (sum of 75 'test result' lines); just check = fmt-check clippy test",
+          "summary": "Summing passed/failed over all 75 'test result' lines gives 1317 passed, 0 failed; log starts with cargo fmt --check and clippy -D warnings, ends 'exit 0'. Caveat: check.log mtime 10:23:08 precedes commit b08e5633 (10:23:31), so it ran on the uncommitted tree, which I could not prove identical to head; I re-ran the 25 new tests at head and they pass. The full gate was not re-run (out of scope).",
           "stance": "supports",
-          "recorded_at": "2026-12-03T15:23:50.560756506Z",
+          "recorded_at": "2026-12-03T15:24:49.796356796Z",
           "seal": {
             "by": "server",
-            "mac": "15f18c8334c4be47542dd6267e262aefff394143ce286fffac12997cf3cf834f"
+            "mac": "91d4c2b46b37ac8bce7e7ddb91b7ef2b554ad658d74dcff8cd0a5531dd2d285f"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Diff scope and content match the plan.",
+          "rationale": "check.log totals 1317 passed, 0 failed with fmt and clippy preceding, exit 0. Log predates the commit by 23s, so it is not strictly pinned to head; the 25 new tests were re-run at head and pass.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
             "EVD-0759"
           ],
-          "recorded_at": "2026-12-03T15:24:08.891930903Z",
+          "recorded_at": "2026-12-03T15:25:06.372107337Z",
           "seal": {
             "by": "server",
-            "mac": "415c73eef0c441ca1a52bbe4f94987cf4235b01d3ba275a0c9894e11173b48cf"
+            "mac": "2c4b2bb96d760f73d9dfbf68b3986a896fa8403a844a42955c86526f562a83a6"
           }
         }
       ],
-      "created_at": "2026-12-03T15:23:23.067883876Z",
-      "updated_at": "2026-12-03T15:24:08.891930903Z",
+      "created_at": "2026-12-03T15:24:23.582204458Z",
+      "updated_at": "2026-12-03T15:25:06.372107337Z",
       "seal": {
         "by": "server",
-        "mac": "04bb0312c73ba6c8f62782511a52d6fb441c3dcb5cadba2adf791af851e47f39"
+        "mac": "ce013ca48d941618367e30f885d35ee4d156870c1191ec51c19b7d7fbf48155a"
       }
     },
     {
-      "id": "CLM-0508",
-      "statement": "The changelog note's description of the change (owner-reference listing only on minting passes, refill_held conditions, Normal RefillHeld event, list_owned on both stores, named tests) matches the code.",
-      "kind": "documentation",
+      "id": "CLM-0507",
+      "statement": "PR body: red first, the new tests failed before the implementation (lib tests did not compile; 3 integration tests failed), with logs in target/i86-logs/.",
+      "kind": "functional",
       "level": "artifact",
       "integrity_level": 1,
       "verification_method": "inspection",
-      "source": "changelog/20261203T152126Z-pool-refill-hold.md",
-      "derived_from": [
-        "CLM-0499"
-      ],
+      "source": "PR body: \"Red first: the new tests failed before the implementation (lib tests did not compile; 3 integration tests failed)\"",
+      "derived_from": [],
       "artifacts": [
-        "changelog/20261203T152126Z-pool-refill-hold.md"
+        "target/i86-logs/red-lib.log",
+        "target/i86-logs/red-integ.log"
       ],
       "tags": [
-        "from-issue:89",
+        "from-issue:86",
         "pr-narrative"
       ],
       "status": {
@@ -38339,43 +38219,182 @@
       "evidence": [
         {
           "id": "EVD-0760",
-          "kind": "inspection",
-          "locator": "changelog/20261203T152126Z-pool-refill-hold.md vs warm_pool.rs:827-1155,1696-1790",
-          "summary": "Each bullet matches code: owner-ref listing only when plan.create>0, refill_held conditions, Normal RefillHeld, list_owned on kube and fake, three reconcile-level tests plus the named unit tests.",
+          "kind": "log",
+          "locator": "target/i86-logs/red-lib.log, target/i86-logs/red-integ.log",
+          "summary": "red-lib.log: error[E0432] unresolved imports clear_resume_capacity_state and resume_parked_since_last_activity, lib test failed to compile. red-integ.log: 'test result: FAILED. 10 passed; 3 failed' with the two promotion tests and reparked_sandbox_waits_for_fresh_activity_before_resuming FAILED. Matches the PR wording.",
           "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "changelog/20261203T152126Z-pool-refill-hold.md",
-              "commit": "686246c695311f653ef94eca1176e6c7183bd004"
-            }
-          },
-          "recorded_at": "2026-12-03T15:23:50.598065499Z",
+          "recorded_at": "2026-12-03T15:24:49.830273048Z",
           "seal": {
             "by": "server",
-            "mac": "8a5ae31725edbc29c0ea4592f9f03b33bd5a51a65e1d2922127110224f6b6e12"
+            "mac": "b68cedf199b0eb171ecb9a18f9eff5eff5d939e96edc15b285c0a96fc3e5a20b"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Every changelog bullet matches the code.",
+          "rationale": "Logs show a compile error for the lib tests and exactly 3 failed integration tests, as the PR states.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
             "EVD-0760"
           ],
-          "recorded_at": "2026-12-03T15:24:08.923510507Z",
+          "recorded_at": "2026-12-03T15:25:06.405141579Z",
           "seal": {
             "by": "server",
-            "mac": "0ee4f7c89cc56ca1422462030dd8476a60136d8dfea8d3b1e0cea4f6a8afc4d3"
+            "mac": "9be6052112e1a5a208930e46205766ffcab3281e2b2221063acee1d280d275d6"
           }
         }
       ],
-      "created_at": "2026-12-03T15:23:23.067883876Z",
-      "updated_at": "2026-12-03T15:24:08.923510507Z",
+      "created_at": "2026-12-03T15:24:23.582204458Z",
+      "updated_at": "2026-12-03T15:25:06.405141579Z",
       "seal": {
         "by": "server",
-        "mac": "aeb9ddf64c2ad5b7c20a1f82b11293bcfa63c31575a5fbd9bcfb96ed2151b5a9"
+        "mac": "585c7f4a2c97b7aeb56e1ff67cbd799323bd6bdb8f375463c9137a3dd83499a3"
+      }
+    },
+    {
+      "id": "CLM-0508",
+      "statement": "PR body: running crdgen into deploy/crds produces no diff.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body: \"cargo run -p sandbawks-types --bin crdgen -- deploy/crds: no diff.\"",
+      "derived_from": [],
+      "artifacts": [
+        "deploy/crds"
+      ],
+      "tags": [
+        "from-issue:86",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0761",
+          "kind": "demonstration",
+          "locator": "cargo run -p sandbawks-types --bin crdgen -- deploy/crds; git status --short",
+          "summary": "Ran crdgen at head; it rewrote the CRD files and git status --short printed nothing, so no diff in deploy/crds (and the diff vs base touches no types crate file).",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:24:49.861580052Z",
+          "seal": {
+            "by": "server",
+            "mac": "198ac220fcd0e960fea8e7a6731623e4639e47c5e1c17731680f17ef27cef60f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "crdgen re-run leaves a clean tree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0761"
+          ],
+          "recorded_at": "2026-12-03T15:25:06.435819163Z",
+          "seal": {
+            "by": "server",
+            "mac": "88f830fa651f608b2ae7dd69e5952ab4364236f10b9a626f02723e75cbc97c90"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:24:23.582204458Z",
+      "updated_at": "2026-12-03T15:25:06.435819163Z",
+      "seal": {
+        "by": "server",
+        "mac": "8a0f7a53cb12ca82e26f366c5711ca75b7694b52ffcc352b375906ec21eab056"
+      }
+    },
+    {
+      "id": "CLM-0509",
+      "statement": "PR body: the change touches reconcile.rs, tests/resume_capacity.rs, a dated Corrected (issue #86) note on Task 5 of the plan, a new changelog file and claims.json, and nothing else; the plan note says production code is as planned.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: Changes and Claims scope sections",
+      "derived_from": [],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md"
+      ],
+      "tags": [
+        "from-issue:86",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0762",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/milestone/81-resume-capacity..HEAD; docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md:549",
+          "summary": "Diff stat lists exactly four files: the new changelog, reconcile.rs, tests/resume_capacity.rs, and the plan (+2 lines, the Corrected (issue #86, 2026-12-03) note stating production code is as written). claims.json is not yet committed, as expected before the ledger commit. Non-test hunks are only the gate, two helpers and the dispatch call.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md",
+              "lines": {
+                "start": 549,
+                "end": 549
+              },
+              "commit": "b08e5633985de2ee13addef347139085e69a8071"
+            }
+          },
+          "recorded_at": "2026-12-03T15:24:49.897734591Z",
+          "seal": {
+            "by": "server",
+            "mac": "671cb13d9277bea1f79cf20ca2a5e29268f6a553be7ca499085a1c6beeecc290"
+          }
+        },
+        {
+          "id": "EVD-0764",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/milestone/81-resume-capacity..HEAD; docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md:2367",
+          "summary": "After the review fix the Corrected (issue #86, 2026-12-03) note sits at line 2367, inside Task 5 (heading line 2114, before Task 6 at line 2380), just above Task 5's Step 5 commit. The plan diff is a pure 2-line insertion at that spot; the Task 2 hunk is gone. Files touched remain the changelog, reconcile.rs, tests/resume_capacity.rs, the plan and claims.json.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:28:02.202318274Z",
+          "seal": {
+            "by": "server",
+            "mac": "238e6e235f74ef37ee81e5611f861bc1237657d8a5fe676b439c7e7df5eedd83"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff touches exactly the four listed files; claims.json is the pending ledger commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0762"
+          ],
+          "recorded_at": "2026-12-03T15:25:06.470545751Z",
+          "seal": {
+            "by": "server",
+            "mac": "8cb7265148ec038e8df9d7aeb9447a473e144b3bf9a5df75d003b948f29302e8"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited after the review fix: the note now sits in Task 5 at line 2367; diff touches exactly the listed files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0764"
+          ],
+          "recorded_at": "2026-12-03T15:28:05.412793278Z",
+          "seal": {
+            "by": "server",
+            "mac": "aea43a79182042c1d901eb1f9b35544d06e8d73a0004f7d21f16deeb316a2be3"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:24:23.582204458Z",
+      "updated_at": "2026-12-03T15:28:05.412793278Z",
+      "seal": {
+        "by": "server",
+        "mac": "6778e55e3f8b79864e459a115f7bea3957242858c536c14b4244c4bebc7d2f91"
       }
     }
   ]
