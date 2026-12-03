@@ -150,13 +150,20 @@ pub fn is_gvisor_runtime_class(runtime_class_name: Option<&str>) -> bool {
 }
 
 /// The numeric value of a Kubernetes quantity (cores for CPU, bytes for
-/// memory), or `None` when it isn't one. Only used to compare a limit with its
-/// request, so `f64` precision is enough.
+/// memory), or `None` when it isn't one. Follows the Kubernetes grammar: an
+/// optional `+`, a decimal number (`1`, `1.5`, `.5`), then a binary-SI suffix
+/// (`Ki` … `Ei`), a decimal-SI suffix (`n` … `E`), a decimal exponent (`e9`,
+/// `E+3`, `e-2`) or nothing. Only used to compare a limit with its request, so
+/// `f64` precision is enough.
 fn quantity_value(quantity: &str) -> Option<f64> {
-    let split = quantity
+    let s = quantity.strip_prefix('+').unwrap_or(quantity);
+    let split = s
         .find(|c: char| !(c.is_ascii_digit() || c == '.'))
-        .unwrap_or(quantity.len());
-    let (number, suffix) = quantity.split_at(split);
+        .unwrap_or(s.len());
+    let (number, suffix) = s.split_at(split);
+    if number.matches('.').count() > 1 || !number.bytes().any(|c| c.is_ascii_digit()) {
+        return None;
+    }
     let number: f64 = number.parse().ok()?;
     let scale = match suffix {
         "" => 1.0,
@@ -175,6 +182,15 @@ fn quantity_value(quantity: &str) -> Option<f64> {
         "Ti" => 1024f64.powi(4),
         "Pi" => 1024f64.powi(5),
         "Ei" => 1024f64.powi(6),
+        // Decimal exponent: `e` / `E` then a signed integer (a lone `E` is exa, above).
+        exponent if exponent.starts_with(['e', 'E']) => {
+            let digits = &exponent[1..];
+            let unsigned = digits.strip_prefix(['+', '-']).unwrap_or(digits);
+            if unsigned.is_empty() || !unsigned.bytes().all(|c| c.is_ascii_digit()) {
+                return None;
+            }
+            10f64.powi(digits.parse().ok()?)
+        }
         _ => return None,
     };
     Some(number * scale)
@@ -231,6 +247,8 @@ impl ResourceRequests {
     /// Check the limits against the requests and against the sandbox's
     /// *resolved* runtime class and persistence mode, before a Pod is created.
     ///
+    /// Without `cpuLimit` and `memoryLimit` there is nothing to check.
+    ///
     /// - Every value parses (JSON input skips [`FromStr`]).
     /// - No limit is below its request.
     /// - A `memoryLimit` that differs from `memory` needs a non-gVisor runtime
@@ -248,6 +266,11 @@ impl ResourceRequests {
         runtime_class_name: Option<&str>,
         persistence: crate::PersistenceMode,
     ) -> Result<(), InvalidResourceLimits> {
+        // No limit field: today's behavior, nothing new to check (and requests in
+        // any syntax the CRD accepts keep working untouched).
+        if self.cpu_limit.is_none() && self.memory_limit.is_none() {
+            return Ok(());
+        }
         let request = |field: &'static str, q: &ResourceQuantity| {
             quantity_value(q.as_str()).ok_or_else(|| InvalidResourceLimits::Malformed {
                 field,
@@ -488,8 +511,9 @@ mod validate_limits_tests {
             ),
             "{err}"
         );
-        let err = res("1", "2GB", None, None)
-            .validate_limits(None, Snapshot)
+        // A malformed request only matters once a limit has to be compared with it.
+        let err = res("1", "2GB", None, Some("4Gi"))
+            .validate_limits(Some("nvidia"), Filesystem)
             .unwrap_err();
         assert!(
             matches!(
@@ -501,5 +525,61 @@ mod validate_limits_tests {
             ),
             "{err}"
         );
+    }
+}
+
+#[cfg(test)]
+mod quantity_syntax_tests {
+    use super::*;
+    use crate::PersistenceMode::{Filesystem, Snapshot};
+
+    #[test]
+    fn kubernetes_quantity_forms_parse() {
+        for (q, v) in [
+            ("1e9", 1e9),
+            ("1E+3", 1e3),
+            ("5e-1", 0.5),
+            ("+2", 2.0),
+            (".5", 0.5),
+            ("1.5Gi", 1.5 * 1024f64.powi(3)),
+            ("500m", 0.5),
+            ("2E", 2e18),
+        ] {
+            assert_eq!(quantity_value(q), Some(v), "{q}");
+        }
+        for q in ["", "e9", "1e", "1e+", "1.2.3", "-1", "2GB", "1x", "."] {
+            assert_eq!(quantity_value(q), None, "{q:?}");
+        }
+    }
+
+    #[test]
+    fn exponent_requests_keep_working_without_limits() {
+        // As stored in a CR: the CRD and serde accept any string here.
+        let r: ResourceRequests = serde_json::from_str(r#"{"cpu":"1","memory":"1e9"}"#).unwrap();
+        for class in [None, Some("gvisor"), Some("nvidia")] {
+            for mode in [Snapshot, Filesystem] {
+                assert!(r.validate_limits(class, mode).is_ok(), "{class:?} {mode:?}");
+            }
+        }
+        // Even a request no parser here understands passes when no limit is set.
+        let odd: ResourceRequests = serde_json::from_str(r#"{"cpu":"1","memory":"1Gb"}"#).unwrap();
+        assert!(odd.validate_limits(None, Snapshot).is_ok());
+    }
+
+    #[test]
+    fn exponent_limits_compare_by_value() {
+        let r: ResourceRequests =
+            serde_json::from_str(r#"{"cpu":"1","memory":"1e9","memoryLimit":"2e9"}"#).unwrap();
+        assert!(r.validate_limits(Some("nvidia"), Filesystem).is_ok());
+        let r: ResourceRequests =
+            serde_json::from_str(r#"{"cpu":"1","memory":"1e9","memoryLimit":"5e8"}"#).unwrap();
+        assert!(matches!(
+            r.validate_limits(Some("nvidia"), Filesystem),
+            Err(InvalidResourceLimits::BelowRequest { .. })
+        ));
+        // Equal by value, spelled differently: not a burst, so fine under gVisor too.
+        let r: ResourceRequests =
+            serde_json::from_str(r#"{"cpu":"1","memory":"1G","memoryLimit":"1e9"}"#).unwrap();
+        assert!(r.validate_limits(None, Snapshot).is_ok());
     }
 }

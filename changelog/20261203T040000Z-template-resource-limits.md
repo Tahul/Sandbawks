@@ -51,6 +51,12 @@ ceiling the sandbox can be killed anywhere below, not memory it can count on.
   request can be reclaimed at any time and an evicted sandbox can be evicted
   again. The uncapped eviction/OOM recovery loop is #110.
 
+- Without `cpuLimit` / `memoryLimit` nothing is validated, so requests in any
+  syntax the CRD accepts keep working. When a limit is set, quantities are
+  compared under the full Kubernetes grammar, decimal exponents (`1e9`)
+  included. `resolve_pod_inputs` has a regression test for the guard with
+  template-inherited runtime class and persistence.
+
 ## Example
 
 ```yaml

@@ -7381,6 +7381,136 @@ mod tests {
         );
     }
 
+    /// `cpuLimit` / `memoryLimit`: `resolve_pod_inputs` checks a hand-applied
+    /// Sandbox's limits against the runtime class and persistence mode it
+    /// inherits from its template, after both resolve, so a CR that bypasses
+    /// the gateway can't get a Pod the rules refuse.
+    #[tokio::test]
+    async fn resolve_pod_inputs_checks_resource_limits_after_template_resolution() {
+        use std::sync::Arc;
+
+        use sandbawks_types::{
+            PersistenceMode, SandboxTemplate, SandboxTemplateSpec, VolumeClaimSpec,
+            VolumeClaimTemplate, VolumeClaimTemplateMetadata,
+        };
+
+        use super::{resolve_pod_inputs, PvcRetentionConfig, ReconcileContext};
+        use crate::{
+            FakeRuntimeAdapter, FakeSandboxStore, FakeSandboxTemplateStore, FakeSnapshotJobStore,
+        };
+
+        fn vct(name: &str) -> VolumeClaimTemplate {
+            VolumeClaimTemplate {
+                metadata: VolumeClaimTemplateMetadata {
+                    name: name.into(),
+                    ..Default::default()
+                },
+                spec: VolumeClaimSpec {
+                    storage: "1Gi".parse().expect("valid quantity"),
+                    access_modes: Vec::new(),
+                    storage_class_name: None,
+                    volume_mode: None,
+                },
+            }
+        }
+        fn template(
+            name: &str,
+            class: &str,
+            mode: Option<PersistenceMode>,
+            vcts: Option<Vec<VolumeClaimTemplate>>,
+        ) -> SandboxTemplate {
+            SandboxTemplate::new(
+                name,
+                SandboxTemplateSpec {
+                    image: "ghcr.io/hypotheosis/test-workload:latest".into(),
+                    default_runtime_class: class.into(),
+                    default_resources: ResourceRequests {
+                        cpu: "1".parse().expect("valid cpu"),
+                        memory: "1Gi".parse().expect("valid memory"),
+                        ephemeral_storage: None,
+                        cpu_limit: None,
+                        memory_limit: None,
+                    },
+                    envd_image: None,
+                    default_timeout_seconds: 60,
+                    network_policy: None,
+                    tolerations: None,
+                    node_selector: None,
+                    security_context: None,
+                    container_security_context: None,
+                    volumes: None,
+                    services: None,
+                    default_user: None,
+                    persistence_mode: mode,
+                    volume_claim_templates: vcts,
+                    volume_claim_templates_policy: None,
+                },
+            )
+        }
+
+        let templates = Arc::new(FakeSandboxTemplateStore::strict());
+        templates.insert(template(
+            "gvisor-fs",
+            "gvisor",
+            Some(PersistenceMode::Filesystem),
+            None,
+        ));
+        templates.insert(template(
+            "nvidia-fs",
+            "nvidia",
+            Some(PersistenceMode::Filesystem),
+            None,
+        ));
+        // Mode unset + claims: Filesystem only once the VCT inference has run.
+        templates.insert(template(
+            "nvidia-vcts",
+            "nvidia",
+            None,
+            Some(vec![vct("home")]),
+        ));
+        templates.insert(template("nvidia-snapshot", "nvidia", None, None));
+
+        let ctx = ReconcileContext {
+            store: Arc::new(FakeSandboxStore::new()),
+            adapter: Arc::new(FakeRuntimeAdapter::new("fake")),
+            snapshot_jobs: Arc::new(FakeSnapshotJobStore::new()),
+            templates,
+            client: None,
+            pvc_retention: PvcRetentionConfig::default(),
+            usage_sink: Arc::new(crate::usage::NoopUsageSink),
+            usage_spill: Arc::new(crate::usage_spill::NoopUsageSpillQueue),
+        };
+        // A hand-applied CR: no runtime class or mode of its own, raised limits.
+        let sandbox_for = |template_ref: &str, memory_limit: &str| {
+            let mut sb = sandbox_with(60, false, None);
+            sb.spec.template_ref = template_ref.into();
+            sb.spec.resources.memory = "1Gi".parse().expect("valid memory");
+            sb.spec.resources.cpu_limit = Some("none".parse().expect("valid limit"));
+            sb.spec.resources.memory_limit = Some(memory_limit.parse().expect("valid limit"));
+            sb
+        };
+
+        for accepted in ["nvidia-fs", "nvidia-vcts"] {
+            let sandbox = sandbox_for(accepted, "24Gi");
+            let (_image, resolved, _) = resolve_pod_inputs(&ctx, "ns", &sandbox)
+                .await
+                .unwrap_or_else(|e| {
+                    panic!("{accepted}: raised memory on nvidia + Filesystem must resolve: {e}")
+                });
+            assert_eq!(resolved.spec.runtime_class_name.as_deref(), Some("nvidia"));
+        }
+        for refused in ["gvisor-fs", "nvidia-snapshot"] {
+            let err = resolve_pod_inputs(&ctx, "ns", &sandbox_for(refused, "24Gi"))
+                .await
+                .expect_err("raised memory must be refused");
+            assert!(err.to_string().contains("memoryLimit"), "{refused}: {err}");
+        }
+        let err = resolve_pod_inputs(&ctx, "ns", &sandbox_for("nvidia-fs", "512Mi"))
+            .await
+            .expect_err("a limit below its request must be refused");
+        assert!(err.to_string().contains("lower than the request"), "{err}");
+    }
+
     /// Epic #603 Phase 5 / issue #608: `resolve_pod_inputs` enforces the
     /// template's `volumeClaimTemplatesPolicy` at the single pod-creation edge.
     /// Under the default `Disallowed`, a tenant's explicit `volumeClaimTemplates`
