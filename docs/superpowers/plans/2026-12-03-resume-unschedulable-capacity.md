@@ -860,7 +860,7 @@ git commit -m "controller: add ResumeUnschedulable re-park edge and ReparkUnsche
   - Imports: lines 38-42.
   - Tunables: after line 98 and after `resume_ready_deadline` (lines 161-172).
   - Resuming probe arm: lines 860-871.
-  - `None => None,`: line 893.
+  - `derive_trigger` kill check: lines 1296-1299.
   - Pre-patch stamp: after line 1015.
   - `filesystem_resuming_trigger`: lines 1624-1652.
   - `resuming_trigger`: lines 1812-1899.
@@ -1387,6 +1387,40 @@ async fn failed_repark_delete_is_redriven() {
     assert_eq!(healthy.deleted_pods(), vec!["sbx-1-pod".to_owned()]);
     assert_eq!(after.resume_parked_at, parked_at, "the re-drive keeps the park instant");
 }
+
+/// A failed re-park delete, then a fresh `/connect` (activity newer than the
+/// park), then the next reconcile: the surviving Pod's delete is re-driven
+/// first, and only the pass after that starts the new resume.
+#[tokio::test(flavor = "current_thread")]
+async fn redrive_outranks_a_fresh_connect_after_a_failed_repark_delete() {
+    let store = FakeSandboxStore::new();
+    store.insert(resuming_filesystem("sbx-1", FAR_PAST.to_owned()));
+    let failing = Arc::new(unschedulable_adapter().with_delete_pod_error());
+    reconcile("default", "sbx-1", ctx(&store, failing))
+        .await
+        .expect("a failed re-park delete does not fail the reconcile");
+
+    // Simulate `/connect`: activity stamped after the park.
+    let mut s = store.peek("sbx-1").expect("present");
+    s.status.as_mut().expect("status").last_activity_timestamp =
+        Some((Utc::now() + chrono::Duration::seconds(1)).to_rfc3339());
+    store.insert(s);
+
+    let healthy = Arc::new(FakeRuntimeAdapter::new("fake"));
+    reconcile("default", "sbx-1", ctx(&store, healthy.clone()))
+        .await
+        .expect("re-drive succeeds");
+    let after = store.peek("sbx-1").expect("present").status.expect("status");
+    assert_eq!(after.phase, SandboxPhase::Paused, "cleanup first, not a resume");
+    assert!(after.pod_ref.is_none());
+    assert_eq!(healthy.deleted_pods(), vec!["sbx-1-pod".to_owned()]);
+
+    reconcile("default", "sbx-1", ctx(&store, healthy))
+        .await
+        .expect("fresh resume");
+    let resumed = store.peek("sbx-1").expect("present").status.expect("status");
+    assert_eq!(resumed.phase, SandboxPhase::Resuming);
+}
 ```
 
 **(c)** In `crates/sandbawks-controller/tests/reconcile.rs`, replace the whole `restore_pod_pending_past_deadline_is_bounded_to_failed` test (lines 2487-2546, from its `#[tokio::test(flavor = "current_thread")]` attribute through its closing `}`) with:
@@ -1535,14 +1569,23 @@ fn resume_eviction_grace() -> Duration {
             }
 ```
 
-Replace `None => None,` (line 893) with:
+In `derive_trigger` (line 1296), directly after the
+`if sandbox.metadata.deletion_timestamp.is_some() { return Some(Trigger::KillRequested); }`
+block, insert:
 
 ```rust
-            // Resume-unschedulable design A4: a re-park whose Pod delete failed
-            // still committed `Paused`. Re-drive the idempotent delete while a
-            // Pod survives. See `repark_redrive_trigger`.
-            None if current_phase == SandboxPhase::Paused => repark_redrive_trigger(&sandbox),
-            None => None,
+    // Resume-unschedulable design A4: a re-park whose Pod delete failed still
+    // committed `Paused`. Re-drive the idempotent delete while a Pod survives.
+    // This runs before every desired-phase arm on purpose: a fresh `/connect`
+    // (activity newer than `resumeParkedAt`, design A5) must not start a resume
+    // while the old Pod still exists, because once the sandbox leaves `Paused`
+    // nothing re-drives the delete. Kill handling above still wins.
+    // (Edition 2021 has no `if let` chains, hence the nested `if`.)
+    if current == SandboxPhase::Paused {
+        if let Some(trigger) = repark_redrive_trigger(sandbox) {
+            return Some(trigger);
+        }
+    }
 ```
 
 (d) Directly after the `if let Trigger::EvictedRecover { ... } { push_eviction_recovery_condition(...); }` block (ends at line 1015), insert:
@@ -2473,10 +2516,19 @@ Add to the `SandboxStore` trait, after `delete`:
     ) -> Result<Vec<Sandbox>, StoreError>;
 
     /// Delete a Sandbox only if its `resourceVersion` still equals
-    /// `resource_version` (a Kubernetes delete precondition, background
-    /// propagation). A warm-pool claim is a `resourceVersion`-guarded patch,
-    /// so a member claimed after it was listed fails this delete instead of
-    /// being destroyed.
+    /// `resource_version` (a Kubernetes delete precondition), with
+    /// **foreground** propagation. A warm-pool claim is a
+    /// `resourceVersion`-guarded patch, so a member claimed after it was
+    /// listed fails this delete instead of being destroyed.
+    ///
+    /// Foreground propagation keeps the Sandbox object (with a
+    /// `deletionTimestamp` and the `foregroundDeletion` finalizer) until the
+    /// garbage collector has removed its Pod, whose owner reference sets
+    /// `blockOwnerDeletion: true`. So "the evicted Sandbox no longer exists"
+    /// implies "its Pod is gone and its resource requests are released",
+    /// which is what the one-eviction-at-a-time check (design B3) relies on.
+    /// Sandboxes carry no finalizer of their own, so background propagation
+    /// would remove the Sandbox while its Pod was still terminating.
     ///
     /// # Errors
     ///
@@ -2564,14 +2616,16 @@ Add to `impl SandboxStore for KubeSandboxStore`, after `delete`:
         name: &str,
         resource_version: &str,
     ) -> Result<(), StoreError> {
-        // `..DeleteParams::background()` is Rust's struct-update syntax: take
-        // every other field from the background-propagation defaults.
+        // `..DeleteParams::foreground()` is Rust's struct-update syntax: take
+        // every other field from the foreground-propagation defaults.
+        // Foreground keeps the Sandbox until its Pod is gone (see the trait
+        // doc), so the B3 in-flight check can't see "gone" too early.
         let dp = DeleteParams {
             preconditions: Some(Preconditions {
                 resource_version: Some(resource_version.to_owned()),
                 uid: None,
             }),
-            ..DeleteParams::background()
+            ..DeleteParams::foreground()
         };
         match self.api(namespace).delete(name, &dp).await {
             Ok(_) => Ok(()),
@@ -3090,6 +3144,33 @@ async fn eviction_in_flight_blocks_a_second_eviction() {
         .expect("reconcile succeeds");
 
     assert!(store.deleted.lock().expect("poisoned").is_empty());
+}
+
+/// Design B3 with foreground deletion: the evicted member's Sandbox is still
+/// present with a `deletionTimestamp` because the garbage collector hasn't
+/// removed its terminating Pod yet. Its slot isn't free, so no second member
+/// is evicted.
+#[tokio::test(flavor = "current_thread")]
+async fn terminating_evicted_member_blocks_a_second_eviction() {
+    let store = FakeSandboxStore::new();
+    let mut s = claimed_resuming("sbx-claimed");
+    s.status.as_mut().expect("status").capacity_evicted_member = Some("sbx-p-old".to_owned());
+    store.insert(s);
+    let mut terminating = pool_member("sbx-p-old", "5", 600, Some("node-a"));
+    terminating.metadata.deletion_timestamp = Some(
+        k8s_openapi::apimachinery::pkg::apis::meta::v1::Time(chrono::Utc::now()),
+    );
+    store.insert(terminating);
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+
+    reconcile("default", "sbx-claimed", ctx(&store, Arc::new(unschedulable_adapter())))
+        .await
+        .expect("reconcile succeeds");
+
+    assert!(
+        store.deleted.lock().expect("poisoned").is_empty(),
+        "a still-terminating eviction must not trigger another"
+    );
 }
 
 /// Design B2: a member claimed between the list and the delete makes the

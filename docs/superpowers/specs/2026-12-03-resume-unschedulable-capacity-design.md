@@ -136,6 +136,12 @@ records `status.capacityEvictedMember = <name>` and a Normal event
 `CapacityEviction`. While that member still exists, no further eviction runs. If
 it is gone and the resume Pod is still `Unschedulable`, another eviction may run
 (still bounded by the A3 deadline). Promotion or re-park clears the field.
+The member is deleted with foreground propagation: its Pod's owner reference
+sets `blockOwnerDeletion`, so the Sandbox object stays (with a
+`deletionTimestamp`) until the garbage collector has removed the Pod. "The
+member no longer exists" therefore means its Pod's resource requests are
+released; background propagation would remove the Sandbox while the Pod was
+still terminating and let a second eviction run early.
 
 **B4. Pool refill hold.** `reconcile_pool` lists the Sandboxes the pool owns
 (including claimed ones) and creates no new members while any of them is in
@@ -167,7 +173,10 @@ on promotion, and on re-park.
 - Re-park `delete_pod` failure: status is patched before side effects (existing
   invariant), so the sandbox is already `Paused`. A self-loop edge
   `(Paused, ResumeUnschedulable) → (Paused, ReparkUnschedulable)` re-drives the
-  delete on the next pass while a parked sandbox still has a `podRef`.
+  delete on the next pass while a parked sandbox still has a `podRef`. This
+  re-drive ranks above every desired-phase trigger (only a kill outranks it),
+  so a fresh `/connect` that passes the A5 gate can't start a resume while the
+  old Pod still exists.
 - Node match in B1 is approximated without reading Nodes: the member has an
   assigned node and the resuming sandbox's `nodeSelector` is a subset of the
   member's. Same pool and template makes this exact in practice.
@@ -185,7 +194,10 @@ on promotion, and on re-park.
 - Fake-adapter tests for eviction: chooses only same-pool same-template
   unclaimed members whose Pod is bound to a matching node (an all-unbound set
   evicts nothing), picks the youngest, skips on 409, at most
-  one in flight, no-op without a pool owner.
+  one in flight (including while the evicted member is still terminating),
+  no-op without a pool owner.
+- Failed re-park delete, then fresh activity: the next pass re-drives the
+  delete before any new resume.
 - `warm_pool::reconcile_pool` / `plan_pool`: no creates while an owned sandbox
   is `Resuming` with `AwaitingCapacity=True`; refills once it clears, and also
   when the awaiting sandbox fails or is deleted with the condition still set.
