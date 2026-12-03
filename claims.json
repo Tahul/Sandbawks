@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "56543e8b39ecf824842255ed9767ad02f5e43b1230f6bb67f28440fb06453c3d"
   },
-  "next_evidence_seq": 751,
+  "next_evidence_seq": 752,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "90bc26b476b304a4a2d51643ecba9fe27ab44b7355daa15812b5a92ef2e9019f"
+    "mac": "b45088a7de5faeb3fed08a6a64022d3175e68c76e657a5c038cd743596e64e0a"
   },
   "claims": [
     {
@@ -36837,7 +36837,7 @@
     },
     {
       "id": "CLM-0487",
-      "statement": "PR body: a Pod found bound clears AwaitingCapacity (flips a true condition to False) once, via clear_awaiting_capacity, in both modes' probes.",
+      "statement": "PR body: a resume Pod found bound to a node but not yet promoted flips a true AwaitingCapacity condition to False once, via clear_awaiting_capacity, in both modes' probes; clearing on promotion to Running is not part of this PR (plan Task 5, issue #86).",
       "kind": "functional",
       "level": "unit",
       "integrity_level": 2,
@@ -36878,6 +36878,28 @@
             "by": "server",
             "mac": "e5402318e4e73ade275beeceb6df38fe71751d666a618d0e8849e912b58fa4b8"
           }
+        },
+        {
+          "id": "EVD-0751",
+          "kind": "inspection",
+          "locator": "tests/resume_capacity.rs bound_resume_pod_clears_awaiting_capacity (with_pod_ready(false)); plan Task 5 promotion_to_running_clears_resume_capacity_state",
+          "summary": "The test uses a bound, not-Ready Pod and asserts AwaitingCapacity flips to False, matching the narrowed statement. Clearing on the PodReady promotion path is assigned to plan Task 5 (issue #86, test promotion_to_running_clears_resume_capacity_state) and is not claimed here.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "promotion_to_running_clears_resume_capacity_state",
+              "scope": [
+                "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md"
+              ],
+              "hits": 1,
+              "commit": "c623c0f9420e1cc17866b449aa8220f77f6596ed"
+            }
+          },
+          "recorded_at": "2026-12-03T15:03:46.942787598Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3412d54b9498ae17af5cdcfe0c4b82a03dba9ff21f8dfcc725dbd982f893fd1"
+          }
         }
       ],
       "verdicts": [
@@ -36893,13 +36915,27 @@
             "by": "server",
             "mac": "31d4dc99271d7a8e93d19a720b151cab188262833d06ead3999eb3d88d61d905"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The narrowed statement covers only a bound, not-yet-promoted Pod. EVD-0733 (test with a bound, not-Ready Pod) shows the flip to False. EVD-0751 shows promotion-time clearing is assigned to plan Task 5 (#86) and is not claimed here.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0733",
+            "EVD-0751"
+          ],
+          "recorded_at": "2026-12-03T15:04:19.653910102Z",
+          "seal": {
+            "by": "server",
+            "mac": "bd4473cbeb90573cbd10a190a0973993428a8c8ce900baa43b900f77cad4564d"
+          }
         }
       ],
       "created_at": "2026-12-03T14:59:35.967619932Z",
-      "updated_at": "2026-12-03T15:01:21.391864972Z",
+      "updated_at": "2026-12-03T15:04:19.653910102Z",
       "seal": {
         "by": "server",
-        "mac": "b37c5d82658a4ad98ed2289471219d259075733a77e908d81abd6f975147e348"
+        "mac": "d2c774f82f21ae795af481a77a2e4995f46128fadae448c3110a737e5c843dce"
       }
     },
     {
