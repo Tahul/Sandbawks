@@ -40,6 +40,7 @@ use sandbawks_types::{
     merge_volume_claim_templates, PersistenceMode, PodRef, PodTerminationCause, RestorePlacement,
     RestoreSource, RuntimeAdapter, Sandbox, SandboxCondition, SandboxPhase, SandboxStatus,
     SnapshotJob, SnapshotJobMode, SnapshotJobPhase, SnapshotJobSpec, VctSuppression,
+    AWAITING_CAPACITY_CONDITION, INSUFFICIENT_CAPACITY_REASON, RESUME_BLOCKED_CONDITION,
 };
 use thiserror::Error;
 
@@ -95,6 +96,17 @@ const RESUME_SCHEDULE_DEADLINE_SECS_ENV: &str = "SANDBAWKS_RESUME_SCHEDULE_DEADL
 /// smoke tunes this down so the bounded-recovery path trips inside the resume
 /// wait budget (issue #490).
 const RESUME_READY_DEADLINE_SECS_ENV: &str = "SANDBAWKS_RESUME_READY_DEADLINE_SECS";
+
+/// Default for how long a resume Pod the scheduler reports `Unschedulable` waits
+/// before the controller tries to free capacity from the sandbox's own warm
+/// pool (resume-unschedulable design A3/B). Overridable via
+/// [`RESUME_EVICTION_GRACE_SECS_ENV`]; read once through
+/// [`resume_eviction_grace`].
+const DEFAULT_RESUME_EVICTION_GRACE: Duration = Duration::from_secs(10);
+
+/// Env var overriding [`DEFAULT_RESUME_EVICTION_GRACE`], in whole seconds.
+/// Surfaced through Helm as `controller.restore.evictionGraceSeconds`.
+const RESUME_EVICTION_GRACE_SECS_ENV: &str = "SANDBAWKS_RESUME_EVICTION_GRACE_SECS";
 
 /// Resolve a `u32` tunable from `lookup(key)`, falling back to `default` when the
 /// variable is unset, blank, or unparseable. Pure (the env lookup is injected) so
@@ -167,6 +179,19 @@ fn resume_ready_deadline() -> Duration {
             |k| std::env::var(k).ok(),
             RESUME_READY_DEADLINE_SECS_ENV,
             DEFAULT_RESUME_READY_DEADLINE,
+        )
+    })
+}
+
+/// The effective eviction grace: [`RESUME_EVICTION_GRACE_SECS_ENV`] or
+/// [`DEFAULT_RESUME_EVICTION_GRACE`]. Cached like [`resume_max_restarts`].
+fn resume_eviction_grace() -> Duration {
+    static VALUE: OnceLock<Duration> = OnceLock::new();
+    *VALUE.get_or_init(|| {
+        duration_secs_from_env(
+            |k| std::env::var(k).ok(),
+            RESUME_EVICTION_GRACE_SECS_ENV,
+            DEFAULT_RESUME_EVICTION_GRACE,
         )
     })
 }
@@ -863,10 +888,14 @@ pub async fn reconcile(
                     .as_ref()
                     .and_then(|s| s.snapshot_ref.as_deref())
                     .is_some();
+                // The probes take `&mut sandbox`: a condition they patch
+                // (`AwaitingCapacity`) must also land in the in-memory copy
+                // that the transition below clones. Otherwise the next status
+                // patch would write the stale condition back.
                 if has_snapshot {
-                    resuming_trigger(&ctx, &sandbox, name, now).await
+                    resuming_trigger(&ctx, namespace, &mut sandbox, name, now).await?
                 } else {
-                    filesystem_resuming_trigger(&ctx, &sandbox, name, now).await
+                    filesystem_resuming_trigger(&ctx, namespace, &mut sandbox, name, now).await?
                 }
             }
             // #606: a `filesystem`-mode suspend has no `SnapshotJob`, so once the
@@ -1012,6 +1041,18 @@ pub async fn reconcile(
     } = &trigger
     {
         push_eviction_recovery_condition(&mut new_status, *has_snapshot, message, now);
+    }
+
+    // Resume-unschedulable design A4: record why the resume was abandoned
+    // *before* the invariant-#1 patch, so `ResumeBlocked` and `resumeParkedAt`
+    // are durable even if the Pod delete in `dispatch` fails (the `Paused`
+    // re-drive then finishes the delete). Only on the `Resuming -> Paused` edge:
+    // the re-drive must keep the original park instant, or it could outrank a
+    // `/connect` that landed in between.
+    if let (SandboxPhase::Resuming, Trigger::ResumeUnschedulable { message }) =
+        (current_phase, &trigger)
+    {
+        stamp_repark(&mut new_status, message, now);
     }
 
     ctx.store
@@ -1296,6 +1337,19 @@ async fn observe_snapshot_job(
 fn derive_trigger(sandbox: &Sandbox, current: SandboxPhase, now: DateTime<Utc>) -> Option<Trigger> {
     if sandbox.metadata.deletion_timestamp.is_some() {
         return Some(Trigger::KillRequested);
+    }
+
+    // Resume-unschedulable design A4: a re-park whose Pod delete failed still
+    // committed `Paused`. Re-drive the idempotent delete while a Pod survives.
+    // This runs before every desired-phase arm on purpose: a fresh `/connect`
+    // (activity newer than `resumeParkedAt`, design A5) must not start a resume
+    // while the old Pod still exists, because once the sandbox leaves `Paused`
+    // nothing re-drives the delete. Kill handling above still wins.
+    // (Edition 2021 has no `if let` chains, hence the nested `if`.)
+    if current == SandboxPhase::Paused {
+        if let Some(trigger) = repark_redrive_trigger(sandbox) {
+            return Some(trigger);
+        }
     }
 
     let annotations = sandbox.metadata.annotations.as_ref();
@@ -1610,44 +1664,73 @@ async fn creating_liveness_trigger(
 /// resumes (design A1), or `lastTransitionTime` for a sandbox that entered
 /// `Resuming` before that stamp existed (design A2). In priority order:
 ///
-/// 1. **vanished Pod** \u2014 [`creating_liveness_trigger`] folds a gone/terminal
+/// 1. **vanished Pod**: [`creating_liveness_trigger`] folds a gone/terminal
 ///    restore Pod to `Failed`.
-/// 2. **readiness deadline** \u2014 a restore Pod still not promoted past
-///    [`resume_ready_deadline`] (kubelet-Ready but envd never served, or any
-///    other persistent withhold) folds to bounded recovery via
-///    [`resume_recovery_trigger`] (`Failure { ResumeExhausted }` once the retry
-///    budget is spent), exactly as the snapshot path's wedge recovery does.
-/// 3. `None` (idle) \u2014 the Pod is live and within its readiness deadline.
+/// 2. **unbound Pod**: [`unbound_resume_trigger`] (design A3) seeks capacity
+///    past the eviction grace and re-parks past [`resume_schedule_deadline`].
+/// 3. **readiness deadline**: a bound Pod still not promoted past
+///    [`resume_ready_deadline`] folds to bounded recovery via
+///    [`resume_recovery_trigger`].
+/// 4. `None` (idle): the Pod is live and within its deadlines.
+///
+/// # Errors
+///
+/// Returns [`ControllerError::Store`] if patching `AwaitingCapacity` fails.
 ///
 /// Clock-injected (`now`) so the deadline arithmetic shares the reconcile's
 /// single wall-clock read and stays unit-testable.
 #[tracing::instrument(skip_all, name = "probe:controller::filesystem_resuming", fields(sandbox = %name))]
 async fn filesystem_resuming_trigger(
     ctx: &ReconcileContext,
-    sandbox: &Sandbox,
+    namespace: &str,
+    sandbox: &mut Sandbox,
     name: &str,
     now: DateTime<Utc>,
-) -> Option<Trigger> {
+) -> Result<Option<Trigger>, ControllerError> {
     // (1) A gone/terminal restore Pod is lost regardless of any deadline.
+    // (`sandbox` is `&mut`, but Rust lets it be passed where `&Sandbox` is
+    // expected: a shared reborrow for the length of the call.)
     if let Some(trigger) = creating_liveness_trigger(ctx, sandbox, name).await {
-        return Some(trigger);
+        return Ok(Some(trigger));
+    }
+    // Owned copy so `sandbox` stays free for the `&mut` helpers below.
+    let Some(status) = sandbox.status.clone() else {
+        return Ok(None);
+    };
+
+    // (2) Resume-unschedulable design A3: an unbound Pod goes through the shared
+    // Unschedulable probe (eviction, then re-park past the schedule deadline).
+    // A bound Pod clears any `AwaitingCapacity`. No `pod_ref` (a crash between
+    // the resume patch and Pod creation) falls through to the deadline below,
+    // as before.
+    if let Some(pod_ref) = status.pod_ref.as_deref().and_then(parse_pod_ref) {
+        match ctx.adapter.pod_scheduled_node(&pod_ref).await {
+            Ok(Some(_node)) => clear_awaiting_capacity(ctx, namespace, sandbox, name, now).await?,
+            Ok(None) => return unbound_resume_trigger(ctx, namespace, sandbox, name, now).await,
+            Err(e) => {
+                tracing::debug!(
+                    sandbox = %name,
+                    error = %e,
+                    "pod_scheduled_node probe failed; will retry on requeue"
+                );
+                return Ok(None);
+            }
+        }
     }
 
-    // (2) The Pod is live but not yet promoted. Bound the withhold: a Pod that
-    // sits past the readiness deadline without reaching Running is treated as a
-    // wedged restore and recovered, never left to hang `Resuming` forever.
-    let status = sandbox.status.as_ref()?;
-    let elapsed = resume_elapsed(status, now);
-    if past_deadline(elapsed, resume_ready_deadline()) {
-        return resume_recovery_trigger(
-            status,
+    // (3) The Pod is bound but not yet promoted. Bound the withhold: a Pod that
+    // stays past the readiness deadline without reaching Running is treated as
+    // a wedged restore and recovered, never left to hang `Resuming` forever.
+    if past_deadline(resume_elapsed(&status, now), resume_ready_deadline()) {
+        return Ok(resume_recovery_trigger(
+            &status,
             name,
             now,
             "filesystem restore Pod stayed not-Running past the readiness deadline \
              (envd never passed the serve-readiness gate)",
-        );
+        ));
     }
-    None
+    Ok(None)
 }
 
 /// Completion probe for a `filesystem`-mode suspend's `Pausing` phase (epic
@@ -1784,13 +1867,16 @@ async fn resolve_effective_persistence_mode(
 /// order to stage onto *that* node, and (b) notice when the Pod is lost or
 /// wedged and recover. In priority order it yields:
 ///
-/// 1. **recovery** — when the restore Pod went terminal/404, sat `Pending` past
-///    [`resume_schedule_deadline`] (no node had capacity), or stayed
+/// 1. **recovery** — when the restore Pod went terminal/404, or stayed
 ///    scheduled-but-not-Ready past [`resume_ready_deadline`] (wedged restore).
 ///    [`resume_recovery_trigger`] folds that into `RestorePodLost` (recreate
 ///    unpinned) — or `Failure { ResumeExhausted }` once the retry budget is
 ///    spent, which is the edge that turns the old `resumingforever` hang into a
 ///    bounded, terminal failure.
+/// 1b. **unschedulable**: an unbound Pod goes through [`unbound_resume_trigger`]
+///     (design A3): capacity eviction past the eviction grace, and
+///     [`Trigger::ResumeUnschedulable`] (re-park) past
+///     [`resume_schedule_deadline`].
 /// 2. [`Trigger::NodeAssigned`] — the scheduler has bound the Pod and no node is
 ///    recorded yet, so dispatch the node-local `Stage` job onto that node. Once
 ///    a node is recorded the staging step owns the flow, so this fires only in
@@ -1805,21 +1891,35 @@ async fn resolve_effective_persistence_mode(
 ///
 /// `now` is injected (rather than read here) so the deadline/backoff arithmetic
 /// shares the reconcile's single wall-clock read.
+///
+/// # Errors
+///
+/// Returns [`ControllerError::Store`] if patching `AwaitingCapacity` fails.
 #[tracing::instrument(skip_all, name = "probe:controller::resuming", fields(sandbox = %name))]
 async fn resuming_trigger(
     ctx: &ReconcileContext,
-    sandbox: &Sandbox,
+    namespace: &str,
+    sandbox: &mut Sandbox,
     name: &str,
     now: DateTime<Utc>,
-) -> Option<Trigger> {
-    let status = sandbox.status.as_ref()?;
-    let pod_ref = status.pod_ref.as_deref().and_then(parse_pod_ref)?;
+) -> Result<Option<Trigger>, ControllerError> {
+    let Some(status) = sandbox.status.clone() else {
+        return Ok(None);
+    };
+    let Some(pod_ref) = status.pod_ref.as_deref().and_then(parse_pod_ref) else {
+        return Ok(None);
+    };
 
-    // (1a) A terminal/404 restore Pod is lost regardless of any deadline —
+    // (1a) A terminal/404 restore Pod is lost regardless of any deadline:
     // recover immediately (subject to the backoff/budget in the recovery fn).
     match ctx.adapter.pod_terminated(&pod_ref).await {
         Ok(Some(_cause)) => {
-            return resume_recovery_trigger(status, name, now, "restore Pod went terminal or 404");
+            return Ok(resume_recovery_trigger(
+                &status,
+                name,
+                now,
+                "restore Pod went terminal or 404",
+            ));
         }
         Ok(None) => {}
         Err(e) => {
@@ -1828,7 +1928,7 @@ async fn resuming_trigger(
                 error = %e,
                 "resume liveness probe (pod_terminated) failed; will retry on requeue"
             );
-            return None;
+            return Ok(None);
         }
     }
 
@@ -1836,56 +1936,44 @@ async fn resuming_trigger(
     // readiness deadline measure from it. The anchor is the last (re)creation
     // attempt, or `lastTransitionTime` for a sandbox written before that stamp
     // existed (design A2).
-    let elapsed = resume_elapsed(status, now);
+    let elapsed = resume_elapsed(&status, now);
 
     match ctx.adapter.pod_scheduled_node(&pod_ref).await {
-        // Scheduled. Node-discovery owns dispatch while no node is recorded;
-        // once it is (staging dispatched/done), a Pod still not-Ready past the
-        // readiness deadline is a wedged restore → recover.
+        // Scheduled. Any `AwaitingCapacity` is resolved. Node discovery owns
+        // dispatch while no node is recorded. Once one is (staging dispatched or
+        // done), a Pod still not Ready past the readiness deadline is a wedged
+        // restore and is recovered.
         Ok(Some(node)) => {
+            clear_awaiting_capacity(ctx, namespace, sandbox, name, now).await?;
             if status.assigned_node.is_none() {
                 tracing::info!(
                     sandbox = %name,
                     node = %node,
                     "restore Pod scheduled; dispatching node-local Stage job"
                 );
-                return Some(Trigger::NodeAssigned);
+                return Ok(Some(Trigger::NodeAssigned));
             }
             if past_deadline(elapsed, resume_ready_deadline()) {
-                return resume_recovery_trigger(
-                    status,
+                return Ok(resume_recovery_trigger(
+                    &status,
                     name,
                     now,
                     "restore Pod stayed scheduled-but-not-Ready past the readiness deadline",
-                );
+                ));
             }
-            None
+            Ok(None)
         }
-        // Not scheduled yet. `Pending` past the schedule deadline means no node
-        // had capacity → recover (recreate unpinned so the scheduler re-places
-        // it, likely elsewhere).
-        Ok(None) => {
-            if past_deadline(elapsed, resume_schedule_deadline()) {
-                return resume_recovery_trigger(
-                    status,
-                    name,
-                    now,
-                    "restore Pod stayed Pending past the schedule deadline",
-                );
-            }
-            tracing::debug!(
-                sandbox = %name,
-                "restore Pod not yet scheduled to a node; idling until next requeue"
-            );
-            None
-        }
+        // Not scheduled yet (design A3). This replaces the old "Pending past the
+        // schedule deadline means recreate" branch: recreating an unbound Pod
+        // gains nothing, because its placement constraints are unchanged.
+        Ok(None) => unbound_resume_trigger(ctx, namespace, sandbox, name, now).await,
         Err(e) => {
             tracing::debug!(
                 sandbox = %name,
                 error = %e,
                 "pod_scheduled_node probe failed; will retry on requeue"
             );
-            None
+            Ok(None)
         }
     }
 }
@@ -1946,6 +2034,288 @@ fn resume_wait_anchor(status: &SandboxStatus) -> Option<DateTime<Utc>> {
 /// [`past_deadline`] treats that as "not yet".
 fn resume_elapsed(status: &SandboxStatus, now: DateTime<Utc>) -> Option<chrono::Duration> {
     resume_wait_anchor(status).map(|anchor| now.signed_duration_since(anchor))
+}
+
+/// What to do about a resume Pod the scheduler has not bound to a node
+/// (resume-unschedulable design A3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum UnschedulableVerdict {
+    /// Keep waiting: inside the eviction grace, or the scheduler hasn't called
+    /// the Pod `Unschedulable`.
+    Wait,
+    /// The Pod is `Unschedulable` past the eviction grace: mark
+    /// `AwaitingCapacity` and try a same-pool eviction (design B).
+    SeekCapacity,
+    /// Still unbound past the schedule deadline: re-park (design A4).
+    Repark,
+}
+
+/// Decide what to do about an unbound resume Pod. Pure and clock-free: the
+/// caller passes the measured wait.
+///
+/// # Parameters
+///
+/// - `waited`: time since [`resume_wait_anchor`]. `None` means unmeasurable.
+/// - `unschedulable`: whether the scheduler reported `PodScheduled=False` with
+///   reason `Unschedulable` (see [`pod_is_unschedulable`]).
+/// - `grace`: the eviction grace ([`resume_eviction_grace`]).
+/// - `deadline`: the schedule deadline ([`resume_schedule_deadline`]).
+///
+/// # Returns
+///
+/// [`UnschedulableVerdict::Repark`] past the deadline whatever the reason;
+/// [`UnschedulableVerdict::SeekCapacity`] when Unschedulable past the grace;
+/// otherwise [`UnschedulableVerdict::Wait`].
+fn unschedulable_verdict(
+    waited: Option<chrono::Duration>,
+    unschedulable: bool,
+    grace: Duration,
+    deadline: Duration,
+) -> UnschedulableVerdict {
+    if past_deadline(waited, deadline) {
+        UnschedulableVerdict::Repark
+    } else if unschedulable && past_deadline(waited, grace) {
+        UnschedulableVerdict::SeekCapacity
+    } else {
+        UnschedulableVerdict::Wait
+    }
+}
+
+/// Whether the controller's Pod projection says the scheduler can't place the
+/// Pod. `PodAdapter::summarize_pod_status` projects `PodScheduled=False` as
+/// reason `Unschedulable` (with the scheduler's message), and the readiness
+/// probe at the top of [`reconcile`] refreshes it every `Resuming` pass.
+///
+/// # Parameters
+///
+/// - `status`: the sandbox's observed status.
+///
+/// # Returns
+///
+/// `true` when `status.podStatus.reason == "Unschedulable"`.
+fn pod_is_unschedulable(status: &SandboxStatus) -> bool {
+    status.pod_status.as_ref().and_then(|p| p.reason.as_deref()) == Some("Unschedulable")
+}
+
+/// Message for the `ResumeBlocked` condition and Event: the scheduler's
+/// explanation when one was projected, else a generic one naming the deadline.
+///
+/// # Parameters
+///
+/// - `status`: the sandbox's observed status.
+/// - `deadline`: the schedule deadline that expired.
+///
+/// # Returns
+///
+/// A human-readable sentence.
+fn repark_message(status: &SandboxStatus, deadline: Duration) -> String {
+    match status
+        .pod_status
+        .as_ref()
+        .and_then(|p| p.message.as_deref())
+    {
+        Some(scheduler) => format!(
+            "resume Pod could not be scheduled within {}s: {scheduler}",
+            deadline.as_secs()
+        ),
+        None => format!(
+            "resume Pod could not be scheduled within {}s",
+            deadline.as_secs()
+        ),
+    }
+}
+
+/// Stamp the durable record of a re-park onto `status` (design A4): set
+/// `ResumeBlocked=True` (reason `InsufficientCapacity`), flip a true
+/// `AwaitingCapacity` to `False`, set `resumeParkedAt = now`, and forget
+/// `capacityEvictedMember`. Pure, so it is called before the invariant-#1
+/// patch.
+///
+/// # Parameters
+///
+/// - `status`: the status about to be patched.
+/// - `message`: the re-park explanation, recorded on `ResumeBlocked`.
+/// - `now`: the reconcile's single wall-clock read.
+fn stamp_repark(status: &mut SandboxStatus, message: &str, now: DateTime<Utc>) {
+    upsert_condition(
+        status,
+        RESUME_BLOCKED_CONDITION,
+        "True",
+        INSUFFICIENT_CAPACITY_REASON,
+        message,
+        now,
+    );
+    if status.condition_is_true(AWAITING_CAPACITY_CONDITION) {
+        upsert_condition(
+            status,
+            AWAITING_CAPACITY_CONDITION,
+            "False",
+            "Reparked",
+            "resume abandoned; sandbox re-parked",
+            now,
+        );
+    }
+    status.resume_parked_at = Some(now.to_rfc3339());
+    status.capacity_evicted_member = None;
+}
+
+/// `Paused`-phase re-drive probe (design A4, error handling). A re-park whose
+/// Pod delete failed committed `Paused` with `ResumeBlocked=True` and
+/// `resumeParkedAt`, but left `podRef` set. Re-emit
+/// [`Trigger::ResumeUnschedulable`] so the `(Paused, ResumeUnschedulable)`
+/// self-loop re-runs the idempotent delete. An ordinary paused sandbox (even a
+/// snapshot-mode one with a stale `podRef`) has no `resumeParkedAt` and is
+/// never re-driven.
+///
+/// # Parameters
+///
+/// - `sandbox`: the observed `Paused` sandbox.
+///
+/// # Returns
+///
+/// `Some(ResumeUnschedulable)` only for a parked sandbox whose Pod survives.
+fn repark_redrive_trigger(sandbox: &Sandbox) -> Option<Trigger> {
+    let status = sandbox.status.as_ref()?;
+    let parked = status.resume_parked_at.is_some()
+        && status.condition_is_true(RESUME_BLOCKED_CONDITION)
+        && status.pod_ref.is_some();
+    parked.then(|| Trigger::ResumeUnschedulable {
+        message: "re-driving deletion of the unschedulable resume Pod".to_owned(),
+    })
+}
+
+/// Shared probe for a `Resuming` sandbox whose resume Pod is known to be
+/// unbound (design A3, both persistence modes).
+///
+/// # Parameters
+///
+/// - `ctx`, `namespace`, `name`: the reconcile context and object identity.
+/// - `sandbox`: the in-memory sandbox. Updated with any status this probe patches.
+/// - `now`: the reconcile's single wall-clock read.
+///
+/// # Returns
+///
+/// `Some(ResumeUnschedulable)` past the schedule deadline, else `None`.
+///
+/// # Errors
+///
+/// Returns [`ControllerError::Store`] if patching the sandbox's own status fails.
+async fn unbound_resume_trigger(
+    ctx: &ReconcileContext,
+    namespace: &str,
+    sandbox: &mut Sandbox,
+    name: &str,
+    now: DateTime<Utc>,
+) -> Result<Option<Trigger>, ControllerError> {
+    let Some(status) = sandbox.status.clone() else {
+        return Ok(None);
+    };
+    let deadline = resume_schedule_deadline();
+    match unschedulable_verdict(
+        resume_elapsed(&status, now),
+        pod_is_unschedulable(&status),
+        resume_eviction_grace(),
+        deadline,
+    ) {
+        UnschedulableVerdict::Repark => {
+            let message = repark_message(&status, deadline);
+            tracing::warn!(
+                sandbox = %name,
+                %message,
+                "resume Pod unbound past the schedule deadline; re-parking"
+            );
+            Ok(Some(Trigger::ResumeUnschedulable { message }))
+        }
+        UnschedulableVerdict::SeekCapacity => {
+            seek_capacity(ctx, namespace, sandbox, name, now).await?;
+            Ok(None)
+        }
+        UnschedulableVerdict::Wait => {
+            tracing::debug!(
+                sandbox = %name,
+                "resume Pod not yet scheduled to a node; idling until next requeue"
+            );
+            Ok(None)
+        }
+    }
+}
+
+/// Mark a resume as waiting for capacity (design A3). Sets `AwaitingCapacity=True`
+/// once, so steady-state passes don't write status.
+///
+/// # Parameters
+///
+/// - `ctx`, `namespace`, `name`: the reconcile context and object identity.
+/// - `sandbox`: the in-memory sandbox. Its status is replaced with the patched one.
+/// - `now`: the reconcile's single wall-clock read.
+///
+/// # Errors
+///
+/// Returns [`ControllerError::Store`] if the status patch fails.
+async fn seek_capacity(
+    ctx: &ReconcileContext,
+    namespace: &str,
+    sandbox: &mut Sandbox,
+    name: &str,
+    now: DateTime<Utc>,
+) -> Result<(), ControllerError> {
+    let mut status = sandbox.status.clone().unwrap_or_default();
+    if !status.condition_is_true(AWAITING_CAPACITY_CONDITION) {
+        upsert_condition(
+            &mut status,
+            AWAITING_CAPACITY_CONDITION,
+            "True",
+            INSUFFICIENT_CAPACITY_REASON,
+            "resume Pod is Unschedulable; waiting for capacity",
+            now,
+        );
+        ctx.store
+            .patch_status(namespace, name, status.clone())
+            .await?;
+        tracing::info!(sandbox = %name, "resume Pod Unschedulable; AwaitingCapacity=True");
+        sandbox.status = Some(status);
+    }
+    Ok(())
+}
+
+/// Flip a true `AwaitingCapacity` to `False` once the resume Pod is bound
+/// (design B4: this is what releases the owning pool's refill hold).
+///
+/// # Parameters
+///
+/// - `ctx`, `namespace`, `name`: the reconcile context and object identity.
+/// - `sandbox`: the in-memory sandbox. Its status is replaced with the patched one.
+/// - `now`: the reconcile's single wall-clock read.
+///
+/// # Errors
+///
+/// Returns [`ControllerError::Store`] if the status patch fails.
+async fn clear_awaiting_capacity(
+    ctx: &ReconcileContext,
+    namespace: &str,
+    sandbox: &mut Sandbox,
+    name: &str,
+    now: DateTime<Utc>,
+) -> Result<(), ControllerError> {
+    let Some(mut status) = sandbox.status.clone() else {
+        return Ok(());
+    };
+    if !status.condition_is_true(AWAITING_CAPACITY_CONDITION) {
+        return Ok(());
+    }
+    upsert_condition(
+        &mut status,
+        AWAITING_CAPACITY_CONDITION,
+        "False",
+        "PodScheduled",
+        "resume Pod was bound to a node",
+        now,
+    );
+    ctx.store
+        .patch_status(namespace, name, status.clone())
+        .await?;
+    sandbox.status = Some(status);
+    Ok(())
 }
 
 /// Capped exponential backoff for the `count`-th retry:
@@ -4248,18 +4618,21 @@ mod tests {
     use proptest::prelude::*;
     use sandbawks_types::{
         ResourceRequests, Sandbox, SandboxCondition, SandboxPhase, SandboxSpec, SandboxStatus,
+        AWAITING_CAPACITY_CONDITION, INSUFFICIENT_CAPACITY_REASON, RESUME_BLOCKED_CONDITION,
     };
 
     use super::{
         derive_trigger, duration_secs_from_env, emit_running_usage, ensure_staging_root_absolute,
         filesystem_suspended_at, past_deadline, pause_failure_location, pause_recovery_trigger,
-        paused_requeue_interval, phase_transition_event, pvc_retention_gc_due,
-        resolve_pvc_retention, restore_staging_path, resume_backoff, resume_recovery_trigger,
-        resume_wait_anchor, resume_would_immediately_idle_pause, running_requeue_interval,
-        string_from_env, timeout_trigger, u32_from_env, usage_emit_backoff, PvcRetentionConfig,
-        ReconcileContext, DEFAULT_PAUSE_MAX_RETRIES, DEFAULT_RESTORE_STAGING_ROOT,
-        DEFAULT_RESUME_MAX_RESTARTS, DEFAULT_RESUME_READY_DEADLINE, RESUME_BACKOFF_BASE,
-        RESUME_BACKOFF_CAP, USAGE_EMIT_BACKOFF, USAGE_EMIT_BACKOFF_CAP, USAGE_EMIT_MAX_ATTEMPTS,
+        paused_requeue_interval, phase_transition_event, pod_is_unschedulable,
+        pvc_retention_gc_due, repark_message, repark_redrive_trigger, resolve_pvc_retention,
+        restore_staging_path, resume_backoff, resume_recovery_trigger, resume_wait_anchor,
+        resume_would_immediately_idle_pause, running_requeue_interval, stamp_repark,
+        string_from_env, timeout_trigger, u32_from_env, unschedulable_verdict, usage_emit_backoff,
+        PvcRetentionConfig, ReconcileContext, UnschedulableVerdict, DEFAULT_PAUSE_MAX_RETRIES,
+        DEFAULT_RESTORE_STAGING_ROOT, DEFAULT_RESUME_MAX_RESTARTS, DEFAULT_RESUME_READY_DEADLINE,
+        DEFAULT_RESUME_SCHEDULE_DEADLINE, RESUME_BACKOFF_BASE, RESUME_BACKOFF_CAP,
+        USAGE_EMIT_BACKOFF, USAGE_EMIT_BACKOFF_CAP, USAGE_EMIT_MAX_ATTEMPTS,
     };
     use crate::state_machine::{FailureReason, Trigger};
     use crate::usage_spill::UsageSpillQueue;
@@ -5254,7 +5627,11 @@ mod tests {
 
         ReconcileContext {
             store: Arc::new(FakeSandboxStore::new()),
-            adapter: Arc::new(FakeRuntimeAdapter::new("fake").with_pod_terminated(false)),
+            adapter: Arc::new(
+                FakeRuntimeAdapter::new("fake")
+                    .with_pod_terminated(false)
+                    .with_scheduled_node("node-a"),
+            ),
             snapshot_jobs: Arc::new(FakeSnapshotJobStore::new()),
             templates: Arc::new(FakeSandboxTemplateStore::strict()),
             client: None,
@@ -5287,9 +5664,12 @@ mod tests {
         let now = created_at();
         let ctx = fs_resume_ctx();
         // Anchor well past the readiness deadline; budget still has room.
-        let sb = fs_resuming_sandbox(now, DEFAULT_RESUME_READY_DEADLINE + Duration::from_secs(30));
+        let mut sb =
+            fs_resuming_sandbox(now, DEFAULT_RESUME_READY_DEADLINE + Duration::from_secs(30));
         assert_eq!(
-            super::filesystem_resuming_trigger(&ctx, &sb, "sbx-test", now).await,
+            super::filesystem_resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", now)
+                .await
+                .expect("probe ok"),
             Some(Trigger::RestorePodLost),
             "a live-but-unpromoted filesystem restore Pod past the readiness \
              deadline must recover, not hang"
@@ -5303,9 +5683,11 @@ mod tests {
         let now = created_at();
         let ctx = fs_resume_ctx();
         // Anchor only a few seconds ago — well inside the readiness deadline.
-        let sb = fs_resuming_sandbox(now, Duration::from_secs(5));
+        let mut sb = fs_resuming_sandbox(now, Duration::from_secs(5));
         assert_eq!(
-            super::filesystem_resuming_trigger(&ctx, &sb, "sbx-test", now).await,
+            super::filesystem_resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", now)
+                .await
+                .expect("probe ok"),
             None,
             "a freshly-booted filesystem restore Pod within its readiness \
              deadline must idle, not recover"
@@ -5323,10 +5705,12 @@ mod tests {
         ctx.adapter =
             std::sync::Arc::new(FakeRuntimeAdapter::new("fake").with_pod_terminated(true));
         // Anchor recent: this fires on the vanished-Pod check, not the deadline.
-        let sb = fs_resuming_sandbox(now, Duration::from_secs(5));
+        let mut sb = fs_resuming_sandbox(now, Duration::from_secs(5));
         assert!(
             matches!(
-                super::filesystem_resuming_trigger(&ctx, &sb, "sbx-test", now).await,
+                super::filesystem_resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", now)
+                    .await
+                    .expect("probe ok"),
                 Some(Trigger::Failure { .. })
             ),
             "a vanished filesystem restore Pod must fold to Failed"
@@ -5345,9 +5729,180 @@ mod tests {
         status.resume_last_attempt = None;
         status.last_transition_time = Some((now - chrono::Duration::seconds(600)).to_rfc3339());
         assert_eq!(
-            super::filesystem_resuming_trigger(&ctx, &sb, "sbx-test", now).await,
+            super::filesystem_resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", now)
+                .await
+                .expect("probe ok"),
             Some(Trigger::RestorePodLost),
             "the legacy anchor must make the readiness deadline measurable"
+        );
+    }
+
+    #[test]
+    fn pod_is_unschedulable_reads_the_projected_reason() {
+        let mut status = SandboxStatus::default();
+        assert!(!pod_is_unschedulable(&status), "no projection");
+        status.pod_status = Some(sandbawks_types::PodStatusSummary {
+            phase: "Pending".into(),
+            reason: Some("Unschedulable".into()),
+            message: None,
+        });
+        assert!(pod_is_unschedulable(&status));
+        status.pod_status = Some(sandbawks_types::PodStatusSummary {
+            phase: "Pending".into(),
+            reason: Some("ContainerCreating".into()),
+            message: None,
+        });
+        assert!(!pod_is_unschedulable(&status), "other reasons don't count");
+    }
+
+    #[test]
+    fn repark_message_names_the_scheduler_reason_when_known() {
+        let deadline = Duration::from_secs(120);
+        let mut status = SandboxStatus::default();
+        assert_eq!(
+            repark_message(&status, deadline),
+            "resume Pod could not be scheduled within 120s"
+        );
+        status.pod_status = Some(sandbawks_types::PodStatusSummary {
+            phase: "Pending".into(),
+            reason: Some("Unschedulable".into()),
+            message: Some("1 Insufficient cpu".into()),
+        });
+        assert_eq!(
+            repark_message(&status, deadline),
+            "resume Pod could not be scheduled within 120s: 1 Insufficient cpu"
+        );
+    }
+
+    #[test]
+    fn unschedulable_verdict_waits_inside_grace() {
+        let grace = Duration::from_secs(10);
+        let deadline = Duration::from_secs(120);
+        assert_eq!(
+            unschedulable_verdict(Some(chrono::Duration::seconds(5)), true, grace, deadline),
+            UnschedulableVerdict::Wait
+        );
+        assert_eq!(
+            unschedulable_verdict(None, true, grace, deadline),
+            UnschedulableVerdict::Wait,
+            "no anchor: nothing is measurable, so never act"
+        );
+    }
+
+    #[test]
+    fn unschedulable_verdict_seeks_capacity_between_grace_and_deadline() {
+        let grace = Duration::from_secs(10);
+        let deadline = Duration::from_secs(120);
+        assert_eq!(
+            unschedulable_verdict(Some(chrono::Duration::seconds(30)), true, grace, deadline),
+            UnschedulableVerdict::SeekCapacity
+        );
+        assert_eq!(
+            unschedulable_verdict(Some(chrono::Duration::seconds(30)), false, grace, deadline),
+            UnschedulableVerdict::Wait,
+            "an unbound Pod the scheduler has not called Unschedulable just waits"
+        );
+    }
+
+    #[test]
+    fn unschedulable_verdict_reparks_past_deadline_regardless_of_reason() {
+        let grace = Duration::from_secs(10);
+        let deadline = Duration::from_secs(120);
+        assert_eq!(
+            unschedulable_verdict(Some(chrono::Duration::seconds(120)), true, grace, deadline),
+            UnschedulableVerdict::Repark
+        );
+        assert_eq!(
+            unschedulable_verdict(Some(chrono::Duration::seconds(121)), false, grace, deadline),
+            UnschedulableVerdict::Repark
+        );
+    }
+
+    #[test]
+    fn stamp_repark_sets_blocked_and_clears_capacity_bookkeeping() {
+        let now = created_at();
+        let mut status = SandboxStatus {
+            capacity_evicted_member: Some("sbx-p-0".into()),
+            conditions: vec![SandboxCondition {
+                kind: AWAITING_CAPACITY_CONDITION.into(),
+                status: "True".into(),
+                reason: Some(INSUFFICIENT_CAPACITY_REASON.into()),
+                message: None,
+                last_transition_time: None,
+            }],
+            ..Default::default()
+        };
+        stamp_repark(
+            &mut status,
+            "0/1 nodes are available: 1 Insufficient cpu.",
+            now,
+        );
+        assert!(status.condition_is_true(RESUME_BLOCKED_CONDITION));
+        assert!(!status.condition_is_true(AWAITING_CAPACITY_CONDITION));
+        let blocked = status
+            .conditions
+            .iter()
+            .find(|c| c.kind == RESUME_BLOCKED_CONDITION)
+            .expect("ResumeBlocked present");
+        assert_eq!(
+            blocked.reason.as_deref(),
+            Some(INSUFFICIENT_CAPACITY_REASON)
+        );
+        assert!(blocked
+            .message
+            .as_deref()
+            .is_some_and(|m| m.contains("Insufficient cpu")));
+        assert_eq!(status.resume_parked_at, Some(now.to_rfc3339()));
+        assert_eq!(status.capacity_evicted_member, None);
+    }
+
+    #[test]
+    fn repark_redrive_fires_only_for_parked_sandbox_with_surviving_pod() {
+        let now = created_at();
+        let mut sb = sandbox_with(0, false, Some(now));
+        let mut status = SandboxStatus {
+            phase: SandboxPhase::Paused,
+            pod_ref: Some("ns/sbx-test-pod".into()),
+            ..Default::default()
+        };
+        sb.status = Some(status.clone());
+        assert_eq!(
+            repark_redrive_trigger(&sb),
+            None,
+            "an ordinary paused sandbox (even with a stale pod_ref) is never re-driven"
+        );
+        stamp_repark(&mut status, "no capacity", now);
+        sb.status = Some(status.clone());
+        assert!(matches!(
+            repark_redrive_trigger(&sb),
+            Some(Trigger::ResumeUnschedulable { .. })
+        ));
+        status.pod_ref = None;
+        sb.status = Some(status);
+        assert_eq!(repark_redrive_trigger(&sb), None, "nothing left to delete");
+    }
+
+    /// Design A3 in filesystem mode: an unbound resume Pod past the schedule
+    /// deadline re-parks. Before this change filesystem resumes had no
+    /// schedule deadline at all.
+    #[tokio::test]
+    async fn filesystem_resume_unbound_past_schedule_deadline_reparks() {
+        use crate::FakeRuntimeAdapter;
+        let now = created_at();
+        let mut ctx = fs_resume_ctx();
+        // Live but never bound to a node.
+        ctx.adapter =
+            std::sync::Arc::new(FakeRuntimeAdapter::new("fake").with_pod_terminated(false));
+        let mut sb = fs_resuming_sandbox(
+            now,
+            DEFAULT_RESUME_SCHEDULE_DEADLINE + Duration::from_secs(30),
+        );
+        let got = super::filesystem_resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", now)
+            .await
+            .expect("probe ok");
+        assert!(
+            matches!(got, Some(Trigger::ResumeUnschedulable { .. })),
+            "got {got:?}"
         );
     }
 

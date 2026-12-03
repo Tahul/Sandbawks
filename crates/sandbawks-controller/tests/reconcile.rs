@@ -2356,19 +2356,6 @@ async fn create_restore_pod_inherits_template_scheduling_hints() {
 /// wall clock the reconcile loop reads.
 const FAR_PAST: &str = "2000-01-01T00:00:00Z";
 
-/// Overwrite `status.resume_last_attempt` between reconcile passes to simulate
-/// the deadline/backoff window elapsing again (a `CreateRestorePod` dispatch
-/// re-stamps the anchor to *now*, which would otherwise suppress the next
-/// recovery).
-fn rewind_resume_anchor(store: &FakeSandboxStore, name: &str) {
-    let mut s = store.peek(name).expect("sandbox present");
-    s.status
-        .as_mut()
-        .expect("status present")
-        .resume_last_attempt = Some(FAR_PAST.to_owned());
-    store.insert(s);
-}
-
 /// Seed a `Resuming` Sandbox mid-restore: a restore Pod exists (`pod_ref`), the
 /// upstream snapshot URL is recorded, and the recovery anchor is far in the past
 /// so a loss is immediately actionable.
@@ -2486,42 +2473,17 @@ async fn restore_pod_terminal_mid_resume_recreates_then_runs() {
 }
 
 #[tokio::test(flavor = "current_thread")]
-async fn restore_pod_pending_past_deadline_is_bounded_to_failed() {
-    // Issue #489: a restore Pod that no node can place sits `Pending` forever
-    // under the old code (`resumingforever`). The bounded loop recreates it up
-    // to RESUME_MAX_RESTARTS (5) times, then folds to `Failed (ResumeExhausted)`.
+async fn restore_pod_pending_past_deadline_reparks_instead_of_recreating() {
+    // Resume-unschedulable design A3/A4: a restore Pod no node can place is no
+    // longer recreated. Placement constraints are unchanged, so a recreate
+    // couldn't fit either. Past the schedule deadline the sandbox returns to
+    // `Paused` with its snapshot intact and no retry spent.
     let store = FakeSandboxStore::new();
     store.insert(resuming_mid_restore("sbx-1", 0));
     let jobs = FakeSnapshotJobStore::new();
-    // Never scheduled (no `with_scheduled_node`), never Ready → always Pending.
+    // Never scheduled, never Ready: always Pending.
     let adapter = Arc::new(FakeRuntimeAdapter::new("fake").with_pod_ready(false));
 
-    // Five recreate passes: each sees the Pod Pending past the schedule deadline
-    // and spends one retry. Rewind the anchor between passes so the next
-    // deadline/backoff window is elapsed again.
-    for expected_count in 1..=5u32 {
-        rewind_resume_anchor(&store, "sbx-1");
-        reconcile(
-            "default",
-            "sbx-1",
-            ctx(store.clone(), adapter.clone(), jobs.clone()),
-        )
-        .await
-        .unwrap();
-        let s = store.peek("sbx-1").unwrap().status.unwrap();
-        assert_eq!(
-            s.phase,
-            SandboxPhase::Resuming,
-            "still recovering at attempt {expected_count}"
-        );
-        assert_eq!(
-            s.resume_restart_count, expected_count,
-            "each Pending-past-deadline pass spends exactly one retry"
-        );
-    }
-
-    // Sixth pass: the budget is spent → fold to Failed (ResumeExhausted).
-    rewind_resume_anchor(&store, "sbx-1");
     reconcile(
         "default",
         "sbx-1",
@@ -2529,20 +2491,21 @@ async fn restore_pod_pending_past_deadline_is_bounded_to_failed() {
     )
     .await
     .unwrap();
-    let failed = store.peek("sbx-1").unwrap().status.unwrap();
+
+    let s = store.peek("sbx-1").unwrap().status.unwrap();
+    assert_eq!(s.phase, SandboxPhase::Paused);
+    assert_eq!(s.resume_restart_count, 0, "a re-park spends no retry");
     assert_eq!(
-        failed.phase,
-        SandboxPhase::Failed,
-        "an unrecoverable resume must terminate, not hang resumingforever"
+        s.snapshot_ref.as_deref(),
+        Some("s3://sandbawks/sbx-1/manifest.json"),
+        "the snapshot survives the re-park"
     );
-    assert!(
-        failed.conditions.iter().any(|c| c.kind == "Failed"
-            && c.message
-                .as_deref()
-                .is_some_and(|m| m.contains("giving up"))),
-        "a Failed condition explaining the exhausted recovery is expected, got {:?}",
-        failed.conditions
-    );
+    assert!(s.pod_ref.is_none());
+    assert!(s
+        .conditions
+        .iter()
+        .any(|c| c.kind == "ResumeBlocked" && c.status == "True"));
+    assert_eq!(adapter.deleted_pods(), vec!["sbx-1-old".to_owned()]);
 }
 
 #[tokio::test(flavor = "current_thread")]
