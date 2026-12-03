@@ -487,6 +487,13 @@ spec:
                 description: Node currently hosting the sandbox Pod (None when Paused or Creating before scheduling).
                 nullable: true
                 type: string
+              capacityEvictedMember:
+                description: |-
+                  Name of the warm-pool member the controller deleted to free capacity for this sandbox's resume (resume-unschedulable design B3).
+
+                  Informational: it shows operators which member made room. The controller doesn't read it; it holds further evictions while any pool member is terminating. Cleared on promotion to `Running` and on re-park.
+                nullable: true
+                type: string
               conditions:
                 description: Free-form conditions in the conventional Kubernetes style.
                 items:
@@ -598,6 +605,13 @@ spec:
                   RFC 3339 timestamp of the most recent restore-Pod (re)creation attempt for the current resume — the anchor the recovery loop's capped exponential backoff measures its delay from (epic #484), and an observability breadcrumb for how long a `Resuming` Sandbox has been retrying. `None` until the first attempt is stamped.
 
                   Stored as an RFC 3339 string to match the sibling [`Self::last_transition_time`] / [`Self::last_activity_timestamp`] convention (the controller parses it back via `DateTime::parse_from_rfc3339`) rather than a typed `Time`, so all status timestamps round-trip through one code path.
+                nullable: true
+                type: string
+              resumeParkedAt:
+                description: |-
+                  RFC 3339 instant the controller last re-parked this sandbox because its resume Pod could not be scheduled (resume-unschedulable design A4).
+
+                  While this is at or after [`Self::last_activity_timestamp`] the controller withholds a new resume, so a `desiredPhase=Running` sandbox doesn't loop through resumes that can't be placed. The API gateway's `/connect` stamps fresher activity, which allows exactly one new attempt. Cleared when a resume reaches `Running`.
                 nullable: true
                 type: string
               resumeRestartCount:

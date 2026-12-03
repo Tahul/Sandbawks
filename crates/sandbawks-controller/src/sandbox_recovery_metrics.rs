@@ -68,6 +68,13 @@ pub enum RecoveryOutcome {
     /// snapshot to restore from, so a fresh clean-state Pod was provisioned and
     /// the in-flight filesystem state was lost (issue #407): `Running → Creating`.
     EvictionStateLost,
+    /// A `Resuming` Sandbox whose resume Pod could not be scheduled within the
+    /// schedule deadline was re-parked to `Paused` with its state intact
+    /// (resume-unschedulable design A4).
+    ResumeReparked,
+    /// An unclaimed warm-pool member was deleted to free capacity for a claimed
+    /// sandbox's Unschedulable resume Pod (resume-unschedulable design B).
+    CapacityEviction,
 }
 
 impl RecoveryOutcome {
@@ -78,6 +85,8 @@ impl RecoveryOutcome {
             Self::OrphanGc => "orphan_gc",
             Self::EvictionRestored => "eviction_restored",
             Self::EvictionStateLost => "eviction_state_lost",
+            Self::ResumeReparked => "resume_reparked",
+            Self::CapacityEviction => "capacity_eviction",
         }
     }
 }
@@ -117,8 +126,38 @@ fn metrics() -> &'static SandboxRecoveryMetrics {
 /// and from the reconcile loop's eviction-recovery condition stamp (issue #407,
 /// the `eviction_restored` / `eviction_state_lost` outcomes).
 pub fn record_recovery(outcome: RecoveryOutcome) {
+    #[cfg(test)]
+    test_counts::bump(outcome);
     let attrs = [KeyValue::new("outcome", outcome.label())];
     metrics().recovery_total.add(1, &attrs);
+}
+
+/// Per-thread tally of [`record_recovery`] calls, so dispatch tests can assert
+/// how often an outcome was counted without installing an OTel provider.
+///
+/// Thread-local (not a process-wide static) because the tests run in
+/// parallel; a `#[tokio::test]` runtime is single-threaded, so a test and the
+/// code it awaits share one tally.
+#[cfg(test)]
+pub(crate) mod test_counts {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+
+    use super::RecoveryOutcome;
+
+    thread_local! {
+        static COUNTS: RefCell<HashMap<&'static str, u64>> = RefCell::new(HashMap::new());
+    }
+
+    /// Count one `outcome` on this thread.
+    pub(super) fn bump(outcome: RecoveryOutcome) {
+        COUNTS.with(|c| *c.borrow_mut().entry(outcome.label()).or_default() += 1);
+    }
+
+    /// How many times `outcome` was recorded on this thread so far.
+    pub(crate) fn get(outcome: RecoveryOutcome) -> u64 {
+        COUNTS.with(|c| c.borrow().get(outcome.label()).copied().unwrap_or(0))
+    }
 }
 
 #[cfg(test)]
@@ -139,6 +178,11 @@ mod tests {
         assert_eq!(
             RecoveryOutcome::EvictionStateLost.label(),
             "eviction_state_lost"
+        );
+        assert_eq!(RecoveryOutcome::ResumeReparked.label(), "resume_reparked");
+        assert_eq!(
+            RecoveryOutcome::CapacityEviction.label(),
+            "capacity_eviction"
         );
     }
 

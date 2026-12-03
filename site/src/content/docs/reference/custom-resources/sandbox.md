@@ -442,13 +442,15 @@ yet. Don't rely on hostname or machine ID to tell a clone from its source. A
 | `snapshotJobRef` | string | Name of the in-flight `SnapshotJob` driving the current pause or resume. Cleared when the job reaches a terminal phase. |
 | `restoreStagingPath` | string | Local filesystem path on the staging node where a `Stage` `SnapshotJob` materialized the snapshot's parts, used by a start-time restore. |
 | `resumeRestartCount` | integer (`uint32`) | Number of times the controller has recreated the restore Pod during the current resume. Reset to `0` on each new resume. When it exceeds the limit (`controller.restore.maxRestarts` Helm value), the sandbox moves to `Failed` with `failureReason` `resume_exhausted`. |
-| `resumeLastAttempt` | string (RFC 3339) | Timestamp of the most recent restore-Pod creation during the current resume. |
+| `resumeLastAttempt` | string (RFC 3339) | Timestamp of the most recent resume-Pod creation during the current resume, for both persistence modes. A resume that lacks the stamp measures its deadlines from the last phase transition. |
 | `pauseRestartCount` | integer (`uint32`) | Number of times the controller has retried the pause checkpoint during the current pause. Reset to `0` on each new pause. When it reaches the limit (`controller.pauseRecovery.maxRetries` Helm value), the sandbox moves to `Failed` with `failureReason` `pause_checkpoint_failed`. |
 | `pauseLastAttempt` | string (RFC 3339) | Timestamp of the most recent pause-checkpoint attempt during the current pause. |
 | `failureReason` | string | Why the sandbox most recently moved to `Failed`. See [Failure reasons](#failure-reasons). Null if it has never failed. |
 | `failedAt` | string (RFC 3339) | Timestamp the sandbox most recently moved to `Failed`. Cleared when a recoverable failure is recovered back to `Running`. |
 | `lastActivityTimestamp` | string (RFC 3339) | Timestamp of the last client activity the API gateway recorded. The idle timeout is measured from it. See [Idle timeout](#idle-timeout). |
 | `podStatus` | object | Summary of the backing Pod while the sandbox isn't yet serving requests. Null once `envd` is serving. See [Pod status](#pod-status). |
+| `resumeParkedAt` | string (RFC 3339) | When the controller last returned the sandbox to `Paused` because its resume Pod couldn't be scheduled. While this is at or after `lastActivityTimestamp`, the controller doesn't start another resume; the next connect does. Cleared when a resume reaches `Running`. |
+| `capacityEvictedMember` | string | Name of the warm-pool member the controller deleted to make room for this sandbox's resume. Cleared when the resume reaches `Running` or the sandbox is re-parked. |
 
 ### Failure reasons
 
@@ -496,6 +498,8 @@ The controller sets these condition types:
 | `VolumeClaimTemplatesPolicy` | The template's policy dropped one or more of the sandbox's volume claim templates (status `False`, reason `ClaimsSuppressed`). |
 | `StateRestored` | The Pod was evicted and the controller is restoring the sandbox from its last snapshot (reason `EvictedRestoredFromSnapshot`). |
 | `StateLost` | The Pod was evicted with no snapshot to restore, so the controller is starting a fresh sandbox (reason `EvictedNoSnapshot`). |
+| `ResumeBlocked` | A resume was abandoned because no node had capacity for the resume Pod, and the sandbox returned to `Paused` (status `True`, reason `InsufficientCapacity`). Set to `False` when a later resume reaches `Running`. |
+| `AwaitingCapacity` | The resume Pod is `Unschedulable` and the controller is trying to free capacity (status `True`, reason `InsufficientCapacity`). Set to `False` once the Pod is scheduled, on re-park, or on promotion. While it is `True` on a `Resuming` sandbox, the owning warm pool doesn't create new members. |
 | `OrphanReclaimed` | After an unrecoverable pause-checkpoint failure, the controller deleted the orphaned workload Pod (reason `PauseCheckpointOrphanGC`). |
 
 ## Phases

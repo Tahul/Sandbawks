@@ -3197,6 +3197,29 @@ impl RuntimeAdapter for PodAdapter {
         .await
     }
 
+    // No `err`: a transient GET error is propagated for the caller to retry;
+    // the eviction caller swallows it at debug and evicts nothing.
+    #[tracing::instrument(
+        skip_all,
+        name = "pod:controller::node_selector",
+        fields(pod = %pod_ref.name, namespace = %pod_ref.namespace)
+    )]
+    async fn pod_node_selector(
+        &self,
+        pod_ref: &PodRef,
+    ) -> Result<Option<std::collections::BTreeMap<String, String>>, RuntimeError> {
+        crate::pod_op_metrics::timed("node_selector", async move {
+            match self.pods(&pod_ref.namespace).get_opt(&pod_ref.name).await {
+                Ok(Some(pod)) => Ok(Some(
+                    pod.spec.and_then(|s| s.node_selector).unwrap_or_default(),
+                )),
+                Ok(None) => Ok(None),
+                Err(e) => Err(RuntimeError::Transient(format!("get pod: {e}"))),
+            }
+        })
+        .await
+    }
+
     async fn pause(
         &self,
         pod_uid: &str,

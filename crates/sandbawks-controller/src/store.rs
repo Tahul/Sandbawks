@@ -4,12 +4,12 @@
 //! Production wires this to [`KubeSandboxStore`], a thin wrapper over
 //! `kube::Api<Sandbox>`. Tests use [`FakeSandboxStore`].
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
-use kube::api::{DeleteParams, Patch, PatchParams, PostParams};
-use sandbawks_types::{Sandbox, SandboxStatus, SandboxTemplate, SnapshotJob};
+use kube::api::{DeleteParams, ListParams, Patch, PatchParams, PostParams, Preconditions};
+use sandbawks_types::{Sandbox, SandboxStatus, SandboxTemplate, SnapshotJob, WARM_POOL_LABEL};
 use thiserror::Error;
 
 /// Errors raised by the store.
@@ -28,6 +28,52 @@ pub enum StoreError {
     /// Underlying serialization error when constructing patches.
     #[error("json error: {0}")]
     Json(#[from] serde_json::Error),
+    /// A precondition (`resourceVersion`) delete lost a race: the object
+    /// changed after it was read. For a warm-pool member this means it was
+    /// claimed meanwhile. The name is kept out of `Display` for the same
+    /// grouping reason as [`Self::NotFound`].
+    #[error("precondition conflict")]
+    Conflict(String),
+}
+
+/// `SandboxStatus` fields the controller may clear mid-lifecycle. A JSON merge
+/// patch (RFC 7396) treats an absent key as "leave alone", and `SandboxStatus`
+/// skips `None` fields when serializing, so each of these is sent as an
+/// explicit `null` when unset.
+const CLEARABLE_STATUS_FIELDS: [&str; 9] = [
+    "snapshotJobRef",
+    "snapshotRef",
+    "podRef",
+    "envdAddress",
+    "assignedNode",
+    "podUid",
+    "podStatus",
+    "resumeParkedAt",
+    "capacityEvictedMember",
+];
+
+/// Build the JSON merge patch body `{"status": ...}` for `new_status`, with an
+/// explicit `null` for every unset [`CLEARABLE_STATUS_FIELDS`] entry.
+///
+/// # Parameters
+///
+/// - `new_status`: the full desired status.
+///
+/// # Returns
+///
+/// The patch body.
+///
+/// # Errors
+///
+/// Returns [`serde_json::Error`] if the status fails to serialize.
+fn status_merge_patch(new_status: &SandboxStatus) -> Result<serde_json::Value, serde_json::Error> {
+    let mut status_value = serde_json::to_value(new_status)?;
+    if let Some(obj) = status_value.as_object_mut() {
+        for field in CLEARABLE_STATUS_FIELDS {
+            obj.entry(field).or_insert(serde_json::Value::Null);
+        }
+    }
+    Ok(serde_json::json!({ "status": status_value }))
 }
 
 /// Read/write the Sandboxes the controller cares about.
@@ -81,6 +127,62 @@ pub trait SandboxStore: Send + Sync {
     /// Returns a transport error from the underlying kube client. A 404 from
     /// the apiserver is mapped to `Ok(())` rather than surfaced.
     async fn delete(&self, namespace: &str, name: &str) -> Result<(), StoreError>;
+
+    /// List the Sandboxes labelled as members of warm pool `pool_name` in
+    /// `namespace` (label `sandbawks.dev/warm-pool=<pool_name>`). Claimed
+    /// sandboxes have lost the label and are not returned.
+    ///
+    /// # Errors
+    ///
+    /// Returns a transport error from the underlying kube client.
+    async fn list_pool_members(
+        &self,
+        namespace: &str,
+        pool_name: &str,
+    ) -> Result<Vec<Sandbox>, StoreError>;
+
+    /// Delete a Sandbox only if its `resourceVersion` still equals
+    /// `resource_version` (a Kubernetes delete precondition), with
+    /// **foreground** propagation. A warm-pool claim is a
+    /// `resourceVersion`-guarded patch, so a member claimed after it was
+    /// listed fails this delete instead of being destroyed.
+    ///
+    /// Foreground propagation keeps the Sandbox object (with a
+    /// `deletionTimestamp` and the `foregroundDeletion` finalizer) until the
+    /// garbage collector has removed its Pod, whose owner reference sets
+    /// `blockOwnerDeletion: true`. So "the evicted Sandbox no longer exists"
+    /// implies "its Pod is gone and its resource requests are released",
+    /// which is what the one-eviction-at-a-time check (design B3) relies on.
+    /// Sandboxes carry no finalizer of their own, so background propagation
+    /// would remove the Sandbox while its Pod was still terminating.
+    ///
+    /// # Returns
+    ///
+    /// [`DeleteOutcome::Deleted`] when the apiserver acknowledged this delete,
+    /// or [`DeleteOutcome::AlreadyGone`] when the Sandbox was already absent
+    /// (HTTP 404: someone else removed it after it was listed), so the caller
+    /// can avoid claiming an eviction it did not perform.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError::Conflict`] when the precondition fails (HTTP 409),
+    /// or a transport error. A transport error is an **unknown** outcome: the
+    /// delete may or may not have taken effect.
+    async fn delete_if_unchanged(
+        &self,
+        namespace: &str,
+        name: &str,
+        resource_version: &str,
+    ) -> Result<DeleteOutcome, StoreError>;
+}
+
+/// Outcome of a successful [`SandboxStore::delete_if_unchanged`] call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeleteOutcome {
+    /// The apiserver acknowledged the delete.
+    Deleted,
+    /// The Sandbox no longer existed (HTTP 404); another actor removed it.
+    AlreadyGone,
 }
 
 /// `kube::Api<Sandbox>`-backed implementation for production.
@@ -230,20 +332,7 @@ impl SandboxStore for KubeSandboxStore {
         // against the stale Complete job on every reconcile after pause and
         // the sandbox never advances past Paused — caught by the
         // pause/resume smoke step on PR #169.
-        let mut status_value = serde_json::to_value(&new_status)?;
-        if let Some(obj) = status_value.as_object_mut() {
-            for field in [
-                "snapshotJobRef",
-                "snapshotRef",
-                "podRef",
-                "envdAddress",
-                "assignedNode",
-                "podUid",
-            ] {
-                obj.entry(field).or_insert(serde_json::Value::Null);
-            }
-        }
-        let patch = serde_json::json!({ "status": status_value });
+        let patch = status_merge_patch(&new_status)?;
         self.api(namespace)
             .patch_status(name, &PatchParams::default(), &Patch::Merge(&patch))
             .await?;
@@ -271,6 +360,46 @@ impl SandboxStore for KubeSandboxStore {
             Err(e) => Err(e.into()),
         }
     }
+
+    #[tracing::instrument(skip_all, name = "store:controller::sandbox_list_pool_members", err, fields(pool = %pool_name, namespace = %namespace))]
+    async fn list_pool_members(
+        &self,
+        namespace: &str,
+        pool_name: &str,
+    ) -> Result<Vec<Sandbox>, StoreError> {
+        let lp = ListParams::default().labels(&format!("{WARM_POOL_LABEL}={pool_name}"));
+        Ok(self.api(namespace).list(&lp).await?.items)
+    }
+
+    // No `err` here: a 409 is an expected outcome (the claim won), not a fault
+    // worth an exception event.
+    #[tracing::instrument(skip_all, name = "store:controller::sandbox_delete_if_unchanged", fields(sandbox = %name, namespace = %namespace))]
+    async fn delete_if_unchanged(
+        &self,
+        namespace: &str,
+        name: &str,
+        resource_version: &str,
+    ) -> Result<DeleteOutcome, StoreError> {
+        // `..DeleteParams::foreground()` is Rust's struct-update syntax: take
+        // every other field from the foreground-propagation defaults.
+        // Foreground keeps the Sandbox until its Pod is gone (see the trait
+        // doc), so the B3 in-flight check can't see "gone" too early.
+        let dp = DeleteParams {
+            preconditions: Some(Preconditions {
+                resource_version: Some(resource_version.to_owned()),
+                uid: None,
+            }),
+            ..DeleteParams::foreground()
+        };
+        match self.api(namespace).delete(name, &dp).await {
+            Ok(_) => Ok(DeleteOutcome::Deleted),
+            Err(kube::Error::Api(ae)) if ae.code == 404 => Ok(DeleteOutcome::AlreadyGone),
+            Err(kube::Error::Api(ae)) if ae.code == 409 => {
+                Err(StoreError::Conflict(name.to_owned()))
+            }
+            Err(e) => Err(e.into()),
+        }
+    }
 }
 
 /// In-memory store for tests.
@@ -288,6 +417,25 @@ pub struct FakeSandboxStore {
     /// Names passed to `delete`, in call order. Lets tests assert the
     /// PVC-retention GC reclaimed the expected Sandbox (issue #608).
     pub deleted: Arc<Mutex<Vec<String>>>,
+    /// Names whose next `delete_if_unchanged` fails with
+    /// [`StoreError::Conflict`], modelling a claim landing between the list
+    /// and the delete. Armed via [`FakeSandboxStore::arm_delete_conflict`].
+    delete_conflicts: Arc<Mutex<HashSet<String>>>,
+    /// Names whose next `delete_if_unchanged` takes effect but reports a
+    /// transport error, modelling a delete whose response was lost. Armed via
+    /// [`FakeSandboxStore::arm_delete_response_lost`].
+    lost_delete_responses: Arc<Mutex<HashSet<String>>>,
+    /// Names whose next `patch_status` fails. Armed via
+    /// [`FakeSandboxStore::arm_patch_status_failure`].
+    patch_status_failures: Arc<Mutex<HashSet<String>>>,
+    /// Names removed by "another actor" just before their next
+    /// `delete_if_unchanged`, which then reports
+    /// [`DeleteOutcome::AlreadyGone`]. Armed via
+    /// [`FakeSandboxStore::arm_vanish_before_delete`].
+    vanish_before_delete: Arc<Mutex<HashSet<String>>>,
+    /// Pool names whose next `list_pool_members` fails. Armed via
+    /// [`FakeSandboxStore::arm_list_pool_members_failure`].
+    list_pool_failures: Arc<Mutex<HashSet<String>>>,
 }
 
 impl FakeSandboxStore {
@@ -318,6 +466,68 @@ impl FakeSandboxStore {
     pub fn peek(&self, name: &str) -> Option<Sandbox> {
         self.inner.lock().expect("poisoned").get(name).cloned()
     }
+
+    /// Make every `delete_if_unchanged` of `name` fail with a 409 conflict.
+    pub fn arm_delete_conflict(&self, name: &str) {
+        self.delete_conflicts
+            .lock()
+            .expect("poisoned")
+            .insert(name.to_owned());
+    }
+
+    /// Make the next `delete_if_unchanged` of `name` take effect but return a
+    /// transport error, as when the apiserver applied a delete and the
+    /// response never arrived.
+    pub fn arm_delete_response_lost(&self, name: &str) {
+        self.lost_delete_responses
+            .lock()
+            .expect("poisoned")
+            .insert(name.to_owned());
+    }
+
+    /// Make the next `patch_status` of `name` fail with a transport error.
+    pub fn arm_patch_status_failure(&self, name: &str) {
+        self.patch_status_failures
+            .lock()
+            .expect("poisoned")
+            .insert(name.to_owned());
+    }
+
+    /// Make `name` disappear (removed by another actor) between the list and
+    /// the next `delete_if_unchanged`, which then answers 404.
+    pub fn arm_vanish_before_delete(&self, name: &str) {
+        self.vanish_before_delete
+            .lock()
+            .expect("poisoned")
+            .insert(name.to_owned());
+    }
+
+    /// Make the next `list_pool_members` of `pool_name` fail with a transport
+    /// error.
+    pub fn arm_list_pool_members_failure(&self, pool_name: &str) {
+        self.list_pool_failures
+            .lock()
+            .expect("poisoned")
+            .insert(pool_name.to_owned());
+    }
+
+    /// Finish a foreground deletion started by `delete_if_unchanged`: the
+    /// garbage collector has removed the Pod, so the object disappears.
+    pub fn finish_deletion(&self, name: &str) {
+        self.inner.lock().expect("poisoned").remove(name);
+    }
+}
+
+/// The transport error the fake returns for an armed failure. An
+/// `ErrorResponse` with a 504 code reads as a timeout, not as a 404 or 409,
+/// so callers treat it as "unknown outcome".
+fn synthetic_transport_error(what: &str) -> StoreError {
+    StoreError::Kube(kube::Error::Api(kube::core::ErrorResponse {
+        status: "Failure".to_owned(),
+        message: format!("synthetic {what} (test)"),
+        reason: "Timeout".to_owned(),
+        code: 504,
+    }))
 }
 
 #[async_trait]
@@ -340,6 +550,14 @@ impl SandboxStore for FakeSandboxStore {
             .lock()
             .expect("poisoned")
             .push(namespace.to_owned());
+        if self
+            .patch_status_failures
+            .lock()
+            .expect("poisoned")
+            .remove(name)
+        {
+            return Err(synthetic_transport_error("patch_status failure"));
+        }
         let mut guard = self.inner.lock().expect("poisoned");
         let sandbox = guard
             .get_mut(name)
@@ -357,6 +575,101 @@ impl SandboxStore for FakeSandboxStore {
         // Idempotent like the kube impl: removing an absent Sandbox is success.
         self.inner.lock().expect("poisoned").remove(name);
         Ok(())
+    }
+
+    async fn list_pool_members(
+        &self,
+        namespace: &str,
+        pool_name: &str,
+    ) -> Result<Vec<Sandbox>, StoreError> {
+        self.seen_namespaces
+            .lock()
+            .expect("poisoned")
+            .push(namespace.to_owned());
+        if self
+            .list_pool_failures
+            .lock()
+            .expect("poisoned")
+            .remove(pool_name)
+        {
+            return Err(synthetic_transport_error("list_pool_members failure"));
+        }
+        // Mirror the label selector the kube impl applies.
+        Ok(self
+            .inner
+            .lock()
+            .expect("poisoned")
+            .values()
+            .filter(|s| {
+                s.metadata
+                    .labels
+                    .as_ref()
+                    .and_then(|l| l.get(WARM_POOL_LABEL))
+                    .map(String::as_str)
+                    == Some(pool_name)
+            })
+            .cloned()
+            .collect())
+    }
+
+    async fn delete_if_unchanged(
+        &self,
+        namespace: &str,
+        name: &str,
+        resource_version: &str,
+    ) -> Result<DeleteOutcome, StoreError> {
+        self.seen_namespaces
+            .lock()
+            .expect("poisoned")
+            .push(namespace.to_owned());
+        if self
+            .delete_conflicts
+            .lock()
+            .expect("poisoned")
+            .contains(name)
+        {
+            return Err(StoreError::Conflict(name.to_owned()));
+        }
+        {
+            // A block scopes the lock guard: it is released at the closing
+            // brace, before the `deleted` lock below is taken.
+            let mut guard = self.inner.lock().expect("poisoned");
+            // Armed: another actor removes the member between the list and
+            // this delete, so the apiserver answers 404.
+            if self
+                .vanish_before_delete
+                .lock()
+                .expect("poisoned")
+                .remove(name)
+            {
+                guard.remove(name);
+            }
+            // Already gone: like the kube impl's 404.
+            let Some(member) = guard.get_mut(name) else {
+                return Ok(DeleteOutcome::AlreadyGone);
+            };
+            if member.metadata.resource_version.as_deref() != Some(resource_version) {
+                return Err(StoreError::Conflict(name.to_owned()));
+            }
+            // Model foreground propagation: the object stays, marked for
+            // deletion, until the garbage collector removes its Pod
+            // (`finish_deletion`). Marking it is a write, so the
+            // resourceVersion moves on and a stale claim CAS fails.
+            member.metadata.deletion_timestamp = Some(
+                k8s_openapi::apimachinery::pkg::apis::meta::v1::Time(chrono::Utc::now()),
+            );
+            member.metadata.resource_version = Some(format!("{resource_version}-deleting"));
+        }
+        self.deleted.lock().expect("poisoned").push(name.to_owned());
+        if self
+            .lost_delete_responses
+            .lock()
+            .expect("poisoned")
+            .remove(name)
+        {
+            return Err(synthetic_transport_error("lost delete response"));
+        }
+        Ok(DeleteOutcome::Deleted)
     }
 }
 
@@ -709,6 +1022,7 @@ impl SandboxTemplateStore for FakeSandboxTemplateStore {
 mod tests {
     use super::*;
     use sandbawks_types::{ResourceRequests, SandboxPhase, SandboxSpec};
+    use std::collections::BTreeMap;
 
     fn sandbox(name: &str) -> Sandbox {
         Sandbox::new(
@@ -862,5 +1176,137 @@ mod tests {
             .unwrap();
         let s = store.peek("sbx-1").unwrap();
         assert_eq!(s.status.unwrap().phase, SandboxPhase::Running);
+    }
+
+    #[test]
+    fn status_merge_patch_sends_explicit_null_for_clearable_fields() {
+        let v = status_merge_patch(&SandboxStatus::default()).expect("serializes");
+        let status = v["status"].as_object().expect("status object");
+        for field in [
+            "podRef",
+            "podStatus",
+            "resumeParkedAt",
+            "capacityEvictedMember",
+        ] {
+            assert!(
+                status.get(field).is_some_and(serde_json::Value::is_null),
+                "{field} must be sent as an explicit null so a merge patch clears it"
+            );
+        }
+    }
+
+    fn labelled(name: &str, pool: &str) -> Sandbox {
+        let mut s = sandbox(name);
+        s.metadata.labels = Some(BTreeMap::from([(
+            WARM_POOL_LABEL.to_owned(),
+            pool.to_owned(),
+        )]));
+        s
+    }
+
+    #[tokio::test]
+    async fn fake_list_pool_members_filters_by_pool_label() {
+        let store = FakeSandboxStore::new();
+        store.insert(labelled("sbx-a", "p"));
+        store.insert(labelled("sbx-b", "other"));
+        store.insert(sandbox("sbx-c"));
+        let names: Vec<String> = store
+            .list_pool_members("ns", "p")
+            .await
+            .expect("list")
+            .into_iter()
+            .filter_map(|s| s.metadata.name)
+            .collect();
+        assert_eq!(names, vec!["sbx-a".to_owned()]);
+    }
+
+    #[tokio::test]
+    async fn fake_delete_if_unchanged_models_foreground_deletion() {
+        let store = FakeSandboxStore::new();
+        let mut s = sandbox("sbx-1");
+        s.metadata.resource_version = Some("7".into());
+        store.insert(s);
+        store
+            .delete_if_unchanged("ns", "sbx-1", "7")
+            .await
+            .expect("matching version deletes");
+        // Foreground propagation: the object stays, marked for deletion, with
+        // a new resourceVersion, until the garbage collector finishes.
+        let deleting = store
+            .peek("sbx-1")
+            .expect("still present while terminating");
+        assert!(deleting.metadata.deletion_timestamp.is_some());
+        assert_ne!(deleting.metadata.resource_version.as_deref(), Some("7"));
+        assert_eq!(
+            *store.deleted.lock().expect("poisoned"),
+            vec!["sbx-1".to_owned()]
+        );
+
+        store.finish_deletion("sbx-1");
+        assert!(store.peek("sbx-1").is_none());
+        // An already-absent object is success, like the kube impl's 404.
+        store
+            .delete_if_unchanged("ns", "sbx-1", "7")
+            .await
+            .expect("absent is ok");
+    }
+
+    #[tokio::test]
+    async fn fake_delete_if_unchanged_can_lose_its_response() {
+        let store = FakeSandboxStore::new();
+        let mut s = sandbox("sbx-1");
+        s.metadata.resource_version = Some("7".into());
+        store.insert(s);
+        store.arm_delete_response_lost("sbx-1");
+        assert!(matches!(
+            store.delete_if_unchanged("ns", "sbx-1", "7").await,
+            Err(StoreError::Kube(_))
+        ));
+        assert!(
+            store
+                .peek("sbx-1")
+                .expect("present")
+                .metadata
+                .deletion_timestamp
+                .is_some(),
+            "the delete took effect even though the caller saw an error"
+        );
+    }
+
+    #[tokio::test]
+    async fn fake_patch_status_fails_once_when_armed() {
+        let store = FakeSandboxStore::new();
+        store.insert(sandbox("sbx-1"));
+        store.arm_patch_status_failure("sbx-1");
+        assert!(store
+            .patch_status("ns", "sbx-1", SandboxStatus::default())
+            .await
+            .is_err());
+        store
+            .patch_status("ns", "sbx-1", SandboxStatus::default())
+            .await
+            .expect("only the next patch fails");
+    }
+
+    #[tokio::test]
+    async fn fake_delete_if_unchanged_conflicts_on_stale_version_or_when_armed() {
+        let store = FakeSandboxStore::new();
+        let mut s = sandbox("sbx-1");
+        s.metadata.resource_version = Some("7".into());
+        store.insert(s.clone());
+        assert!(matches!(
+            store.delete_if_unchanged("ns", "sbx-1", "6").await,
+            Err(StoreError::Conflict(_))
+        ));
+        assert!(store.peek("sbx-1").is_some(), "a conflict deletes nothing");
+
+        let armed = FakeSandboxStore::new();
+        armed.insert(s);
+        armed.arm_delete_conflict("sbx-1");
+        assert!(matches!(
+            armed.delete_if_unchanged("ns", "sbx-1", "7").await,
+            Err(StoreError::Conflict(_))
+        ));
+        assert!(armed.deleted.lock().expect("poisoned").is_empty());
     }
 }

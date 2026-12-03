@@ -426,3 +426,52 @@ fn filesystem_resume_to_running_is_shared_with_snapshot() {
     assert_eq!(phase, SandboxPhase::Running);
     assert_eq!(action, Action::ResumeToRunning);
 }
+
+#[test]
+fn resuming_resume_unschedulable_reparks_in_both_modes() {
+    // Design A4: an unschedulable resume returns to `Paused` in either mode.
+    for mode in [SNAP, FS] {
+        let r = transition(
+            SandboxPhase::Resuming,
+            Trigger::ResumeUnschedulable {
+                message: "0/1 nodes are available: 1 Insufficient cpu.".into(),
+            },
+            mode,
+        );
+        assert_eq!(
+            r,
+            Some((SandboxPhase::Paused, Action::ReparkUnschedulable)),
+            "mode {mode:?}"
+        );
+    }
+}
+
+#[test]
+fn paused_resume_unschedulable_redrives_the_repark() {
+    // Re-drive self-loop: a re-park whose Pod delete failed re-runs the delete.
+    for mode in [SNAP, FS] {
+        let r = transition(
+            SandboxPhase::Paused,
+            Trigger::ResumeUnschedulable {
+                message: "re-drive".into(),
+            },
+            mode,
+        );
+        assert_eq!(r, Some((SandboxPhase::Paused, Action::ReparkUnschedulable)));
+    }
+}
+
+#[test]
+fn resuming_pause_requested_is_still_absent_with_unschedulable_edge() {
+    for mode in [SNAP, FS] {
+        assert_eq!(
+            transition(SandboxPhase::Resuming, Trigger::PauseRequested, mode),
+            None
+        );
+    }
+}
+
+#[test]
+fn repark_unschedulable_action_label_is_stable() {
+    assert_eq!(Action::ReparkUnschedulable.label(), "repark_unschedulable");
+}

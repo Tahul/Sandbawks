@@ -150,6 +150,8 @@ spec:
             # see values.yaml `controller.restore`.)
             - name: SANDBAWKS_RESUME_SCHEDULE_DEADLINE_SECS
               value: {{ .Values.controller.restore.scheduleDeadlineSeconds | quote }}
+            - name: SANDBAWKS_RESUME_EVICTION_GRACE_SECS
+              value: {{ .Values.controller.restore.evictionGraceSeconds | quote }}
             - name: SANDBAWKS_RESUME_READY_DEADLINE_SECS
               value: {{ .Values.controller.restore.readyDeadlineSeconds | quote }}
             - name: SANDBAWKS_RESUME_MAX_RESTARTS

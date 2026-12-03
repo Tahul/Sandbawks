@@ -108,7 +108,8 @@ defaults to 300 seconds.
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `controller.restore.scheduleDeadlineSeconds` | `120` | How long a restore Pod can stay `Pending` (unscheduled) before the controller recreates it without a node pin (`SANDBAWKS_RESUME_SCHEDULE_DEADLINE_SECS`). |
+| `controller.restore.scheduleDeadlineSeconds` | `120` | How long a resume Pod can stay unscheduled before the controller abandons the resume and returns the sandbox to `Paused` with condition `ResumeBlocked` (`SANDBAWKS_RESUME_SCHEDULE_DEADLINE_SECS`). The sandbox's data is kept; the next connect retries. |
+| `controller.restore.evictionGraceSeconds` | `10` | How long a resume Pod the scheduler reports `Unschedulable` waits before the controller deletes one unclaimed member of the sandbox's own warm pool to free room (`SANDBAWKS_RESUME_EVICTION_GRACE_SECS`). |
 | `controller.restore.readyDeadlineSeconds` | `120` | How long a scheduled restore Pod can stay not ready before the controller treats the restore as stuck and recreates the Pod (`SANDBAWKS_RESUME_READY_DEADLINE_SECS`). |
 | `controller.restore.maxRestarts` | `5` | Maximum restore-Pod recreations before the sandbox moves to `Failed` with `failureReason` `resume_exhausted` (`SANDBAWKS_RESUME_MAX_RESTARTS`). |
 

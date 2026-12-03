@@ -792,9 +792,21 @@ In `dispatch`, after the closing `}` of the `Action::GcOrphanedPod => { ... }` a
 ```rust
         Action::ReparkUnschedulable => {
             // Resume-unschedulable design A4. The invariant-#1 patch already
-            // committed `Paused` and the `ResumeBlocked` condition, so if this
-            // delete fails the sandbox stays parked with a surviving Pod, and
-            // `repark_redrive_trigger` re-drives this arm on a later pass.
+            // committed `Paused` and the `ResumeBlocked` condition, so if the
+            // delete below fails the sandbox stays parked with a surviving
+            // Pod, and `repark_redrive_trigger` re-drives this arm on a later
+            // pass.
+            //
+            // Count the committed `Resuming -> Paused` transition here, before
+            // the fallible delete: `sandbox` is the pre-patch object, so only
+            // the first dispatch observes `Resuming`. A failed delete must not
+            // lose the count, because the re-drive observes `Paused` and is
+            // deliberately not counted.
+            if current_phase(sandbox) == SandboxPhase::Resuming {
+                crate::sandbox_recovery_metrics::record_recovery(
+                    crate::sandbox_recovery_metrics::RecoveryOutcome::ResumeReparked,
+                );
+            }
             // `delete_pod` treats a 404 as success and waits until the
             // apiserver confirms the Pod is gone.
             if let Some(pr) = new_status.pod_ref.as_deref().and_then(parse_pod_ref) {
@@ -813,18 +825,13 @@ In `dispatch`, after the closing `}` of the `Action::GcOrphanedPod => { ... }` a
             new_status.envd_address = None;
             new_status.assigned_node = None;
             new_status.pod_status = None;
-            // Count the re-park once, on the `Resuming → Paused` edge, and not
-            // again on each re-drive of a failed delete.
-            if current_phase(sandbox) == SandboxPhase::Resuming {
-                crate::sandbox_recovery_metrics::record_recovery(
-                    crate::sandbox_recovery_metrics::RecoveryOutcome::ResumeReparked,
-                );
-            }
             Ok(())
         }
 ```
 
-(No probe emits `ResumeUnschedulable` until Task 4. The dispatch arm is covered end to end by the Task 4 reconcile tests.)
+> **Corrected (issue #84, 2026-12-03).** Two changes to the dispatch arm above, from review of PR #95. (1) The `ResumeReparked` increment moved from after `delete_pod` to before it. The original placement lost the count when the first `delete_pod` failed, because the re-drive observes `Paused` and the `Resuming` guard then skips it. Counting before the fallible delete counts the committed `Resuming -> Paused` transition once, and the re-drive stays uncounted. (2) The arm is now covered by direct dispatch tests in Task 3 (`repark_dispatch_table_phase_by_delete_outcome`, `repark_dispatch_without_pod_ref_is_harmless`, `repark_counted_once_when_first_delete_fails_and_retry_succeeds` in `reconcile.rs` `mod tests`), observed through the `#[cfg(test)]` `sandbox_recovery_metrics::test_counts` tally. Task 4 tests exercise the arm through the reconcile loop but need not re-prove the counter placement.
+
+(No probe emits `ResumeUnschedulable` until Task 4.)
 
 - [ ] **Step 4: Run the tests and watch them pass.**
 
@@ -1463,6 +1470,8 @@ async fn restore_pod_pending_past_deadline_reparks_instead_of_recreating() {
     assert_eq!(adapter.deleted_pods(), vec!["sbx-1-old".to_owned()]);
 }
 ```
+
+> **Corrected (issue #85, 2026-12-03).** Replacing the test in (c) leaves the `rewind_resume_anchor` helper in `tests/reconcile.rs` with no caller, and `just check` (clippy `-D warnings`) rejects dead code. Delete that helper (and its doc comment) in the same edit. `tests/restore_config.rs` keeps its own copy, which stays in use.
 
 **(d)** In `crates/sandbawks-controller/tests/restore_config.rs`, this test now drives the deadline-independent "restore Pod went terminal" recovery. Make these edits:
 - Replace doc lines 7-10 (from `//! test closes the wiring gap` through `//! *overridden* number of restarts — not the default 5.`) with:
@@ -2354,6 +2363,8 @@ cargo test -p sandbawks-controller
 ```
 
 Expected: all pass.
+
+> **Corrected (issue #86, 2026-12-03).** The promotion test uses `FakeRuntimeAdapter::new("fake").with_scheduled_node("node-a")` (scheduled, Ready, serving) rather than the bare default, and a snapshot-mode twin (`snapshot_promotion_to_running_clears_resume_capacity_state`) was added so both persistence modes are tested directly. Both share `assert_promotion_clears_capacity_state` in `tests/resume_capacity.rs`. Extra unit tests cover the gate's never-parked, malformed-stamp and no-baseline branches and the helper's no-condition and `AwaitingCapacity`-only branches. The production code is as written above.
 
 - [ ] **Step 5: Commit.**
 
@@ -3656,6 +3667,14 @@ git commit -m "controller: evict one unclaimed same-pool member for an Unschedul
   -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
+> **Corrected (issue #88, 2026-12-03).** (1) Step 2's expectation that `cargo test --lib capacity_eviction` passes before Step 3 is wrong: `outcome_label_covers_every_variant` is in the same lib test binary and does not compile without `RecoveryOutcome::CapacityEviction`, so the first run fails to compile. Add the enum variant and its `label()` arm first, then the pure module's tests pass. (2) The production code is as written above. Direct tests were added for every branch the plan's tests left to code reading, in `tests/resume_capacity.rs`: `unschedulable_resume_without_pool_owner_evicts_nothing`, `failed_pool_list_evicts_nothing_then_retries`, `only_unbound_members_means_no_eviction`, `candidate_without_resource_version_is_skipped`, `other_template_member_is_not_evicted`; and in `reconcile.rs` `mod tests`, `seek_capacity_counts_only_effective_evictions` (observes the `capacity_eviction` counter via `test_counts`), and `successful_eviction_emits_a_normal_capacity_eviction_event` / `conflict_and_no_candidate_passes_emit_no_capacity_eviction_event` (a `tower_test` mock `kube::Client` in the reconcile context captures the Event POST). The list-failure test needs a new `FakeSandboxStore::arm_list_pool_members_failure(pool_name)` in `store.rs`. Later tasks need no change.
+
+> **Corrected (issue #88, review of PR #100, 2026-12-03).** Two fixes to the code above. (1) Selection compares **effective** Pod selectors, not stored Sandbox overrides: `resolve_pod_inputs` fills an absent `nodeSelector` from the template, and warm-pool members are minted with none, so comparing stored values rejected every member for a resume that explicitly named the template's selector and treated an inheriting resume as unconstrained. `capacity_eviction.rs` gained `inherits_template_node_selector` (also used by `resolve_pod_inputs` for `fill_node_selector`) and `effective_node_selector`; `node_selector_satisfied(candidate, wanted, has)` and `select_eviction_candidate(resuming, pool, members, template_selector)` take the resolved selectors, and `seek_capacity` reads the sandbox's template (a missing or unreadable template evicts nothing) between the terminating-member gate and selection. The subset rule is unchanged. Tests: `explicit_resume_selector_matching_the_template_evicts_inheriting_member`, `inheriting_resume_is_constrained_by_the_template_selector`, `differing_effective_selectors_do_not_evict`, `both_inheriting_the_template_selector_evicts`, `missing_template_evicts_nothing`, and the `capacity_eviction` unit tests `effective_selector_inherits_only_when_absent` and `selection_compares_effective_selectors`. (2) In the dispatch's `Ok(())` arm, `record_recovery` and `emit_event` now run right after the successful delete and **before** the `capacityEvictedMember` patch. With the patch first, a failing patch (`?`) returned before the counter and Event, and later passes saw the terminating member and never reached them. Tests: `failed_bookkeeping_patch_after_eviction_does_not_evict_again` now also asserts exactly one `CapacityEviction` Event, and `seek_capacity_counts_eviction_when_bookkeeping_patch_fails` (in `reconcile.rs` `mod tests`) asserts exactly one counter increment. Also, `reconcile.rs` unit tests that call `seek_capacity` directly now need a lenient `FakeSandboxTemplateStore` on the context.
+
+> **Corrected (issue #88, review of PR #100, round 2, 2026-12-03).** Supersedes part (1) of the note above. (1) Selectors come from the **actual Pods**, not today's template: both Pods may predate a template edit, so a template-derived "effective" selector can describe neither. `RuntimeAdapter` gained `pod_node_selector(&PodRef) -> Result<Option<BTreeMap>, RuntimeError>` (default `Ok(None)`; `PodAdapter` reads `spec.nodeSelector`; `FakeRuntimeAdapter` gained `with_pod_node_selector`, `with_missing_pod`, `with_pod_read_error`). `seek_capacity` reads the resume Pod's selector from `status.podRef` (unreadable: evict nothing) and walks `eviction_candidates_best_first`, reading each candidate's bound Pod (no podRef, 404 or error: skipped); the subset rule is unchanged. The template read, `inherits_template_node_selector`, `effective_node_selector` and `select_eviction_candidate` are gone, and `resolve_pod_inputs` is back to its original `fill_node_selector`. Tests: `template_change_after_resume_pod_creation_does_not_evict_a_cpu_member`, `member_pod_selector_superset_of_the_resume_pods_evicts`, `unconstrained_resume_pod_evicts_any_bound_member`, `unreadable_resume_pod_evicts_nothing`, `candidate_with_unreadable_pod_is_skipped_for_the_next`, adapter tests `pod_node_selector_*`. (2) Accounting is defined as **acknowledged evictions**. `SandboxStore::delete_if_unchanged` returns `DeleteOutcome::{Deleted, AlreadyGone}` (404 is `AlreadyGone`; 409 stays `StoreError::Conflict`); the counter and Event fire only on `Deleted`. A 404 between list and delete, and a lost response (unknown outcome), are not counted, nor is the retry that finds the member terminating. Tests: `member_gone_between_list_and_delete_is_not_counted_or_announced`, `lost_delete_response_does_not_evict_again` (now also asserts no Event on either pass), `seek_capacity_does_not_count_already_gone_or_unacknowledged_deletes`, and `delete_if_unchanged_maps_apiserver_statuses` in `tests/sandbox_store_kube.rs` (404 is `AlreadyGone`). `FakeSandboxStore::arm_vanish_before_delete` models the 404.
+
+> **Corrected (issue #103, 2026-12-03).** The test `node_selector_must_be_a_subset_of_the_candidates` named in Step 1 does not exist under that name. It shipped as two tests in `capacity_eviction.rs`: `selector_subset_rule` (the subset rule) and `candidates_are_ordered_youngest_first_then_by_name_and_skip_unbound` (ordering, name tie-break and skipping unbound members). Look for those names, not the plan's.
+
 ---
 
 ## Task 8: Pool refill hold
@@ -4202,6 +4221,8 @@ git commit -m "api: tell callers a re-parked sandbox has no capacity to resume" 
 - Modify: `site/src/content/docs/reference/custom-resources/sandbox.md`: status table at lines 425-451, condition types at lines 494-501.
 - Create: `changelog/20261203T120000Z-resume-unschedulable-capacity.md`.
 - Verify: `deploy/crds/sandboxes.sandbawks.dev.yaml`.
+
+> **Corrected (issue #91, 2026-12-03).** (1) CI's `chart-version-bump` check fails any PR that touches `deploy/helm/sandbawks` without changing `Chart.yaml` `version`, so this task also bumps `version` from 0.1.31 to 0.1.32 (`appVersion` stays: it names the image tag and moves only in release commits). (2) The `resumeParkedAt` doc says the controller withholds a resume while the stamp is "at or after" `lastActivityTimestamp`, matching `sandbox.rs`, not "newer than". (3) The `resumeLastAttempt` row in `sandbox.md` is reworded, because filesystem resumes now stamp it too (Task 2). (4) The changelog's Helm bullet also names the chart version.
 
 - [ ] **Step 1: Helm values.** In `values.yaml`:
 - Replace the `scheduleDeadlineSeconds` comment (the 3 lines starting `# \`SANDBAWKS_RESUME_SCHEDULE_DEADLINE_SECS\``) with:

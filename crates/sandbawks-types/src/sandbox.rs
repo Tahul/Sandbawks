@@ -1872,9 +1872,69 @@ pub struct SandboxStatus {
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub pod_status: Option<PodStatusSummary>,
 
+    /// RFC 3339 instant the controller last re-parked this sandbox because its
+    /// resume Pod could not be scheduled (resume-unschedulable design A4).
+    ///
+    /// While this is at or after [`Self::last_activity_timestamp`] the
+    /// controller withholds a new resume, so a `desiredPhase=Running` sandbox
+    /// doesn't loop through resumes that can't be placed. The API gateway's
+    /// `/connect` stamps fresher activity, which allows exactly one new attempt.
+    /// Cleared when a resume reaches `Running`.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub resume_parked_at: Option<String>,
+
+    /// Name of the warm-pool member the controller deleted to free capacity
+    /// for this sandbox's resume (resume-unschedulable design B3).
+    ///
+    /// Informational: it shows operators which member made room. The
+    /// controller doesn't read it; it holds further evictions while any pool
+    /// member is terminating. Cleared on promotion to `Running` and on re-park.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub capacity_evicted_member: Option<String>,
+
     /// Free-form conditions in the conventional Kubernetes style.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conditions: Vec<SandboxCondition>,
+}
+
+/// Condition type set to `"True"` when a resume was abandoned because no node
+/// had capacity for the resume Pod and the sandbox went back to `Paused`
+/// (resume-unschedulable design A4). Flipped to `"False"` on the next
+/// successful promotion to `Running`.
+pub const RESUME_BLOCKED_CONDITION: &str = "ResumeBlocked";
+
+/// Condition type set to `"True"` while a resume Pod is `Unschedulable` and the
+/// controller is trying to free capacity for it (design A3 and B). The owning
+/// warm pool holds its refills while any sandbox it owns carries this
+/// condition (design B4).
+pub const AWAITING_CAPACITY_CONDITION: &str = "AwaitingCapacity";
+
+/// Condition reason used on [`RESUME_BLOCKED_CONDITION`] and
+/// [`AWAITING_CAPACITY_CONDITION`] when the scheduler reports no capacity.
+pub const INSUFFICIENT_CAPACITY_REASON: &str = "InsufficientCapacity";
+
+impl SandboxStatus {
+    /// Whether `conditions` holds a condition of type `kind` with status
+    /// `"True"`.
+    ///
+    /// The controller never removes a condition. It "clears" one by flipping
+    /// its status to `"False"`, because an empty `conditions` array is skipped
+    /// when serialized and a merge patch would then leave the old entries in
+    /// place. So checking only for presence would be wrong.
+    ///
+    /// # Parameters
+    ///
+    /// - `kind`: the condition type to look up, for example
+    ///   [`RESUME_BLOCKED_CONDITION`].
+    ///
+    /// # Returns
+    ///
+    /// `true` only when a condition of that type exists with status `"True"`.
+    pub fn condition_is_true(&self, kind: &str) -> bool {
+        self.conditions
+            .iter()
+            .any(|c| c.kind == kind && c.status == "True")
+    }
 }
 
 /// Distilled projection of the backing Pod's observed phase, written by the

@@ -172,10 +172,16 @@ controller:
     # from its own process env (it runs as the containerd runtime handler, not a
     # Pod) and defaults to 300s. The knobs below are the controller-side
     # `Resuming` recovery loop, which is independent of that shim gate.
-    # `SANDBAWKS_RESUME_SCHEDULE_DEADLINE_SECS` — how long a restore Pod may sit
-    # Pending (unscheduled, no node had capacity) before the recovery loop
-    # recreates it unpinned so the scheduler re-attempts placement.
+    # `SANDBAWKS_RESUME_SCHEDULE_DEADLINE_SECS` — how long a resume Pod may stay
+    # unbound (no node had capacity) before the controller gives up on the
+    # resume and re-parks the sandbox in `Paused` (condition `ResumeBlocked`).
+    # Applies to both persistence modes. The next client connect retries.
     scheduleDeadlineSeconds: 120
+    # `SANDBAWKS_RESUME_EVICTION_GRACE_SECS` — how long a resume Pod the scheduler
+    # reports `Unschedulable` waits before the controller deletes one unclaimed
+    # member of the sandbox's own warm pool to make room (and holds that pool's
+    # refills while the resume waits).
+    evictionGraceSeconds: 10
     # `SANDBAWKS_RESUME_READY_DEADLINE_SECS` — how long a *scheduled* restore Pod
     # may stay not-Ready before the recovery loop treats the restore as wedged
     # and recreates it. The kind smoke tunes this down so the bounded-recovery

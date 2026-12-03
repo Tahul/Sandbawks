@@ -97,6 +97,10 @@ The action:
 - stamps `status.resumeParkedAt = now`;
 - emits a Warning event `ResumeUnschedulable` and increments a recovery metric.
 
+The `(Paused, ResumeUnschedulable)` self-loop that re-drives a failed Pod delete
+(see Error handling) emits a Warning event `ReparkCleanupRetried` instead, so
+the two cases are distinguishable.
+
 Nothing is staged in snapshot mode before the Pod is bound (`NodeAssigned`), so
 re-parking loses nothing in either mode.
 
@@ -160,10 +164,13 @@ still terminating and let a second eviction run early.
 (including claimed ones) and creates no new members while any of them is in
 phase `Resuming`, is not being deleted, and has `AwaitingCapacity=True`. The
 phase check means a stale condition on a sandbox that left `Resuming` some other
-way (for example folded to `Failed`) can't hold refills forever. The pool requeues on owned-Sandbox changes as it does
-today, so it refills as soon as the condition clears (the resume Pod got bound,
-or the sandbox re-parked). A refill member may then go `Pending`, which is the
-signal the autoscaler needs.
+way (for example folded to `Failed`) can't hold refills forever. The pool controller watches only Sandboxes
+labelled `WARM_POOL_LABEL`, and a claim removes that label, so a claimed
+sandbox's `AwaitingCapacity` clearing (the resume Pod got bound, or the sandbox
+re-parked) does not wake the pool. Refill resumes on the pool's next periodic
+pass, `WARM_POOL_REQUEUE` (10 s). The eviction's own delete of a labelled
+member does wake the pool. A prompt requeue is tracked in issue #104. A refill
+member may then go `Pending`, which is the signal the autoscaler needs.
 
 `AwaitingCapacity` is cleared on the first pass that finds the resume Pod bound,
 on promotion, and on re-park.
@@ -181,21 +188,34 @@ on promotion, and on re-park.
 
 - Probe or list errors: log at debug and retry on the next requeue (existing
   pattern); never fire a re-park or eviction on an unreadable state.
-- Delete 404 for an eviction candidate: treat it as already gone.
+- Delete 404 for an eviction candidate: already gone (removed by another actor
+  after the list). It is not an eviction performed here, so it is neither
+  counted nor announced.
 - Delete 409: skip; the claim won.
 - Delete transport error (outcome unknown) or a failed status patch after the
   delete: retry on requeue. If the delete did land, the member's
   `deletionTimestamp` blocks a second eviction (B3).
+- Accounting is "acknowledged evictions": the `capacity_eviction` counter and
+  the `CapacityEviction` Event fire once, right after the apiserver
+  acknowledges the delete (before the informational status patch, so a failed
+  patch cannot lose them). A 404 and a lost response (unknown outcome) are not
+  counted, and the retry that finds the member terminating does not count it
+  either. An unacknowledged eviction may therefore go uncounted; none is
+  counted twice.
 - Re-park `delete_pod` failure: status is patched before side effects (existing
   invariant), so the sandbox is already `Paused`. A self-loop edge
   `(Paused, ResumeUnschedulable) → (Paused, ReparkUnschedulable)` re-drives the
   delete on the next pass while a parked sandbox still has a `podRef`. This
   re-drive ranks above every desired-phase trigger (only a kill outranks it),
   so a fresh `/connect` that passes the A5 gate can't start a resume while the
-  old Pod still exists.
+  old Pod still exists. Each retry emits a Warning event `ReparkCleanupRetried`
+  on the Sandbox; the first re-park emitted `ResumeUnschedulable`.
 - Node match in B1 is approximated without reading Nodes: the member has an
-  assigned node and the resuming sandbox's `nodeSelector` is a subset of the
-  member's. Same pool and template makes this exact in practice.
+  assigned node and the resume Pod's `spec.nodeSelector` is a subset of the
+  member's bound Pod's. Both are read from the **actual Pods** (through their
+  `podRef`s), not re-derived from the template, which may have changed since
+  they were created. A candidate whose Pod can't be read is skipped; if the
+  resume Pod can't be read, nothing is evicted that pass.
 
 ## Testing
 
