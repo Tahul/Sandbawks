@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 521,
+  "next_claim_seq": 534,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "75d47460bea0dded237f933be2bd6d00567780fd32bb4e9e65e9f29bbd6ca4d5"
+    "mac": "a5de24beb99038798745896287c4ac97f52237445643145bec4a89a52cb6287f"
   },
-  "next_evidence_seq": 776,
+  "next_evidence_seq": 800,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "47a085f12684137c9486f693cc5b5000a1f33a73e5ec9eb9b00513267dbaa8aa"
+    "mac": "d7b0daf08cbbc1f74471b44b0b4e0e33c3247185a701944a1f3131df708be5dc"
   },
   "claims": [
     {
@@ -39075,6 +39075,1161 @@
       "seal": {
         "by": "server",
         "mac": "95897086db38228e845c1f0c4cb1f49c997c7ae5bddef987827875c976bfecc6"
+      }
+    },
+    {
+      "id": "CLM-0521",
+      "statement": "Issue #88 is delivered: same-pool capacity eviction candidate selection and dispatch work as the issue specifies",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/Sandbawks/issues/88",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/capacity_eviction.rs",
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:88"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0788",
+          "kind": "analysis",
+          "locator": "children of CLM-0521",
+          "summary": "Children cover selection, ordering, wait, rv-preconditioned delete, record, event, counter, AwaitingCapacity order, plan Task 7, gate and crdgen; all supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:57:24.818717153Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb931c9f60143ca0ff22eefb0422ece78e35b52db6b4e3ef4c13e7ad3e2fac7b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0788"
+          ],
+          "recorded_at": "2026-12-03T15:57:42.787849421Z",
+          "seal": {
+            "by": "server",
+            "mac": "c61ccbe81f6f134967966deac192e627bf06737a2d2ff89cf27971cb6f85a3fd"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:56:53.102122215Z",
+      "updated_at": "2026-12-03T15:57:42.787849421Z",
+      "seal": {
+        "by": "server",
+        "mac": "b2c5b38a5d05e2635d7e513aa816358e3af1035a292cd58cfd0814ffe367c5c8"
+      }
+    },
+    {
+      "id": "CLM-0522",
+      "statement": "eviction_candidates_best_first only returns members that are unclaimed (no claimed-at annotation), not deleting, labelled with the same pool, have the same templateRef, are not the resuming sandbox, and whose Pod is bound (status.assignedNode); seek_capacity deletes the first one whose bound Pod's actual spec.nodeSelector is a superset of the resume Pod's actual spec.nodeSelector (both read from the Pods, not the template), skips a candidate whose Pod cannot be read, and evicts nothing when the resume Pod cannot be read",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #88: 'candidates are unclaimed members of the same pool and template whose Pod is bound to a matching node'",
+      "derived_from": [
+        "CLM-0521"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/capacity_eviction.rs"
+      ],
+      "tags": [
+        "from-issue:88"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0776",
+          "kind": "test",
+          "locator": "capacity_eviction::tests (cargo test -p sandbawks-controller --lib capacity_eviction: 6 passed); just check merged log",
+          "summary": "is_eviction_candidate checks pool label, no claimed-at annotation, no deletionTimestamp, same templateRef, name != resuming; node_selector_satisfied requires assignedNode and a nodeSelector superset. excludes_claimed_foreign_pool_other_template_deleting_and_self, all_unbound_members_produce_no_eviction and node_selector_must_be_a_subset_of_the_candidates assert each rule. Node match is the documented approximation (assignedNode + selector superset).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/capacity_eviction.rs",
+              "lines": {
+                "start": 52,
+                "end": 91
+              },
+              "commit": "fb5268dac82fd237c19305825e661a959de028be"
+            }
+          },
+          "recorded_at": "2026-12-03T15:57:24.370824923Z",
+          "seal": {
+            "by": "server",
+            "mac": "6155497e8f34e65481d9690956359d32b526d40f6514b53d9b9951f1ae0694e9"
+          }
+        },
+        {
+          "id": "EVD-0789",
+          "kind": "test",
+          "locator": "capacity_eviction::tests::selection_compares_effective_selectors, ::effective_selector_inherits_only_when_absent; resume_capacity::explicit_resume_selector_matching_the_template_evicts_inheriting_member, inheriting_resume_is_constrained_by_the_template_selector, differing_effective_selectors_do_not_evict, both_inheriting_the_template_selector_evicts, missing_template_evicts_nothing",
+          "summary": "Selectors are resolved through inherits_template_node_selector (the rule resolve_pod_inputs also uses) before the subset check. Reconcile-level tests with a pool=gpu template: explicit matching resume evicts an inheriting member; an inheriting resume does not evict an opted-out member; differing effective selectors do not evict; a missing template evicts nothing. Seen failing first (2 failures) in target/i88-logs/review1-selector-fail.log; green in review1-just-check.log (1353 passed, 0 failed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/capacity_eviction.rs",
+              "lines": {
+                "start": 61,
+                "end": 145
+              },
+              "commit": "422e9525dd399cd442464f210921e4397313c9ab"
+            }
+          },
+          "recorded_at": "2026-12-03T16:02:42.372154103Z",
+          "seal": {
+            "by": "server",
+            "mac": "6aa12a02282a38bb9f9c4fb5598adf16e525bb8aa3dcd604da05864c267d870b"
+          }
+        },
+        {
+          "id": "EVD-0793",
+          "kind": "test",
+          "locator": "resume_capacity::template_change_after_resume_pod_creation_does_not_evict_a_cpu_member, member_pod_selector_superset_of_the_resume_pods_evicts, unconstrained_resume_pod_evicts_any_bound_member, unreadable_resume_pod_evicts_nothing, candidate_with_unreadable_pod_is_skipped_for_the_next; capacity_eviction::tests::selector_subset_rule",
+          "summary": "Selectors come from RuntimeAdapter::pod_node_selector on the resume Pod and each candidate's Pod; the template is not read. With a cpu template in place, a gpu resume Pod does not evict a cpu member; a superset member evicts; unreadable resume Pod evicts nothing; unreadable candidate is skipped for the next. Green in target/i88-logs/r2-just-check.log (1357 passed, 0 failed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/capacity_eviction.rs",
+              "commit": "f0bae20c63b59a37c0b1c03472cba92d3dc53777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:13:11.534919248Z",
+          "seal": {
+            "by": "server",
+            "mac": "50d83515c25e45bcb27a323a6bec6787725c2257e61072a1249e9f43b595edf0"
+          }
+        },
+        {
+          "id": "EVD-0798",
+          "kind": "test",
+          "locator": "crates/sandbawks-controller/src/capacity_eviction.rs:44-111; reconcile.rs:2292-2410 seek_capacity; pod_adapter.rs:3207; cargo test -p sandbawks-controller --test resume_capacity (32 passed); --lib capacity_eviction (7 passed)",
+          "summary": "Independent read at a22a748: is_eviction_candidate checks pool label, no claimed-at annotation, no deletionTimestamp, same template_ref, name present and != resuming; eviction_candidates_best_first adds status.assignedNode is_some. seek_capacity reads the resume Pod's selector via adapter.pod_node_selector (real impl does pods.get_opt and spec.node_selector; template is not consulted), returns without evicting on missing podRef, None, or Err; for each candidate it reads that member's Pod selector, skips on missing podRef/None/Err, and picks the first where node_selector_satisfied (wanted subset of has). Tests (run by me, all green): template_change_after_resume_pod_creation_does_not_evict_a_cpu_member, member_pod_selector_superset_of_the_resume_pods_evicts, unconstrained_resume_pod_evicts_any_bound_member, unreadable_resume_pod_evicts_nothing (missing and read-error), candidate_with_unreadable_pod_is_skipped_for_the_next (404 Pod and no podRef), plus unit tests for each exclusion. Minor gap: a candidate-only read error (Err) is not tested separately from the resume-Pod error, but the code path is a plain skip.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2330,
+                "end": 2410
+              },
+              "commit": "a22a748b49375beb5f469b56e057e3a5b16dae0b"
+            }
+          },
+          "recorded_at": "2026-12-03T16:15:05.159348951Z",
+          "seal": {
+            "by": "server",
+            "mac": "54771f02998173580f04d988eddbe6a542f4625639f271e32a4cf0bde2983856"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code implements every listed criterion; unit tests isolate each exclusion. Node match is the documented approximation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0776"
+          ],
+          "recorded_at": "2026-12-03T15:57:42.824367Z",
+          "seal": {
+            "by": "server",
+            "mac": "077eb075ffeabc6ee782f891c90c5f3e1cf9aaf6b3f3192fb0839445fd1ef8d1"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Effective selectors compared; reconcile-level regression tests cover inheritance both ways.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0789"
+          ],
+          "recorded_at": "2026-12-03T16:02:48.610030148Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea38dc4309ce78be022b8aa169c2be00335aecc551a9871a73c409214074bcca"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Code and tests I ran at a22a748 match every clause: filter criteria, assignedNode requirement, selectors read from actual Pods via pod_node_selector (template not consulted), unreadable candidate skipped, unreadable resume Pod evicts nothing.",
+          "auditor": "claude-sonnet-5-5-auditor",
+          "evidence_ids": [
+            "EVD-0798",
+            "EVD-0793"
+          ],
+          "recorded_at": "2026-12-03T16:15:09.620051770Z",
+          "seal": {
+            "by": "server",
+            "mac": "c7ac113b7c027e2d4f6cd3dec12707298cea536f00cc3f1999e877f676f73fc9"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:56:53.102122215Z",
+      "updated_at": "2026-12-03T16:15:09.620051770Z",
+      "seal": {
+        "by": "server",
+        "mac": "81bfb83668a6fbae0cbdc5ba84723050eb9ca6e20f6b2687f8f64c3fcacba4b5"
+      }
+    },
+    {
+      "id": "CLM-0523",
+      "statement": "Among eligible members eviction_candidates_best_first orders youngest by creationTimestamp first, ties broken by smallest name",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #88: 'youngest first'",
+      "derived_from": [
+        "CLM-0521"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/capacity_eviction.rs"
+      ],
+      "tags": [
+        "from-issue:88"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0777",
+          "kind": "test",
+          "locator": "capacity_eviction::tests::picks_youngest_bound_member_and_never_an_unbound_one, ::breaks_ties_between_bound_members_by_name",
+          "summary": "Selection uses max_by on creationTimestamp then reversed name compare; tests assert the youngest bound member beats an older one and a younger unbound one, and equal timestamps pick name a over b.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/capacity_eviction.rs",
+              "lines": {
+                "start": 112,
+                "end": 133
+              },
+              "commit": "fb5268dac82fd237c19305825e661a959de028be"
+            }
+          },
+          "recorded_at": "2026-12-03T15:57:24.412203307Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7b5bb94c56134c659b6a700e0f4532bbc2b00847201b926211882a85f8dd315"
+          }
+        },
+        {
+          "id": "EVD-0794",
+          "kind": "test",
+          "locator": "capacity_eviction::tests::candidates_are_ordered_youngest_first_then_by_name_and_skip_unbound",
+          "summary": "eviction_candidates_best_first returns [young, a, b, old] for the fixture: youngest first, name tie-break, unbound excluded.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/capacity_eviction.rs",
+              "commit": "f0bae20c63b59a37c0b1c03472cba92d3dc53777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:13:11.638645997Z",
+          "seal": {
+            "by": "server",
+            "mac": "49191982fb29c17a66905755db6ca852635f1d8483e43d39523a500a02c4d0a4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ordering code plus two passing tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0777"
+          ],
+          "recorded_at": "2026-12-03T15:57:42.867617511Z",
+          "seal": {
+            "by": "server",
+            "mac": "c42d16d7efffccf6482b2e3b270c18b43a2113f63ba213be9c7a49dfe7ca9ab8"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ordering test on the renamed function.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0794"
+          ],
+          "recorded_at": "2026-12-03T16:13:27.622382046Z",
+          "seal": {
+            "by": "server",
+            "mac": "d9d79c9a0774a0a7537afb6f9c68dc1b629f79ab1d73af4fd8bbc41c26490aae"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:56:53.102122215Z",
+      "updated_at": "2026-12-03T16:13:27.622382046Z",
+      "seal": {
+        "by": "server",
+        "mac": "7300b555e1ceab39b707d89d65ace88aa84b810a84642a6bf9d5efdbeebccdf1"
+      }
+    },
+    {
+      "id": "CLM-0524",
+      "statement": "seek_capacity does not delete anything while any member of the resuming sandbox's pool has a deletionTimestamp",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #88: 'seek_capacity waits while any pool member is terminating'; design B3",
+      "derived_from": [
+        "CLM-0521"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs",
+        "crates/sandbawks-controller/tests/resume_capacity.rs"
+      ],
+      "tags": [
+        "from-issue:88"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0778",
+          "kind": "test",
+          "locator": "resume_capacity::terminating_pool_member_blocks_eviction_without_bookkeeping, one_eviction_at_a_time_until_the_evicted_member_is_gone, failed_bookkeeping_patch_after_eviction_does_not_evict_again, lost_delete_response_does_not_evict_again",
+          "summary": "seek_capacity returns before candidate selection when any listed member has a deletionTimestamp (reconcile.rs 2326-2339). Tests assert no delete with a terminating member with and without bookkeeping, and no second delete until finish_deletion.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2326,
+                "end": 2339
+              },
+              "commit": "fb5268dac82fd237c19305825e661a959de028be"
+            }
+          },
+          "recorded_at": "2026-12-03T15:57:24.452929710Z",
+          "seal": {
+            "by": "server",
+            "mac": "aebefce52985f1c45b7ac2e6bab599c176cba772d113ac4c2d7a6057c1c4b7d9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Early return precedes selection and delete; tests assert no delete.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0778"
+          ],
+          "recorded_at": "2026-12-03T15:57:42.918968998Z",
+          "seal": {
+            "by": "server",
+            "mac": "2942ed4768f7100e6df3aaa0a22bd87c5fb39ece0ed8bc8a739d9613e1d9cd76"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:56:53.102122215Z",
+      "updated_at": "2026-12-03T15:57:42.918968998Z",
+      "seal": {
+        "by": "server",
+        "mac": "0a6d83504470172d0ac13265b534e4f89e29a58202e2a0b983c727743d24d4f6"
+      }
+    },
+    {
+      "id": "CLM-0525",
+      "statement": "seek_capacity deletes the chosen member via delete_if_unchanged with the resourceVersion from the list, and a 409 conflict skips the eviction without error",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #88: 'deletes the chosen member with its listed resourceVersion'; design B2",
+      "derived_from": [
+        "CLM-0521"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs",
+        "crates/sandbawks-controller/tests/resume_capacity.rs"
+      ],
+      "tags": [
+        "from-issue:88"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0779",
+          "kind": "test",
+          "locator": "resume_capacity::eviction_skips_a_member_claimed_meanwhile; unschedulable_claimed_resume_evicts_youngest_bound_pool_member",
+          "summary": "The listed resourceVersion is cloned from the candidate and passed to delete_if_unchanged; StoreError::Conflict is skipped with Ok. The fake only deletes when the passed rv equals the stored one, so the happy path proves the listed rv is used; the conflict test asserts Ok, AwaitingCapacity true, capacityEvictedMember None and the member still present.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2345,
+                "end": 2392
+              },
+              "commit": "fb5268dac82fd237c19305825e661a959de028be"
+            }
+          },
+          "recorded_at": "2026-12-03T15:57:24.493860944Z",
+          "seal": {
+            "by": "server",
+            "mac": "eea6a56c798840fa19ffeeca2095145762ec18d93c79e9b5bf48ebe4bccc5457"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Listed rv is passed as the precondition; Conflict skips without error, tested.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0779"
+          ],
+          "recorded_at": "2026-12-03T15:57:42.960141012Z",
+          "seal": {
+            "by": "server",
+            "mac": "965b1d15e38b4e5ce1e3234bfec301058a00111086f00694f0fd80fff94a275e"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:56:53.102122215Z",
+      "updated_at": "2026-12-03T15:57:42.960141012Z",
+      "seal": {
+        "by": "server",
+        "mac": "5000f6a513d9fb5cb44c316e5c2897bc97410012ba6f37f5b8c2cd1e20ab2f4b"
+      }
+    },
+    {
+      "id": "CLM-0526",
+      "statement": "After a successful eviction delete, seek_capacity records the evicted member name in status.capacityEvictedMember",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #88: 'records capacityEvictedMember'",
+      "derived_from": [
+        "CLM-0521"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs",
+        "crates/sandbawks-controller/tests/resume_capacity.rs"
+      ],
+      "tags": [
+        "from-issue:88"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0780",
+          "kind": "test",
+          "locator": "resume_capacity::unschedulable_claimed_resume_evicts_youngest_bound_pool_member",
+          "summary": "Asserts the stored status has capacity_evicted_member == Some(\"sbx-p-young\") after reconcile; the conflict test asserts None.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
+              "lines": {
+                "start": 604,
+                "end": 646
+              },
+              "commit": "fb5268dac82fd237c19305825e661a959de028be"
+            }
+          },
+          "recorded_at": "2026-12-03T15:57:24.533323043Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f7caa2007d83179ce7933349561611e6af97a5e2810a40ffc6582ddc15697a0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts the stored status carries the evicted name.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0780"
+          ],
+          "recorded_at": "2026-12-03T15:57:42.998525787Z",
+          "seal": {
+            "by": "server",
+            "mac": "d42317b99b57a93abf01e1e3eb865fa5c4a657be01a0355950d22beaff140f0c"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:56:53.102122215Z",
+      "updated_at": "2026-12-03T15:57:42.998525787Z",
+      "seal": {
+        "by": "server",
+        "mac": "573ab1dba1b21fb99263d2a4288ba8ad644bb7559834ecaf7d394fdb8b45c54c"
+      }
+    },
+    {
+      "id": "CLM-0527",
+      "statement": "After an acknowledged eviction delete (DeleteOutcome::Deleted), seek_capacity emits exactly one Normal Event with reason CapacityEviction naming the member, even when the following capacityEvictedMember status patch fails; it emits none on a 409, on a 404 (AlreadyGone), on a lost delete response, or when nothing is evictable",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #88: 'emits a CapacityEviction event'",
+      "derived_from": [
+        "CLM-0521"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs",
+        "crates/sandbawks-controller/tests/resume_capacity.rs"
+      ],
+      "tags": [
+        "from-issue:88"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0781",
+          "kind": "test",
+          "locator": "resume_capacity::successful_eviction_emits_a_normal_capacity_eviction_event, conflict_and_no_candidate_passes_emit_no_capacity_eviction_event",
+          "summary": "A tower_test mock kube::Client in the reconcile context captures the Event POST; after a successful eviction exactly one body has reason CapacityEviction, type Normal, naming sbx-p-young; conflict and no-candidate passes capture none.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
+              "lines": {
+                "start": 970,
+                "end": 1018
+              },
+              "commit": "fb5268dac82fd237c19305825e661a959de028be"
+            }
+          },
+          "recorded_at": "2026-12-03T15:57:24.568622978Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba19b00967b239556a926c1270a541d19d66cfb134cdb8ab28d27999a65d1149"
+          }
+        },
+        {
+          "id": "EVD-0790",
+          "kind": "test",
+          "locator": "resume_capacity::failed_bookkeeping_patch_after_eviction_does_not_evict_again",
+          "summary": "With the bookkeeping patch armed to fail, the failing pass still publishes exactly one CapacityEviction Event naming sbx-p-young (captured by a mock kube client), and the retry pass publishes none. Event and counter now precede the patch in the Ok arm. Failed before the fix (review1-all-fail.log), passes in review1-just-check.log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
+              "lines": {
+                "start": 716,
+                "end": 775
+              },
+              "commit": "422e9525dd399cd442464f210921e4397313c9ab"
+            }
+          },
+          "recorded_at": "2026-12-03T16:02:42.407036273Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d8b1ad45569bba40f5eb5db3a2b2bcddb3dc6723ae194cb08b04b4ad98cfce1"
+          }
+        },
+        {
+          "id": "EVD-0795",
+          "kind": "test",
+          "locator": "resume_capacity::member_gone_between_list_and_delete_is_not_counted_or_announced, lost_delete_response_does_not_evict_again",
+          "summary": "With a mock kube client capturing Event POSTs: a 404 between list and delete emits no CapacityEviction Event; a lost delete response emits none on the first pass or the retry. Event emission is only in the DeleteOutcome::Deleted arm.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
+              "commit": "f0bae20c63b59a37c0b1c03472cba92d3dc53777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:13:11.674249813Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a37ffeaddf849e3026cdbfe24bb398882c64c648d734419724704b18c25b339"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Event observed through a mock kube client on success; none on 409 or no candidate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0781"
+          ],
+          "recorded_at": "2026-12-03T15:57:43.062330535Z",
+          "seal": {
+            "by": "server",
+            "mac": "b0291ce285c640b8989ecb5fafb8a62cead9be230555c7148f381643af347c42"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Exactly one Event even when the bookkeeping patch fails.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0790",
+            "EVD-0781"
+          ],
+          "recorded_at": "2026-12-03T16:02:48.644575817Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae56dde00cef37166865fd791efde87fcf062a4152eb90a2339bff079b31ffc0"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Event only on an acknowledged delete; 404 and lost response emit none; bookkeeping failure still emits once (EVD-0790).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0795",
+            "EVD-0790"
+          ],
+          "recorded_at": "2026-12-03T16:13:27.655346903Z",
+          "seal": {
+            "by": "server",
+            "mac": "75113a9c701aa5b17b81804539172edd0f86500f07f3fd5871fa5b9870046e79"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:56:53.102122215Z",
+      "updated_at": "2026-12-03T16:13:27.655346903Z",
+      "seal": {
+        "by": "server",
+        "mac": "4a91c350c43d1912925d4164941859e4fafdf4cc620ac65f18561e750092d1e4"
+      }
+    },
+    {
+      "id": "CLM-0528",
+      "statement": "seek_capacity increments the capacity_eviction recovery counter exactly once per acknowledged delete (DeleteOutcome::Deleted), even when the following capacityEvictedMember status patch fails, and not on a 409, a 404 (AlreadyGone), a lost delete response (nor on the retry that finds the member terminating), or when nothing is evictable",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #88: 'counts it'",
+      "derived_from": [
+        "CLM-0521"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs",
+        "crates/sandbawks-controller/src/sandbox_recovery_metrics.rs"
+      ],
+      "tags": [
+        "from-issue:88"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0782",
+          "kind": "test",
+          "locator": "reconcile::tests::seek_capacity_counts_only_effective_evictions; sandbox_recovery_metrics::tests::outcome_label_covers_every_variant",
+          "summary": "Counter unchanged after a 409 pass and +1 after a successful eviction on a fresh store; record_recovery(CapacityEviction) is only in the Ok arm; the label test asserts \"capacity_eviction\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 6656,
+                "end": 6715
+              },
+              "commit": "fb5268dac82fd237c19305825e661a959de028be"
+            }
+          },
+          "recorded_at": "2026-12-03T15:57:24.601840566Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6469859c488283433bcbe88a42f1a95418e7bf4c4376797990f3d28663ce569"
+          }
+        },
+        {
+          "id": "EVD-0791",
+          "kind": "test",
+          "locator": "reconcile::tests::seek_capacity_counts_eviction_when_bookkeeping_patch_fails; seek_capacity_counts_only_effective_evictions",
+          "summary": "With the bookkeeping patch armed to fail, seek_capacity returns an error but the capacity_eviction counter is +1; a retry pass (member terminating) leaves it at +1. The 409 pass counts none. Failed before the fix (review1-bookkeeping-fail.log), passes in review1-just-check.log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 6759,
+                "end": 6830
+              },
+              "commit": "422e9525dd399cd442464f210921e4397313c9ab"
+            }
+          },
+          "recorded_at": "2026-12-03T16:02:42.439649555Z",
+          "seal": {
+            "by": "server",
+            "mac": "45ed593e12bc5e70f1e6ce2d178185f55223ee487c6e0f89947152f6127b7dc9"
+          }
+        },
+        {
+          "id": "EVD-0796",
+          "kind": "test",
+          "locator": "reconcile::tests::seek_capacity_does_not_count_already_gone_or_unacknowledged_deletes, seek_capacity_counts_eviction_when_bookkeeping_patch_fails; tests/sandbox_store_kube.rs::delete_if_unchanged_maps_apiserver_statuses",
+          "summary": "Counter unchanged across two passes for a 404 (AlreadyGone) and for a lost response; still +1 exactly once when the bookkeeping patch fails; the kube store maps 404 to AlreadyGone and 200 to Deleted. Passes in r2-just-check.log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "commit": "f0bae20c63b59a37c0b1c03472cba92d3dc53777"
+            }
+          },
+          "recorded_at": "2026-12-03T16:13:11.713118310Z",
+          "seal": {
+            "by": "server",
+            "mac": "da763e97befcc727b58d18311437dae7748e6b6c8d613af1c9e8b82bfc2436d3"
+          }
+        },
+        {
+          "id": "EVD-0799",
+          "kind": "test",
+          "locator": "reconcile.rs:2412-2470 seek_capacity delete match; store.rs:394-401 and 615-; cargo test -p sandbawks-controller --lib seek_capacity (3 passed); --test sandbox_store_kube delete_if_unchanged (2 passed)",
+          "summary": "Independent read at a22a748: record_recovery(CapacityEviction) appears only in the Ok(DeleteOutcome::Deleted) arm, before the capacityEvictedMember patch (which uses ? afterwards), so a failing patch still leaves the count. AlreadyGone, Err(Conflict) and Err(other, including transport errors for a lost response) arms do not count; early returns (no candidate, terminating member) never reach it. KubeSandboxStore maps 200 to Deleted, 404 to AlreadyGone, 409 to Conflict, others to Kube error (test delete_if_unchanged_maps_apiserver_statuses). Fake store models lost response as a delete that takes effect but returns Err(Kube); the retry then sees a terminating member and returns early. Ran the three seek_capacity tests: 409 pass +0 then +1 on success; patch-failure +1 once, retry still +1; 404 and lost response +0 on both passes. All green.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2412,
+                "end": 2470
+              },
+              "commit": "a22a748b49375beb5f469b56e057e3a5b16dae0b"
+            }
+          },
+          "recorded_at": "2026-12-03T16:15:05.209508862Z",
+          "seal": {
+            "by": "server",
+            "mac": "305136915ba722f1a59031a70bf9336ad2ac9764ebd4ad20fc63ee700203a854"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counter test: no increment on conflict, +1 on success.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0782"
+          ],
+          "recorded_at": "2026-12-03T15:57:43.102416376Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7400c843e55ea892c489dfd5bc9ef24908fe22f852ff496f12aa981568bc114"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Counted once per effective delete including when the patch fails.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0791"
+          ],
+          "recorded_at": "2026-12-03T16:02:48.678182453Z",
+          "seal": {
+            "by": "server",
+            "mac": "3536926c939a78777c6632f35f1a0c69c4a2adbfde7e0fcbc36689ea755bb7a7"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The counter call sits only in the DeleteOutcome::Deleted arm ahead of the fallible patch; 404, 409, other errors (lost response) and early returns never count; tests I ran confirm each case and the kube store status mapping.",
+          "auditor": "claude-sonnet-5-5-auditor",
+          "evidence_ids": [
+            "EVD-0799",
+            "EVD-0796"
+          ],
+          "recorded_at": "2026-12-03T16:15:09.649921086Z",
+          "seal": {
+            "by": "server",
+            "mac": "c63af2a4929ea0e1f9ebc2d38e0ac3b921d9597c2926aab6ca40e9de9fcaecea"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:56:53.102122215Z",
+      "updated_at": "2026-12-03T16:15:09.649921086Z",
+      "seal": {
+        "by": "server",
+        "mac": "f5ddf90521a0bc1b9e47b6771dff91d81de9da775cae15bf6df951bb92757c68"
+      }
+    },
+    {
+      "id": "CLM-0529",
+      "statement": "seek_capacity sets AwaitingCapacity=True before any delete, and does nothing further when the sandbox has no controller SandboxWarmPool owner",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: 'sets AwaitingCapacity before any delete; no-op without a pool owner'",
+      "derived_from": [
+        "CLM-0521"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:88",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0783",
+          "kind": "test",
+          "locator": "resume_capacity::unschedulable_claimed_resume_evicts_youngest_bound_pool_member, unschedulable_resume_without_pool_owner_evicts_nothing",
+          "summary": "Code patches AwaitingCapacity (reconcile.rs 2292-2305) before the warm_pool_owner check and any delete; tests assert AwaitingCapacity true with an eviction, and no deletes and no capacityEvictedMember without a pool owner.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2292,
+                "end": 2316
+              },
+              "commit": "fb5268dac82fd237c19305825e661a959de028be"
+            }
+          },
+          "recorded_at": "2026-12-03T15:57:24.641903357Z",
+          "seal": {
+            "by": "server",
+            "mac": "340053031f989c8f1ab3ecc6170693bcd9c61cef7a17c33ef0523e34e84012f1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code order and tests confirm.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0783"
+          ],
+          "recorded_at": "2026-12-03T15:57:43.142551827Z",
+          "seal": {
+            "by": "server",
+            "mac": "94674eac396fe1c833c98a6fe23983b72f7e80ae88497bc6ac69c62b04bcd5e2"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:56:53.102122215Z",
+      "updated_at": "2026-12-03T15:57:43.142551827Z",
+      "seal": {
+        "by": "server",
+        "mac": "e34a912818e372cd405e511d6576ebbc6d3d361fb5ee05b8ae3fe5da2768655d"
+      }
+    },
+    {
+      "id": "CLM-0530",
+      "statement": "Every step of plan Task 7 in docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md is complete and its tests pass",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #88 'Done when'",
+      "derived_from": [
+        "CLM-0521"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md",
+        "crates/sandbawks-controller/tests/resume_capacity.rs"
+      ],
+      "tags": [
+        "from-issue:88"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0784",
+          "kind": "analysis",
+          "locator": "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md Task 7 Corrected note; cargo test --test resume_capacity (26 passed in the merged just check log)",
+          "summary": "Plan Task 7 artifacts (capacity_eviction.rs, enum variant, seek_capacity, tests) exist and pass in the merged just check; the plan carries a dated Corrected note inside Task 7 listing the extra tests. Production code matches the plan's code block (applied from it).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "Corrected \\(issue #88",
+              "scope": [
+                "docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md"
+              ],
+              "hits": 1,
+              "commit": "fb5268dac82fd237c19305825e661a959de028be"
+            }
+          },
+          "recorded_at": "2026-12-03T15:57:24.688459238Z",
+          "seal": {
+            "by": "server",
+            "mac": "98e81169eba8dc3cfe6997ff4508e7fab1277877da79f803a6fc95bc07def135"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Artifacts present, tests pass in the merged gate, correction note inside Task 7.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0784"
+          ],
+          "recorded_at": "2026-12-03T15:57:43.184884625Z",
+          "seal": {
+            "by": "server",
+            "mac": "50accfc47895b6beda79ca2ace97b0523cbbce91e25802758218c4ca9dc260aa"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:56:53.102122215Z",
+      "updated_at": "2026-12-03T15:57:43.184884625Z",
+      "seal": {
+        "by": "server",
+        "mac": "60a7c60101281d081761941a01e8f1f26d61207ed1e4e0874e03b38444d294d4"
+      }
+    },
+    {
+      "id": "CLM-0531",
+      "statement": "`just check` passes on the round-2 review-fix head with 1357 tests passed, 0 failed",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'just check passed: 1345 passed, 0 failed (log target/i88-logs/just-check-merged.log)'",
+      "derived_from": [
+        "CLM-0521"
+      ],
+      "artifacts": [
+        "target/i88-logs/just-check-merged.log"
+      ],
+      "tags": [
+        "from-issue:88",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0785",
+          "kind": "log",
+          "locator": "target/i88-logs/just-check-merged.log (exit 0; sum of 'test result' lines: 1345 passed, 0 failed)",
+          "summary": "just check run under the shared gate lock on merged HEAD fb5268d exited 0; the passed and failed fields of every test result line sum to 1345 and 0.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:57:24.721052085Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9346b2d185a63ff5b6a6f8d2a3ce74a571bfdcb0034591c4c63b1ae787da0af"
+          }
+        },
+        {
+          "id": "EVD-0792",
+          "kind": "log",
+          "locator": "target/i88-logs/review1-just-check.log (exit 0; sum of 'test result' lines: 1353 passed, 0 failed)",
+          "summary": "just check under the shared gate lock on the review-fix head exited 0; the passed and failed fields of every test result line sum to 1353 and 0.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T16:02:42.467477808Z",
+          "seal": {
+            "by": "server",
+            "mac": "35ca70b90b5029ec5d325443c58a9c4e04fd20cbbd85bf43daf710fc7b82518c"
+          }
+        },
+        {
+          "id": "EVD-0797",
+          "kind": "log",
+          "locator": "target/i88-logs/r2-just-check.log (exit 0; sum of 'test result' lines: 1357 passed, 0 failed)",
+          "summary": "just check under the shared gate lock on the round-2 head exited 0; passed and failed fields sum to 1357 and 0.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T16:13:11.747593103Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c9c235e355861fc274e780c15446f915dbe0fdcd1291461ff2e30bb698c1a11"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Merged-head log sums to 1345 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0785"
+          ],
+          "recorded_at": "2026-12-03T15:57:43.222653358Z",
+          "seal": {
+            "by": "server",
+            "mac": "702626eac075ad901b0bb7f880aac4188baf08fbe42eff9c1abe6da5bca7eeb1"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Review-fix head log sums to 1353 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0792"
+          ],
+          "recorded_at": "2026-12-03T16:02:48.711380046Z",
+          "seal": {
+            "by": "server",
+            "mac": "375b7280a0a995a6f0f0e96f00e788d8c238844c6c76357ccd40aad2885c68c2"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Round-2 head log sums to 1357 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0797"
+          ],
+          "recorded_at": "2026-12-03T16:13:27.693485818Z",
+          "seal": {
+            "by": "server",
+            "mac": "06a49492b5bb23d5dfe097cff5e5777c94fc78a75d055394f97ddfcbf9448e22"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:56:53.102122215Z",
+      "updated_at": "2026-12-03T16:13:27.693485818Z",
+      "seal": {
+        "by": "server",
+        "mac": "887cb8b098715f702f7b0a9d5a835c44cd787de9ce1677ed4d02f9e2deda91cb"
+      }
+    },
+    {
+      "id": "CLM-0532",
+      "statement": "`cargo run -p sandbawks-types --bin crdgen -- deploy/crds` leaves no diff",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #88 'Done when'; PR body: 'left no diff'",
+      "derived_from": [
+        "CLM-0521"
+      ],
+      "artifacts": [
+        "deploy/crds"
+      ],
+      "tags": [
+        "from-issue:88",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0786",
+          "kind": "demonstration",
+          "locator": "cargo run -q -p sandbawks-types --bin crdgen -- deploy/crds; git status --short (empty) at fb5268d",
+          "summary": "Ran crdgen on the merged HEAD after the gate; git status showed no changes.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:57:24.758501357Z",
+          "seal": {
+            "by": "server",
+            "mac": "f833b2449d48a25709945e3cd3e71f93cb01b688245dcee4163f3dfb2d3f9e72"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "crdgen rerun left no diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0786"
+          ],
+          "recorded_at": "2026-12-03T15:57:43.268347207Z",
+          "seal": {
+            "by": "server",
+            "mac": "214e9de4627a69e68fca324e4a12055ac6414d7078ca815062c02dc09ff5cf99"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:56:53.102122215Z",
+      "updated_at": "2026-12-03T15:57:43.268347207Z",
+      "seal": {
+        "by": "server",
+        "mac": "f6e637bbc8e26e33186751d7204f78ff4390da9b4f004d4fa4f2497551be2974"
+      }
+    },
+    {
+      "id": "CLM-0533",
+      "statement": "The new tests were seen failing before the implementation: 4 integration tests failed, and the lib tests did not compile without the RecoveryOutcome::CapacityEviction variant",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: tests seen failing first",
+      "derived_from": [
+        "CLM-0521"
+      ],
+      "artifacts": [
+        "target/i88-logs/step2-integration-fail-full.log",
+        "target/i88-logs/step2-lib-compile-fail.log"
+      ],
+      "tags": [
+        "from-issue:88",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0787",
+          "kind": "log",
+          "locator": "target/i88-logs/step2-integration-fail-full.log (15 passed; 4 failed); step2-lib-compile-fail.log (E0599 no variant CapacityEviction)",
+          "summary": "Full log lists FAILED for unschedulable_claimed_resume_evicts_youngest_bound_pool_member, one_eviction_at_a_time_until_the_evicted_member_is_gone, failed_bookkeeping_patch_after_eviction_does_not_evict_again and lost_delete_response_does_not_evict_again; the lib log shows E0599 for the missing variant. Logs are author-produced.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:57:24.789384078Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd7728965f02dbd6586f1a85787ba43a1bf42b45b1bb8123bf7af7b36e8838b4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Logs show 4 integration failures and the lib compile error.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0787"
+          ],
+          "recorded_at": "2026-12-03T15:57:43.307396025Z",
+          "seal": {
+            "by": "server",
+            "mac": "282dff6d07628a6e9bc2b5fe0fc5212716b287056f19bc0b936a61a96c7ece03"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T15:56:53.102122215Z",
+      "updated_at": "2026-12-03T15:57:43.307396025Z",
+      "seal": {
+        "by": "server",
+        "mac": "2b73526fefb8a0422c48349f245c53f2381a914dd3faaeeb9cc4f1edf9948e40"
       }
     }
   ]

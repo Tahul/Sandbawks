@@ -98,6 +98,17 @@ pub struct FakeRuntimeAdapter {
     /// When `true`, [`RuntimeAdapter::delete_pod`] returns an `Err` and records
     /// nothing. Set via [`FakeRuntimeAdapter::with_delete_pod_error`].
     delete_pod_fails: bool,
+    /// `spec.nodeSelector` per Pod name for [`RuntimeAdapter::pod_node_selector`].
+    /// Pods not listed report an empty selector. Set via
+    /// [`FakeRuntimeAdapter::with_pod_node_selector`].
+    pod_node_selectors:
+        std::collections::HashMap<String, std::collections::BTreeMap<String, String>>,
+    /// Pod names that report as nonexistent (`Ok(None)`). Set via
+    /// [`FakeRuntimeAdapter::with_missing_pod`].
+    missing_pods: std::collections::HashSet<String>,
+    /// When `true`, [`RuntimeAdapter::pod_node_selector`] fails transiently.
+    /// Set via [`FakeRuntimeAdapter::with_pod_read_error`].
+    pod_read_fails: bool,
 }
 
 impl FakeRuntimeAdapter {
@@ -118,7 +129,40 @@ impl FakeRuntimeAdapter {
             pod_status_summary: None,
             deleted_pods: Mutex::new(Vec::new()),
             delete_pod_fails: false,
+            pod_node_selectors: std::collections::HashMap::new(),
+            missing_pods: std::collections::HashSet::new(),
+            pod_read_fails: false,
         }
+    }
+
+    /// Give the Pod named `pod_name` the `nodeSelector` `selector`, as read by
+    /// [`RuntimeAdapter::pod_node_selector`].
+    pub fn with_pod_node_selector(
+        mut self,
+        pod_name: impl Into<String>,
+        selector: &[(&str, &str)],
+    ) -> Self {
+        self.pod_node_selectors.insert(
+            pod_name.into(),
+            selector
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect(),
+        );
+        self
+    }
+
+    /// Make the Pod named `pod_name` not exist for
+    /// [`RuntimeAdapter::pod_node_selector`].
+    pub fn with_missing_pod(mut self, pod_name: impl Into<String>) -> Self {
+        self.missing_pods.insert(pod_name.into());
+        self
+    }
+
+    /// Make [`RuntimeAdapter::pod_node_selector`] fail with a transient error.
+    pub fn with_pod_read_error(mut self) -> Self {
+        self.pod_read_fails = true;
+        self
     }
 
     /// How many times [`RuntimeAdapter::ensure_egress_policy`] has been invoked
@@ -337,6 +381,26 @@ impl RuntimeAdapter for FakeRuntimeAdapter {
             return Ok(None);
         }
         Ok(self.scheduled_node.clone())
+    }
+
+    /// Reports the configured selector for the Pod (empty by default), `None`
+    /// for a Pod marked missing, or a transient error when armed.
+    async fn pod_node_selector(
+        &self,
+        pod_ref: &PodRef,
+    ) -> Result<Option<std::collections::BTreeMap<String, String>>, RuntimeError> {
+        if self.pod_read_fails {
+            return Err(RuntimeError::Transient("synthetic pod read failure".into()));
+        }
+        if self.missing_pods.contains(&pod_ref.name) {
+            return Ok(None);
+        }
+        Ok(Some(
+            self.pod_node_selectors
+                .get(&pod_ref.name)
+                .cloned()
+                .unwrap_or_default(),
+        ))
     }
 
     /// Records the Pod name and succeeds, unless

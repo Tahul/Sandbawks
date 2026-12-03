@@ -754,6 +754,27 @@ pub trait RuntimeAdapter: Send + Sync {
         Ok(None)
     }
 
+    /// Read the `spec.nodeSelector` of the existing Pod `pod_ref`, as it was
+    /// created (design B1: eviction compares the **actual** Pods' selectors,
+    /// not selectors re-derived from a template that may have changed since).
+    ///
+    /// `Ok(None)` means the Pod does not exist; an empty map means it exists
+    /// with no selector. The default impl returns `Ok(None)`, which makes
+    /// callers treat the Pod as unreadable; `PodAdapter` overrides it with a
+    /// real read and `FakeRuntimeAdapter` models it.
+    ///
+    /// # Errors
+    ///
+    /// Real implementations return [`RuntimeError::Transient`] for kube get
+    /// failures.
+    async fn pod_node_selector(
+        &self,
+        pod_ref: &PodRef,
+    ) -> Result<Option<std::collections::BTreeMap<String, String>>, RuntimeError> {
+        let _ = pod_ref;
+        Ok(None)
+    }
+
     /// Probe whether envd is actually **serving** — not merely TCP-accepting —
     /// by issuing a real request to its HTTP control port and checking for a
     /// `200`. `envd_address` is the gRPC `host:port` from
