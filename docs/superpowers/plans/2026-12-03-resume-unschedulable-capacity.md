@@ -18,7 +18,7 @@
   - `warm_pool.rs` decides the refill hold.
 - **Async glue.** The async code only reads state, calls the pure functions, and patches status. The existing invariant #1 still holds: status is patched before any side effect.
 - **State machine.** One new edge, `(Resuming, ResumeUnschedulable) -> (Paused, ReparkUnschedulable)`, plus a re-drive self-loop, `(Paused, ResumeUnschedulable) -> (Paused, ReparkUnschedulable)`, for a re-park whose Pod delete failed.
-- **Eviction safety.** Evictions go through a new `SandboxStore::delete_if_unchanged`, a delete with a `resourceVersion` precondition, so a claim that lands mid-eviction makes the delete fail with 409. The delete is foreground, and claims skip members whose deletion has started. Only one eviction runs per pool at a time, judged from members' `deletionTimestamp`, not from bookkeeping.
+- **Eviction safety.** Evictions go through a new `SandboxStore::delete_if_unchanged`, a delete with a `resourceVersion` precondition, so a claim that lands mid-eviction makes the delete fail with 409. The delete is foreground, and claims skip members whose deletion has started. Each resuming sandbox has at most one eviction in flight, judged from members' `deletionTimestamp`, not from bookkeeping. Concurrent resumes in one pool may each evict one member, because each needs its own slot.
 
 **Tech Stack:** Rust workspace (`sandbawks-types`, `sandbawks-controller`, `sandbawks-api`), kube-rs 0.97 (`kube::api::{DeleteParams, ListParams, Preconditions}`), k8s-openapi, chrono, thiserror, async-trait, tokio tests, proptest. Gates: `just check` (fmt-check, clippy `-D warnings`, `cargo test --workspace --all-targets`) and the CI CRD drift check (`cargo run -p sandbawks-types --bin crdgen -- deploy/crds` must produce no diff).
 
@@ -3488,7 +3488,10 @@ In `reconcile.rs`, extend line 47 to `use crate::store::{SandboxStore, SandboxTe
 ///    watches its labelled members, so the delete below wakes it, and it must
 ///    already see the hold (design B4) or it would refill the freed slot.
 /// 2. Run only for a sandbox controlled by a `SandboxWarmPool`.
-/// 3. List the pool's members. One eviction at a time (design B3): while any
+/// 3. List the pool's members. At most one eviction in flight per resuming
+///    sandbox (design B3; kube-runtime never reconciles one Sandbox
+///    concurrently, and two different resumes each needing a slot may each
+///    evict one, by design). While any
 ///    of them carries a `deletionTimestamp`, do nothing. That is the
 ///    apiserver's own durable record of an eviction (or any other delete)
 ///    whose Pod still holds capacity, so it survives a controller crash, a

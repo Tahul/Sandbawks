@@ -134,11 +134,17 @@ delete started, is closed on the claim side: under foreground deletion the
 member stays labelled and `Running` until its Pod is gone, so `claim_for`
 skips every candidate with a `deletionTimestamp`.
 
-**B3. One eviction at a time.** While any member of the pool carries a
-`deletionTimestamp`, no eviction runs. That is the apiserver's own durable
-record, so it holds across a controller crash, a failed status patch after the
-delete, a lost delete response, and evictions by other resumes in the same
-pool. Once the member is gone and the resume Pod is still `Unschedulable`,
+**B3. One eviction at a time per resuming sandbox.** The guarantee is that
+evictions never outnumber the resumes waiting for capacity: each resuming
+sandbox has at most one eviction in flight. kube-runtime never runs two
+reconciles of the same Sandbox at once, so one resume can't race itself. Two
+*different* resumes in one pool may each evict a member concurrently; each
+needs its own slot, so that is intended, and the pool is not serialized.
+While any member of the pool carries a `deletionTimestamp`, no eviction runs.
+That is the apiserver's own durable record, so it holds across a controller
+crash, a failed status patch after the delete, and a lost delete response. As a
+side effect it also makes a second resume wait (briefly, bounded by the A3
+deadline) for capacity another resume's eviction is already freeing. Once the member is gone and the resume Pod is still `Unschedulable`,
 another eviction may run (still bounded by the A3 deadline). On a successful
 delete the resuming sandbox also records `status.capacityEvictedMember = <name>`
 and a Normal event `CapacityEviction`; the field is informational only (the gate
