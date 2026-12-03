@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 417,
+  "next_claim_seq": 427,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "c8a87d2d1410ac1032387338ae8fc5f9fce7611cc4262e35ae9912ecbdbcd5ba"
+    "mac": "14215f88bce6617b488964ab3db4832d153de825b28b1aa0927e341baff41135"
   },
-  "next_evidence_seq": 637,
+  "next_evidence_seq": 653,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "8e50be4669476cba68989d44e6391af5b5a182a6c2ea6a8d87c9b231fffe2349"
+    "mac": "aa1516e5fb445028cdc29f69791581141ec71be1cba11db14303fce2e4e8e36e"
   },
   "claims": [
     {
@@ -8171,6 +8171,18 @@
             "by": "server",
             "mac": "2cdbfd6b1ef8e8119bbd164ad703ee19579503ec564808b1ffaa8431f652514f"
           }
+        },
+        {
+          "id": "EVD-0649",
+          "kind": "demonstration",
+          "locator": "cargo run -q -p sandbawks-types --bin crdgen -- deploy/crds (head 6e9706b); cargo test -p sandbawks-types --test crdgen (2 passed)",
+          "summary": "After the #82 type changes crdgen still wrote five CRD files and a second in-place run over the committed tree produced no diff; tests/crdgen.rs passed 2/2.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T13:29:38.966449049Z",
+          "seal": {
+            "by": "server",
+            "mac": "103ee012a72668316ac22e1557e3600abfe22c716bf25ab2787561424a5eac95"
+          }
         }
       ],
       "verdicts": [
@@ -8186,13 +8198,26 @@
             "by": "server",
             "mac": "a120cde044a5fbd6898377260cc1b78994bb3f80138e7f66d7d0620f90a87985"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still holds on head after the type change: five CRDs emitted, idempotent.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0649"
+          ],
+          "recorded_at": "2026-12-03T13:29:55.574475423Z",
+          "seal": {
+            "by": "server",
+            "mac": "8caa821ee1a24718bf38a408c116dc7a135e2871243855e4620676d1b614ef7f"
+          }
         }
       ],
       "created_at": "2026-10-29T11:56:01.335025102Z",
-      "updated_at": "2026-10-29T11:57:51.497014258Z",
+      "updated_at": "2026-12-03T13:29:55.574475423Z",
       "seal": {
         "by": "server",
-        "mac": "4e974d8c73f8bb02bf88236707bbda2920d005bef64518099473832eb135cbd4"
+        "mac": "3643162c3f813cbdea0bdf75fcf8993bab5fe106b7c7155badcb807b240352f5"
       }
     },
     {
@@ -21476,6 +21501,29 @@
             "by": "server",
             "mac": "cd3f33d60d9217b435871f9fc48a3a2ee7de4868e1d0427f09c07e59b35c3463"
           }
+        },
+        {
+          "id": "EVD-0648",
+          "kind": "demonstration",
+          "locator": "cargo run -q -p sandbawks-types --bin crdgen -- deploy/crds; git status --short deploy/crds (head 6e9706b)",
+          "summary": "Re-checked after the #82 CRD regeneration: crdgen run in place left deploy/crds unchanged; the committed Sandbox CRD still matches generator output and `volumes` is still present.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "^ {14}volumes:",
+              "scope": [
+                "deploy/crds/sandboxes.sandbawks.dev.yaml",
+                "deploy/crds/sandboxtemplates.sandbawks.dev.yaml"
+              ],
+              "hits": 2,
+              "commit": "6e9706b0bbf9b3ef188b90058309f91d58c648d5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:29:38.937581993Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab45da5792005674d9db9e52e4534a014cfb6bb4c17c178426229651b8a1bcc2"
+          }
         }
       ],
       "verdicts": [
@@ -21491,13 +21539,26 @@
             "by": "server",
             "mac": "ccd366daf434a44b180d38cdd861cb57694813d23116dfc428d3a3070fd50933"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still holds on head: crdgen leaves no diff and volumes present in both CRDs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0648"
+          ],
+          "recorded_at": "2026-12-03T13:29:55.545536347Z",
+          "seal": {
+            "by": "server",
+            "mac": "06a76e75f7be7faea4c3831bdc2821baae1f7cb6061776e6933d2dc24f95008f"
+          }
         }
       ],
       "created_at": "2026-11-30T23:11:22.912088571Z",
-      "updated_at": "2026-11-30T23:13:11.150091874Z",
+      "updated_at": "2026-12-03T13:29:55.545536347Z",
       "seal": {
         "by": "server",
-        "mac": "8de8329b46bcfb2919c9cd8ff85b3249b31d97d5a5ac046adb2e0fa47a0714f8"
+        "mac": "7ce3fad70c37b4e2ce15429b0a4fd70544c38cca49f26e8558ac8a19cc9f6a16"
       }
     },
     {
@@ -31576,6 +31637,717 @@
       "seal": {
         "by": "server",
         "mac": "42dc4cb8f0010a7448d018ba3026e4908b335cbf8430fc5aef32c54617f93064"
+      }
+    },
+    {
+      "id": "CLM-0417",
+      "statement": "Issue #82 (Task 1 of the resume-unschedulable-capacity plan) is delivered: SandboxStatus gains resumeParkedAt and capacityEvictedMember, the ResumeBlocked/AwaitingCapacity condition types and InsufficientCapacity reason exist as constants, SandboxStatus::condition_is_true exists, the CRD is regenerated, and the gate passes.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #82; docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md Task 1",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs",
+        "crates/sandbawks-types/src/lib.rs",
+        "deploy/crds/sandboxes.sandbawks.dev.yaml"
+      ],
+      "tags": [
+        "from-issue:82"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0650",
+          "kind": "analysis",
+          "locator": "children of CLM-0417",
+          "summary": "The children cover each requirement in the issue: the two status fields, the three constants, condition_is_true, CRD regeneration with no crdgen diff, and the gate; all are supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T13:29:55.603273839Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2c518d9a9571ddd0429474e166ac673be3c9ca51f2ffc0b79f53aa705dc276a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All eight children supported; they cover every issue requirement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0650"
+          ],
+          "recorded_at": "2026-12-03T13:29:58.328235931Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab6597538be8818b3a9016ebef2c532a16af362a5eb833846f9513012cb8129a"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:29:04.532674005Z",
+      "updated_at": "2026-12-03T13:29:58.328235931Z",
+      "seal": {
+        "by": "server",
+        "mac": "6c5a9e64963e0cb5ebc76b406ad1110bbce74173e0dfc944607009a2cde78e04"
+      }
+    },
+    {
+      "id": "CLM-0418",
+      "statement": "SandboxStatus has optional string fields resume_parked_at and capacity_evicted_member that serialize as camelCase resumeParkedAt and capacityEvictedMember and are omitted when None.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #82 requirement: add SandboxStatus.resumeParkedAt and capacityEvictedMember",
+      "derived_from": [
+        "CLM-0417"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs",
+        "crates/sandbawks-types/tests/sandbox.rs"
+      ],
+      "tags": [
+        "from-issue:82"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0637",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-types --test sandbox resume_capacity_status_fields_serialize_camel_case; crates/sandbawks-types/tests/sandbox.rs:247-261",
+          "summary": "Reran on head 6e9706b: test passed. It serializes a status with both fields set and asserts keys resumeParkedAt/capacityEvictedMember carry the values, and that a default status has neither key. Fields are Option<String> with skip_serializing_if (sandbox.rs:1883-1892).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/tests/sandbox.rs",
+              "lines": {
+                "start": 247,
+                "end": 261
+              },
+              "commit": "6e9706b0bbf9b3ef188b90058309f91d58c648d5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:29:33.041703824Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8581a0d6b3eb11e4abd7e61908373a0547996cb306cb462e7db75e9fb30da63"
+          }
+        },
+        {
+          "id": "EVD-0638",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-types/src/sandbox.rs:1883-1892",
+          "summary": "Both fields declared pub Option<String> with #[serde(skip_serializing_if = \"Option::is_none\", default)] inside a struct using camelCase renaming.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 1883,
+                "end": 1892
+              },
+              "commit": "6e9706b0bbf9b3ef188b90058309f91d58c648d5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:29:33.077115572Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e3c40d81cfa2465b336858d2d8988310c7bfd8293c56102174c0abda21fb1be"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test passes and asserts camelCase keys and omission; fields are Option<String> with skip_serializing_if.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0637",
+            "EVD-0638"
+          ],
+          "recorded_at": "2026-12-03T13:29:55.321860743Z",
+          "seal": {
+            "by": "server",
+            "mac": "8dd76cdd753feea6371800291de5f7152ffa82ade5b84b26262d0eb3877176ca"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:29:04.532674005Z",
+      "updated_at": "2026-12-03T13:29:55.321860743Z",
+      "seal": {
+        "by": "server",
+        "mac": "7da9f61e5c3e263d72bb912cc86d5cc97ec0ce2dfb3771b6d966b2146f66b978"
+      }
+    },
+    {
+      "id": "CLM-0419",
+      "statement": "RESUME_BLOCKED_CONDITION is \"ResumeBlocked\", AWAITING_CAPACITY_CONDITION is \"AwaitingCapacity\" and INSUFFICIENT_CAPACITY_REASON is \"InsufficientCapacity\", and all three are re-exported from the sandbawks_types crate root.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #82 requirement: the ResumeBlocked / AwaitingCapacity condition types and InsufficientCapacity reason constants",
+      "derived_from": [
+        "CLM-0417"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs",
+        "crates/sandbawks-types/src/lib.rs"
+      ],
+      "tags": [
+        "from-issue:82"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0639",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-types/src/sandbox.rs:1903-1913; crates/sandbawks-types/src/lib.rs:44-52",
+          "summary": "Three pub consts with the exact string values ResumeBlocked, AwaitingCapacity, InsufficientCapacity; all three listed in the crate-root pub use sandbox::{...}. The integration tests import the two condition consts from sandbawks_types and compile and pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/sandbox.rs",
+              "lines": {
+                "start": 1903,
+                "end": 1913
+              },
+              "commit": "6e9706b0bbf9b3ef188b90058309f91d58c648d5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:29:33.110148092Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef1849cc371921986e476f0765af7d5d2a2624b241163149ba11651598af0c32"
+          }
+        },
+        {
+          "id": "EVD-0640",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-types/src/lib.rs:44-53",
+          "summary": "Crate-root re-export block includes AWAITING_CAPACITY_CONDITION, INSUFFICIENT_CAPACITY_REASON, RESUME_BLOCKED_CONDITION.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/src/lib.rs",
+              "lines": {
+                "start": 44,
+                "end": 53
+              },
+              "commit": "6e9706b0bbf9b3ef188b90058309f91d58c648d5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:29:33.142038498Z",
+          "seal": {
+            "by": "server",
+            "mac": "855b61fd6bf1ce90b63bd702df7482a17c9c3b597315079a123d760ce66a5c99"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Constants have the exact values and are in the crate-root re-export; tests import them from the root and compile.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0639",
+            "EVD-0640"
+          ],
+          "recorded_at": "2026-12-03T13:29:55.350863439Z",
+          "seal": {
+            "by": "server",
+            "mac": "b51744fba697ae9ddc0812f484dddda96616ef9ec2d6c4ea5c2bac3ce570d4fc"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:29:04.532674005Z",
+      "updated_at": "2026-12-03T13:29:55.350863439Z",
+      "seal": {
+        "by": "server",
+        "mac": "27655fa9505010b830f995c0ac3461d94dbc5ea8690f534a4ce4d36b61fa2702"
+      }
+    },
+    {
+      "id": "CLM-0420",
+      "statement": "SandboxStatus::condition_is_true(kind) returns true only when conditions holds an entry of type kind whose status is \"True\" (not for a \"False\" entry, an absent entry or a different type).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #82 requirement: SandboxStatus::condition_is_true; PR body: \"true only for a condition of that type with status \\\"True\\\"\"",
+      "derived_from": [
+        "CLM-0417"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs",
+        "crates/sandbawks-types/tests/sandbox.rs"
+      ],
+      "tags": [
+        "from-issue:82",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0641",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-types --test sandbox resume_capacity_condition_is_true_matches_type_and_status; crates/sandbawks-types/tests/sandbox.rs:264-288",
+          "summary": "Reran: passed. Asserts false for empty conditions, false for a False entry of the type, true after flipping to True, and false for a different condition type (AwaitingCapacity). Implementation sandbox.rs:1932-1936 is any(kind == kind && status == \"True\").",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/tests/sandbox.rs",
+              "lines": {
+                "start": 264,
+                "end": 288
+              },
+              "commit": "6e9706b0bbf9b3ef188b90058309f91d58c648d5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:29:33.174233895Z",
+          "seal": {
+            "by": "server",
+            "mac": "9db3e8b4b7e4394e70017b162c2c337f51fe326da2a3ab27e64573e9d377d0da"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test covers empty, False, True and other-type cases, and passed on rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0641"
+          ],
+          "recorded_at": "2026-12-03T13:29:55.378506281Z",
+          "seal": {
+            "by": "server",
+            "mac": "8db11588147b65085464aae0c0f4336a9481de740dc30188a87c2e841b599245"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:29:04.532674005Z",
+      "updated_at": "2026-12-03T13:29:55.378506281Z",
+      "seal": {
+        "by": "server",
+        "mac": "07e20f45ddce8732c4b6efe90e4aba1bd5bf52594a433179545f4085e6593bfc"
+      }
+    },
+    {
+      "id": "CLM-0421",
+      "statement": "The regenerated deploy/crds/sandboxes.sandbawks.dev.yaml carries nullable string properties resumeParkedAt and capacityEvictedMember under status, and running crdgen on head leaves no diff in deploy/crds.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "Issue #82 requirement: regenerate the CRD; crdgen leaves no diff. PR body: \"crdgen leaves no further diff\"",
+      "derived_from": [
+        "CLM-0417"
+      ],
+      "artifacts": [
+        "deploy/crds/sandboxes.sandbawks.dev.yaml"
+      ],
+      "tags": [
+        "from-issue:82",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0642",
+          "kind": "demonstration",
+          "locator": "cargo run -q -p sandbawks-types --bin crdgen -- deploy/crds; git status --short deploy/crds",
+          "summary": "Ran crdgen in place on head 6e9706b: it wrote all five CRDs and git status showed no change under deploy/crds (the only dirty path was claims.json). CRD has capacityEvictedMember (line 490) and resumeParkedAt (line 610), each nullable string. Test resume_capacity_fields_in_crd_schema also passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "deploy/crds/sandboxes.sandbawks.dev.yaml",
+              "lines": {
+                "start": 488,
+                "end": 497
+              },
+              "commit": "6e9706b0bbf9b3ef188b90058309f91d58c648d5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:29:33.207550976Z",
+          "seal": {
+            "by": "server",
+            "mac": "91b782c4fbb082b80ab3816394723138cf1ab87589433e8d2b3e935929206a9c"
+          }
+        },
+        {
+          "id": "EVD-0643",
+          "kind": "inspection",
+          "locator": "deploy/crds/sandboxes.sandbawks.dev.yaml:608-616",
+          "summary": "resumeParkedAt property: nullable true, type string, description matches the Rust doc comment.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "deploy/crds/sandboxes.sandbawks.dev.yaml",
+              "lines": {
+                "start": 608,
+                "end": 616
+              },
+              "commit": "6e9706b0bbf9b3ef188b90058309f91d58c648d5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:29:33.237305995Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1018d4db3c6f48524891388b15ac3b1530611afd2f73ff7497c4a294754104d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "crdgen rerun left no diff and the CRD contains both nullable string properties.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0642",
+            "EVD-0643"
+          ],
+          "recorded_at": "2026-12-03T13:29:55.405916132Z",
+          "seal": {
+            "by": "server",
+            "mac": "cba582a7f8c13789778990e38a7b1ed747253b1188b8d02b42628abf42e09a68"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:29:04.532674005Z",
+      "updated_at": "2026-12-03T13:29:55.405916132Z",
+      "seal": {
+        "by": "server",
+        "mac": "7991f36207f1628e235f2f7ff6989ebb9139186b90cec0b6f84ed70e742a5cd0"
+      }
+    },
+    {
+      "id": "CLM-0422",
+      "statement": "`just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) passed on the head commit, with 1262 tests passed and 0 failed.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "PR body: \"`just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets): passed, 1262 tests passed, 0 failed.\"",
+      "derived_from": [
+        "CLM-0417"
+      ],
+      "artifacts": [
+        "target/i82-logs/check.log"
+      ],
+      "tags": [
+        "from-issue:82",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0644",
+          "kind": "log",
+          "locator": "target/i82-logs/check.log (fmt-check, clippy -D warnings, cargo test --workspace --all-targets); sum of \"test result\" lines",
+          "summary": "Gate log not rerun (per instruction). It shows fmt-check with no output, clippy ending in Finished with no error (only pre-existing manifest warnings about unused reqwest/hmac deps, which are not rustc/clippy lints), then all test binaries ok. Summing every \"test result\" line gives 1262 passed, 0 failed (1 ignored). The log has no explicit exit code line, so passing is inferred from the absence of errors and a complete test run. I independently reran cargo test -p sandbawks-types: all ok.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T13:29:33.266268181Z",
+          "seal": {
+            "by": "server",
+            "mac": "6fea1a15d41a22f0d3e24e3b4b5d3701481a13a544ee6d5e31531454b5547b4f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Gate log shows clean fmt, clippy finishing without errors and 1262 passed / 0 failed summed over all result lines. Gate not rerun by me; exit status is inferred, not logged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0644"
+          ],
+          "recorded_at": "2026-12-03T13:29:55.432763942Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f71c0db8d49fdc55333c024208a7045cb756a3fee6e899c014c07ceb1d4de0c"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:29:04.532674005Z",
+      "updated_at": "2026-12-03T13:29:55.432763942Z",
+      "seal": {
+        "by": "server",
+        "mac": "8953f8ac7828fe029683b82cf676785d2defe19c8ed274b9945484225ffd07b3"
+      }
+    },
+    {
+      "id": "CLM-0423",
+      "statement": "There are 3 new tests in crates/sandbawks-types/tests/sandbox.rs and they pass.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"3 new tests in `crates/sandbawks-types/tests/sandbox.rs` pass.\"",
+      "derived_from": [
+        "CLM-0417"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/tests/sandbox.rs"
+      ],
+      "tags": [
+        "from-issue:82",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0645",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-types --test sandbox (16 passed); git diff origin/milestone/81-resume-capacity..HEAD -- crates/sandbawks-types/tests/sandbox.rs",
+          "summary": "The diff adds exactly three #[test] fns to tests/sandbox.rs (resume_capacity_status_fields_serialize_camel_case, resume_capacity_condition_is_true_matches_type_and_status, resume_capacity_fields_in_crd_schema); all three printed \"ok\" on my rerun, test binary 16 passed, 0 failed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-types/tests/sandbox.rs",
+              "lines": {
+                "start": 246,
+                "end": 300
+              },
+              "commit": "6e9706b0bbf9b3ef188b90058309f91d58c648d5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:29:33.297060564Z",
+          "seal": {
+            "by": "server",
+            "mac": "dcfd8260de925bdb21b6ec6a2f41c463c50c0a4a234c71f5b4678855b7f8eea5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff adds exactly three tests, all ok on rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0645"
+          ],
+          "recorded_at": "2026-12-03T13:29:55.459970512Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae5c0e9ccf8e685510d621e2a679081bcc0f6f872fc604dbb5d56c164072b283"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:29:04.532674005Z",
+      "updated_at": "2026-12-03T13:29:55.459970512Z",
+      "seal": {
+        "by": "server",
+        "mac": "aebb87a7f60d09b35bdd3239aa3cc63832328838d71760f3681dacfee884f619"
+      }
+    },
+    {
+      "id": "CLM-0424",
+      "statement": "The change makes no controller behaviour change: the diff touches only sandbawks-types (src, tests), the regenerated Sandbox CRD and a changelog note, and every non-test hunk in sandbox.rs and lib.rs is a new field, constant, re-export or method.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"No controller behaviour changes.\" and \"Plan divergences: none.\"",
+      "derived_from": [
+        "CLM-0417"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs",
+        "crates/sandbawks-types/src/lib.rs"
+      ],
+      "tags": [
+        "from-issue:82",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Scope statement omitted claims.json; superseded by CLM-0426 after review of PR #92.",
+        "retired_at": "2026-12-03T13:31:40.931232174Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0646",
+          "kind": "analysis",
+          "locator": "git diff --stat origin/milestone/81-resume-capacity..HEAD; git diff -- crates/sandbawks-types/src",
+          "summary": "Five files changed: changelog note, sandbawks-types src/lib.rs (re-export only), src/sandbox.rs (2 fields, 3 consts, 1 new method, all additive), tests/sandbox.rs, Sandbox CRD. No file outside sandbawks-types plus the CRD and changelog. Code matches the plan's Task 1 snippets, so no divergence found. Additive Option fields with default could affect struct-literal call sites elsewhere, but the workspace compiled and tests passed in the gate log.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T13:29:33.322048517Z",
+          "seal": {
+            "by": "server",
+            "mac": "368925c7d26f68637239d7bd7d11a6935b43f6700cc73b8200b1a754763d6da4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All non-test hunks are additive type definitions; no controller or API crate is touched.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0646"
+          ],
+          "recorded_at": "2026-12-03T13:29:55.488382407Z",
+          "seal": {
+            "by": "server",
+            "mac": "390af48f63bec2e3f3be4a25fa4c98fcaca41548d5249c2ae7b619f67b38c059"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:29:04.532674005Z",
+      "updated_at": "2026-12-03T13:31:40.931232174Z",
+      "seal": {
+        "by": "server",
+        "mac": "1821023380760b79a32ac301db8722b804560e3015a4e7febbdc92cfae47cdfb"
+      }
+    },
+    {
+      "id": "CLM-0425",
+      "statement": "A changelog note for issue #82 exists under changelog/ and describes the fields, constants, condition_is_true and CRD regeneration.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Changelog note added.\"; CLAUDE.md changelog rule",
+      "derived_from": [
+        "CLM-0417"
+      ],
+      "artifacts": [
+        "changelog/"
+      ],
+      "tags": [
+        "from-issue:82",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0647",
+          "kind": "inspection",
+          "locator": "changelog/20261203T132705Z-issue-82-resume-capacity-status-fields.md",
+          "summary": "Note is dated, titled for issue #82, and lists both fields, the three constants, condition_is_true semantics, CRD regeneration and the three tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261203T132705Z-issue-82-resume-capacity-status-fields.md",
+              "commit": "6e9706b0bbf9b3ef188b90058309f91d58c648d5"
+            }
+          },
+          "recorded_at": "2026-12-03T13:29:33.350570752Z",
+          "seal": {
+            "by": "server",
+            "mac": "dcc4b4a2ae54850da1996d68bfe54a96e5eaff5609ac0a0a7d57743c6a2c550c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog note exists and covers each item.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0647"
+          ],
+          "recorded_at": "2026-12-03T13:29:55.516038449Z",
+          "seal": {
+            "by": "server",
+            "mac": "8184526ca64575c7ad8480f224fc1a7bc90ab0e4bf45a2b87a8786e7a90d7504"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:29:04.532674005Z",
+      "updated_at": "2026-12-03T13:29:55.516038449Z",
+      "seal": {
+        "by": "server",
+        "mac": "5dd1448e39a785d48d2e1c748ddf536702f6dd15ada48d728e5427f3198980a1"
+      }
+    },
+    {
+      "id": "CLM-0426",
+      "statement": "The change makes no controller behaviour change: the diff touches only sandbawks-types (src, tests), the regenerated Sandbox CRD, a changelog note and the claims.json ledger update, and every non-test hunk in sandbox.rs and lib.rs is a new field, constant, re-export or method.",
+      "kind": "constraint",
+      "level": "artifact",
+      "verification_method": "analysis",
+      "source": "PR body: \"No controller behaviour changes.\" (scope corrected after review of PR #92)",
+      "derived_from": [
+        "CLM-0417"
+      ],
+      "artifacts": [
+        "crates/sandbawks-types/src/sandbox.rs",
+        "crates/sandbawks-types/src/lib.rs"
+      ],
+      "tags": [
+        "from-issue:82",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0651",
+          "kind": "analysis",
+          "locator": "git diff --stat origin/milestone/81-resume-capacity..HEAD",
+          "summary": "Six files changed: the changelog note, claims.json, sandbawks-types src/lib.rs (re-export), src/sandbox.rs (2 fields, 3 consts, 1 method, all additive), tests/sandbox.rs, and the Sandbox CRD yaml. No controller or API crate is touched.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T13:31:40.900978577Z",
+          "seal": {
+            "by": "server",
+            "mac": "58dc5ddd4c238d250571acc168b34b73ad7ee482c75ecb492faafb2983f6db2a"
+          }
+        },
+        {
+          "id": "EVD-0652",
+          "kind": "analysis",
+          "locator": "git diff --stat origin/milestone/81-resume-capacity..HEAD (head 8cd3d6b); git diff 6e9706b..8cd3d6b --stat",
+          "summary": "Independent check: the range has 2 commits and 6 files (changelog note, claims.json, sandbawks-types lib.rs, sandbox.rs, tests/sandbox.rs, Sandbox CRD). Commit 8cd3d6b changes only claims.json. The non-test source hunks in sandbox.rs (2 fields, 3 consts, 1 method) and lib.rs (re-export) are additive, as read in the earlier review. No controller or API crate is touched.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T13:31:59.596110887Z",
+          "seal": {
+            "by": "server",
+            "mac": "72db38f51880d4f81f42073788d88d4c8c7b528ebd74044f7c7c719a6c47b865"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff stat lists exactly the six files named, with additive non-test hunks and no controller or API changes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0652",
+            "EVD-0651"
+          ],
+          "recorded_at": "2026-12-03T13:32:03.290679086Z",
+          "seal": {
+            "by": "server",
+            "mac": "60cd393992ef181221775bf73aa143f3fa6a817c43e94c27c417fab37287016c"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T13:31:36.851788590Z",
+      "updated_at": "2026-12-03T13:32:03.290679086Z",
+      "seal": {
+        "by": "server",
+        "mac": "49eb8618399060ae2b3e416f99b122a0badad8d41e61dac3ff44f00810c44e6f"
       }
     }
   ]

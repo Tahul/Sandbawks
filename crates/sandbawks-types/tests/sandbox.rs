@@ -1,7 +1,9 @@
 use kube::CustomResourceExt;
 use sandbawks_types::{
-    merge_egress_policies, NetworkPolicy, PersistenceMode, ResourceRequests, Sandbox, SandboxPhase,
-    SandboxSpec, SandboxStatus, VolumeClaimSpec, VolumeClaimTemplate, VolumeClaimTemplateMetadata,
+    merge_egress_policies, NetworkPolicy, PersistenceMode, ResourceRequests, Sandbox,
+    SandboxCondition, SandboxPhase, SandboxSpec, SandboxStatus, VolumeClaimSpec,
+    VolumeClaimTemplate, VolumeClaimTemplateMetadata, AWAITING_CAPACITY_CONDITION,
+    RESUME_BLOCKED_CONDITION,
 };
 
 /// Convenience: an egress policy from a list of `&str` destinations.
@@ -240,4 +242,59 @@ fn persistence_fields_roundtrip_camel_case() {
 
     let back: Sandbox = serde_yaml::from_str(&yaml).unwrap();
     assert_eq!(s.spec, back.spec);
+}
+
+#[test]
+fn resume_capacity_status_fields_serialize_camel_case() {
+    let status = SandboxStatus {
+        resume_parked_at: Some("2026-12-03T00:00:00+00:00".into()),
+        capacity_evicted_member: Some("sbx-p-1".into()),
+        ..SandboxStatus::default()
+    };
+    let v = serde_json::to_value(&status).expect("status serializes");
+    assert_eq!(v["resumeParkedAt"], "2026-12-03T00:00:00+00:00");
+    assert_eq!(v["capacityEvictedMember"], "sbx-p-1");
+
+    // Unset fields are omitted, like every other optional status field.
+    let empty = serde_json::to_value(SandboxStatus::default()).expect("status serializes");
+    assert!(empty.get("resumeParkedAt").is_none());
+    assert!(empty.get("capacityEvictedMember").is_none());
+}
+
+#[test]
+fn resume_capacity_condition_is_true_matches_type_and_status() {
+    let mut status = SandboxStatus::default();
+    assert!(!status.condition_is_true(RESUME_BLOCKED_CONDITION));
+
+    status.conditions.push(SandboxCondition {
+        kind: RESUME_BLOCKED_CONDITION.into(),
+        status: "False".into(),
+        reason: None,
+        message: None,
+        last_transition_time: None,
+    });
+    assert!(
+        !status.condition_is_true(RESUME_BLOCKED_CONDITION),
+        "a cleared (False) condition is not true"
+    );
+
+    status.conditions[0].status = "True".into();
+    assert!(status.condition_is_true(RESUME_BLOCKED_CONDITION));
+    assert!(
+        !status.condition_is_true(AWAITING_CAPACITY_CONDITION),
+        "only the named condition type matches"
+    );
+}
+
+#[test]
+fn resume_capacity_fields_in_crd_schema() {
+    let crd = serde_json::to_string(&Sandbox::crd()).expect("CRD serializes");
+    assert!(
+        crd.contains("resumeParkedAt"),
+        "status schema must carry resumeParkedAt"
+    );
+    assert!(
+        crd.contains("capacityEvictedMember"),
+        "status schema must carry capacityEvictedMember"
+    );
 }
