@@ -24,7 +24,9 @@ sandbox needed.
   - Past the schedule deadline it re-parks the sandbox. The new
     `(Resuming, ResumeUnschedulable) → (Paused, ReparkUnschedulable)` edge
     deletes the resume Pod, keeps PVCs and `snapshotRef`, sets
-    `ResumeBlocked=True` and `resumeParkedAt`, and emits a Warning Event.
+    `ResumeBlocked=True` and `resumeParkedAt`, and emits a Warning Event `ResumeUnschedulable`. A failed Pod delete is retried
+    through a `(Paused, ResumeUnschedulable)` self-loop that emits a Warning
+    Event `ReparkCleanupRetried` on each retry.
   - Snapshot resumes no longer recreate an unbound Pod.
 - `desiredPhase=Running` doesn't resume a re-parked sandbox again until fresher
   client activity arrives (a `/connect`). Promotion to `Running` clears every
@@ -42,7 +44,11 @@ sandbox needed.
   informational `capacityEvictedMember` patch. A 404, a 409 and a lost delete
   response are neither counted nor announced.
 - `reconcile_pool` creates no members while a sandbox it owns is `Resuming`
-  with `AwaitingCapacity=True` (Normal Event `RefillHeld`).
+  with `AwaitingCapacity=True` (Normal Event `RefillHeld`). The pool controller watches only Sandboxes
+  labelled as warm-pool members and a claim removes that label, so a claimed
+  sandbox's `AwaitingCapacity` clearing doesn't wake the pool: refill resumes
+  on its next periodic pass (`WARM_POOL_REQUEUE`, 10 s). The eviction's own
+  delete of a labelled member does wake it. A prompt requeue is issue #104.
 - The envd proxy answers "no capacity to resume this sandbox; call connect again
   later" for a re-parked sandbox, without the silent park.
 - New status fields `resumeParkedAt` and `capacityEvictedMember` (CRD
