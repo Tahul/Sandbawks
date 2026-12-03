@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "2e8dded9ccf6fe8b73579e314bc19c943b00ca8f395ab9f4eb97d804b006fc2f"
   },
-  "next_evidence_seq": 764,
+  "next_evidence_seq": 765,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b4fed7ab4b582fd67c69a8f1af8a749c7dd14b555f0dd7d67ece47ae2bb9ea31"
+    "mac": "15736e30f78fca805eb12b4f161b798b6c706523eb34ba7137574bcf84b727a4"
   },
   "claims": [
     {
@@ -38348,6 +38348,18 @@
             "by": "server",
             "mac": "671cb13d9277bea1f79cf20ca2a5e29268f6a553be7ca499085a1c6beeecc290"
           }
+        },
+        {
+          "id": "EVD-0764",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/milestone/81-resume-capacity..HEAD; docs/superpowers/plans/2026-12-03-resume-unschedulable-capacity.md:2367",
+          "summary": "After the review fix the Corrected (issue #86, 2026-12-03) note sits at line 2367, inside Task 5 (heading line 2114, before Task 6 at line 2380), just above Task 5's Step 5 commit. The plan diff is a pure 2-line insertion at that spot; the Task 2 hunk is gone. Files touched remain the changelog, reconcile.rs, tests/resume_capacity.rs, the plan and claims.json.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T15:28:02.202318274Z",
+          "seal": {
+            "by": "server",
+            "mac": "238e6e235f74ef37ee81e5611f861bc1237657d8a5fe676b439c7e7df5eedd83"
+          }
         }
       ],
       "verdicts": [
@@ -38363,13 +38375,26 @@
             "by": "server",
             "mac": "8cb7265148ec038e8df9d7aeb9447a473e144b3bf9a5df75d003b948f29302e8"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited after the review fix: the note now sits in Task 5 at line 2367; diff touches exactly the listed files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0764"
+          ],
+          "recorded_at": "2026-12-03T15:28:05.412793278Z",
+          "seal": {
+            "by": "server",
+            "mac": "aea43a79182042c1d901eb1f9b35544d06e8d73a0004f7d21f16deeb316a2be3"
+          }
         }
       ],
       "created_at": "2026-12-03T15:24:23.582204458Z",
-      "updated_at": "2026-12-03T15:25:06.470545751Z",
+      "updated_at": "2026-12-03T15:28:05.412793278Z",
       "seal": {
         "by": "server",
-        "mac": "7887ccdde60ebe310b44a889d156b093023432eb4978f8170020619fbbc11a3a"
+        "mac": "6778e55e3f8b79864e459a115f7bea3957242858c536c14b4244c4bebc7d2f91"
       }
     }
   ]
