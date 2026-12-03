@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "832704121b3a2ebdcb8335564c65b957ab2777810568a3cc7d8dbc438524ba2c"
   },
-  "next_evidence_seq": 781,
+  "next_evidence_seq": 782,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "5839d694e2736ac20d446d9e9e323e7ba3ba6131051f76c0884775802a45d10b"
+    "mac": "d8fbe30adfafd53c4cd9eccdf9a500227e95d2e55148803779850e61a016e3d8"
   },
   "claims": [
     {
@@ -38896,6 +38896,28 @@
             "by": "server",
             "mac": "31ea5448822034a1da5c4b15a0bd8d4dc9a8bcaac9e895ea679e12642f7446d6"
           }
+        },
+        {
+          "id": "EVD-0781",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller --test resume_capacity successful_eviction_emits_a_normal_capacity_eviction_event",
+          "summary": "A tower_test mock kube::Client in the reconcile context captures the Event POST; after a successful eviction exactly one captured body carries reason CapacityEviction, type Normal and names sbx-p-young. The conflict and no-candidate passes capture none. just check: 1337 passed, 0 failed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
+              "lines": {
+                "start": 970,
+                "end": 1018
+              },
+              "commit": "087f27bfc7a8e9f14653927c19e53b46c3ebd911"
+            }
+          },
+          "recorded_at": "2026-12-03T15:47:57.977144058Z",
+          "seal": {
+            "by": "server",
+            "mac": "d758a88c04610d9e4227d7277a36554a1ab01f61bd293bf24b7fb1a6a19ef5eb"
+          }
         }
       ],
       "verdicts": [
@@ -38911,13 +38933,26 @@
             "by": "server",
             "mac": "e9485cb9acffed9f4127957b90045d2c0950bed2251f22149eb97de8bbe8175b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Now observed by test through a mock kube client: Normal CapacityEviction naming the member on success, none on 409 or no candidate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0781"
+          ],
+          "recorded_at": "2026-12-03T15:48:01.869279820Z",
+          "seal": {
+            "by": "server",
+            "mac": "6888da733286b60b75d29755211674f114372557e7317d49da9f48fe75cb3312"
+          }
         }
       ],
       "created_at": "2026-12-03T15:45:00.556126724Z",
-      "updated_at": "2026-12-03T15:46:12.977668903Z",
+      "updated_at": "2026-12-03T15:48:01.869279820Z",
       "seal": {
         "by": "server",
-        "mac": "4f24127d43e503c9d29f92ae5c03e8ef95dc45b8f13f5d697e3fe957db5a425c"
+        "mac": "cacc44a055bc52a62aa95d76fb64ccecf7793d9330e80d710dea236b5c0421bf"
       }
     },
     {
