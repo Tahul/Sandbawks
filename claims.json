@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "a6e472d4dc1a06df9923697ec271e971a74040d3c369aeea9c8128244c411c34"
   },
-  "next_evidence_seq": 667,
+  "next_evidence_seq": 668,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "1e481ae1b389bf05f9611c8f2ef682c50f82954127a68ae9216eec3fb70f8033"
+    "mac": "2b6ec3d9637911ddb49287c1f29772a45940da4df57340dd872eca554ee9250c"
   },
   "claims": [
     {
@@ -33131,6 +33131,18 @@
             "by": "server",
             "mac": "0a31d6d9b75597bfb6ebc573f3af8937e93bbc55034dfe00a54e8f7079fa3813"
           }
+        },
+        {
+          "id": "EVD-0667",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/milestone/81-resume-capacity..HEAD (HEAD d2e7261)",
+          "summary": "At d2e7261 the stat lists exactly 4 files: the issue-90 changelog note, claims.json, envd_cache.rs and routes/envd_proxy.rs.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T13:55:59.365897224Z",
+          "seal": {
+            "by": "server",
+            "mac": "1db58a8aac22ae082b0b5462c90658ea242bb012757aeca7fe7384c367701abc"
+          }
         }
       ],
       "verdicts": [
@@ -33146,13 +33158,26 @@
             "by": "server",
             "mac": "4fafcebc5e0dac06fb745fc8a850e56fc026acbc19c653ad558e15d702485da7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The diff stat now lists exactly the two source files, the changelog note and claims.json.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0667"
+          ],
+          "recorded_at": "2026-12-03T13:56:02.053945087Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f9183403e77c98bf6d4ffc30ec6ce38abb8318eca36e811b7aa9017620e5b5d"
+          }
         }
       ],
       "created_at": "2026-12-03T13:54:29.736588746Z",
-      "updated_at": "2026-12-03T13:55:23.014142437Z",
+      "updated_at": "2026-12-03T13:56:02.053945087Z",
       "seal": {
         "by": "server",
-        "mac": "d593c50c1577dd56c8a98d81249d55caa4f9bbb2d3a4369649b1c46ef43e2cea"
+        "mac": "1b42c094b03d07d8a27d0c9b6f5e0cb49b97e6b231017cc9ff7c3e9ae019f353"
       }
     }
   ]
