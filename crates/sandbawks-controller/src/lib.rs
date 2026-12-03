@@ -17,6 +17,7 @@
 pub const CRATE_NAME: &str = "sandbawks-controller";
 
 pub mod azure_retention;
+pub mod capacity_eviction;
 pub mod dispatch_metrics;
 pub mod fake_adapter;
 pub mod leader_election;

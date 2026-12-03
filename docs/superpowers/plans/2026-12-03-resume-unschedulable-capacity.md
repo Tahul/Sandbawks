@@ -3667,6 +3667,8 @@ git commit -m "controller: evict one unclaimed same-pool member for an Unschedul
   -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
+> **Corrected (issue #88, 2026-12-03).** (1) Step 2's expectation that `cargo test --lib capacity_eviction` passes before Step 3 is wrong: `outcome_label_covers_every_variant` is in the same lib test binary and does not compile without `RecoveryOutcome::CapacityEviction`, so the first run fails to compile. Add the enum variant and its `label()` arm first, then the pure module's tests pass. (2) The production code is as written above. Direct tests were added for every branch the plan's tests left to code reading, in `tests/resume_capacity.rs`: `unschedulable_resume_without_pool_owner_evicts_nothing`, `failed_pool_list_evicts_nothing_then_retries`, `only_unbound_members_means_no_eviction`, `candidate_without_resource_version_is_skipped`, `other_template_member_is_not_evicted`; and in `reconcile.rs` `mod tests`, `seek_capacity_counts_only_effective_evictions` (observes the `capacity_eviction` counter via `test_counts`). The list-failure test needs a new `FakeSandboxStore::arm_list_pool_members_failure(pool_name)` in `store.rs`. Later tasks need no change.
+
 ---
 
 ## Task 8: Pool refill hold

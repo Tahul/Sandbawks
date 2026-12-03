@@ -3,9 +3,11 @@
 //! fakes. Every test uses the compile-time defaults: eviction grace 10s and
 //! schedule deadline 120s.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use chrono::Utc;
+use k8s_openapi::apimachinery::pkg::apis::meta::v1::{OwnerReference, Time};
 use sandbawks_controller::{
     reconcile, FakeRuntimeAdapter, FakeSandboxStore, FakeSandboxTemplateStore,
     FakeSnapshotJobStore, PvcRetentionConfig, ReconcileContext,
@@ -13,7 +15,7 @@ use sandbawks_controller::{
 use sandbawks_types::{
     PersistenceMode, PodStatusSummary, ResourceRequests, Sandbox, SandboxCondition, SandboxPhase,
     SandboxSpec, SandboxStatus, AWAITING_CAPACITY_CONDITION, INSUFFICIENT_CAPACITY_REASON,
-    RESUME_BLOCKED_CONDITION,
+    RESUME_BLOCKED_CONDITION, WARM_POOL_LABEL,
 };
 
 /// An anchor far enough back that every resume deadline has passed.
@@ -562,4 +564,349 @@ async fn promotion_to_running_clears_resume_capacity_state() {
 #[tokio::test(flavor = "current_thread")]
 async fn snapshot_promotion_to_running_clears_resume_capacity_state() {
     assert_promotion_clears_capacity_state(true).await;
+}
+
+/// An unclaimed Running member of warm pool `p` with the given resource
+/// version, age and bound node.
+fn pool_member(name: &str, resource_version: &str, age_secs: i64, node: Option<&str>) -> Sandbox {
+    let mut s = base_sandbox(name);
+    s.metadata.labels = Some(BTreeMap::from([(
+        WARM_POOL_LABEL.to_owned(),
+        "p".to_owned(),
+    )]));
+    s.metadata.resource_version = Some(resource_version.to_owned());
+    s.metadata.creation_timestamp = Some(Time(Utc::now() - chrono::Duration::seconds(age_secs)));
+    s.status = Some(SandboxStatus {
+        phase: SandboxPhase::Running,
+        assigned_node: node.map(str::to_owned),
+        ..SandboxStatus::default()
+    });
+    s
+}
+
+/// A claimed sandbox of pool `p` (the claim keeps the controller owner
+/// reference), resuming with an Unschedulable Pod 30s in: past the eviction
+/// grace, inside the schedule deadline.
+fn claimed_resuming(name: &str) -> Sandbox {
+    let mut s = resuming_filesystem(name, seconds_ago(30));
+    s.metadata.owner_references = Some(vec![OwnerReference {
+        api_version: "sandbawks.dev/v1alpha1".into(),
+        kind: "SandboxWarmPool".into(),
+        name: "p".into(),
+        uid: "pool-uid".into(),
+        controller: Some(true),
+        block_owner_deletion: Some(true),
+    }]);
+    s
+}
+
+/// Design B1-B3: the youngest bound, unclaimed same-pool member is deleted,
+/// and the eviction is recorded.
+#[tokio::test(flavor = "current_thread")]
+async fn unschedulable_claimed_resume_evicts_youngest_bound_pool_member() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-old", "5", 600, Some("node-a")));
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+    store.insert(pool_member("sbx-p-pending", "9", 5, None));
+
+    reconcile(
+        "default",
+        "sbx-claimed",
+        ctx(&store, Arc::new(unschedulable_adapter())),
+    )
+    .await
+    .expect("reconcile succeeds");
+
+    let st = store
+        .peek("sbx-claimed")
+        .expect("present")
+        .status
+        .expect("status");
+    assert_eq!(st.phase, SandboxPhase::Resuming);
+    assert!(st.condition_is_true(AWAITING_CAPACITY_CONDITION));
+    assert_eq!(st.capacity_evicted_member.as_deref(), Some("sbx-p-young"));
+    assert_eq!(
+        *store.deleted.lock().expect("poisoned"),
+        vec!["sbx-p-young".to_owned()]
+    );
+    let evicted = store
+        .peek("sbx-p-young")
+        .expect("present until its Pod is gone");
+    assert!(evicted.metadata.deletion_timestamp.is_some());
+    assert!(store
+        .peek("sbx-p-old")
+        .expect("present")
+        .metadata
+        .deletion_timestamp
+        .is_none());
+}
+
+/// Design B3: while the evicted member is still terminating, no further
+/// eviction runs. Once the garbage collector removes it, the next pass may
+/// evict again.
+#[tokio::test(flavor = "current_thread")]
+async fn one_eviction_at_a_time_until_the_evicted_member_is_gone() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-old", "5", 600, Some("node-a")));
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+    let adapter = Arc::new(unschedulable_adapter());
+
+    reconcile("default", "sbx-claimed", ctx(&store, adapter.clone()))
+        .await
+        .expect("first eviction");
+    reconcile("default", "sbx-claimed", ctx(&store, adapter.clone()))
+        .await
+        .expect("waits");
+    assert_eq!(
+        *store.deleted.lock().expect("poisoned"),
+        vec!["sbx-p-young".to_owned()],
+        "a still-terminating eviction must not trigger another"
+    );
+
+    store.finish_deletion("sbx-p-young");
+    reconcile("default", "sbx-claimed", ctx(&store, adapter))
+        .await
+        .expect("second eviction");
+    assert_eq!(
+        *store.deleted.lock().expect("poisoned"),
+        vec!["sbx-p-young".to_owned(), "sbx-p-old".to_owned()]
+    );
+}
+
+/// Design B3 without bookkeeping: a terminating member blocks eviction even
+/// when this sandbox never recorded `capacityEvictedMember` (another resume's
+/// eviction, or a crash before the record was written).
+#[tokio::test(flavor = "current_thread")]
+async fn terminating_pool_member_blocks_eviction_without_bookkeeping() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    let mut terminating = pool_member("sbx-p-old", "5", 600, Some("node-a"));
+    terminating.metadata.deletion_timestamp = Some(
+        k8s_openapi::apimachinery::pkg::apis::meta::v1::Time(chrono::Utc::now()),
+    );
+    store.insert(terminating);
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+
+    reconcile(
+        "default",
+        "sbx-claimed",
+        ctx(&store, Arc::new(unschedulable_adapter())),
+    )
+    .await
+    .expect("reconcile succeeds");
+
+    assert!(store.deleted.lock().expect("poisoned").is_empty());
+}
+
+/// Design B3 failure injection: the delete succeeds but the bookkeeping
+/// patch fails. The next pass still sees the member terminating and evicts
+/// nothing more.
+#[tokio::test(flavor = "current_thread")]
+async fn failed_bookkeeping_patch_after_eviction_does_not_evict_again() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-pending", "3", 5, None));
+    let adapter = Arc::new(unschedulable_adapter());
+    // First pass: nothing bound to evict, so only `AwaitingCapacity` is
+    // patched. That leaves the eviction's record as the next status patch.
+    reconcile("default", "sbx-claimed", ctx(&store, adapter.clone()))
+        .await
+        .expect("marks AwaitingCapacity");
+
+    store.insert(pool_member("sbx-p-old", "5", 600, Some("node-a")));
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+    store.arm_patch_status_failure("sbx-claimed");
+    assert!(
+        reconcile("default", "sbx-claimed", ctx(&store, adapter.clone()))
+            .await
+            .is_err(),
+        "the failed record surfaces as a reconcile error and a requeue"
+    );
+    assert_eq!(
+        store
+            .peek("sbx-claimed")
+            .expect("present")
+            .status
+            .expect("status")
+            .capacity_evicted_member,
+        None
+    );
+
+    reconcile("default", "sbx-claimed", ctx(&store, adapter))
+        .await
+        .expect("retry pass");
+    assert_eq!(
+        *store.deleted.lock().expect("poisoned"),
+        vec!["sbx-p-young".to_owned()]
+    );
+}
+
+/// Design B3 failure injection: the delete takes effect but its response is
+/// lost. Nothing is recorded, and the next pass still evicts nothing more.
+#[tokio::test(flavor = "current_thread")]
+async fn lost_delete_response_does_not_evict_again() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-old", "5", 600, Some("node-a")));
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+    store.arm_delete_response_lost("sbx-p-young");
+    let adapter = Arc::new(unschedulable_adapter());
+
+    reconcile("default", "sbx-claimed", ctx(&store, adapter.clone()))
+        .await
+        .expect("an unknown delete outcome is retried, not a reconcile error");
+    reconcile("default", "sbx-claimed", ctx(&store, adapter))
+        .await
+        .expect("retry pass");
+
+    assert_eq!(
+        *store.deleted.lock().expect("poisoned"),
+        vec!["sbx-p-young".to_owned()]
+    );
+}
+
+/// Design B2: a member claimed between the list and the delete makes the
+/// delete fail with 409. Nothing is deleted or recorded.
+#[tokio::test(flavor = "current_thread")]
+async fn eviction_skips_a_member_claimed_meanwhile() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+    store.arm_delete_conflict("sbx-p-young");
+
+    reconcile(
+        "default",
+        "sbx-claimed",
+        ctx(&store, Arc::new(unschedulable_adapter())),
+    )
+    .await
+    .expect("a lost race is not a reconcile error");
+
+    let st = store
+        .peek("sbx-claimed")
+        .expect("present")
+        .status
+        .expect("status");
+    assert!(st.condition_is_true(AWAITING_CAPACITY_CONDITION));
+    assert_eq!(st.capacity_evicted_member, None);
+    assert!(store.peek("sbx-p-young").is_some());
+}
+
+/// The pool's members are never touched when the resuming sandbox has no
+/// warm-pool controller owner (a sandbox created directly, not claimed).
+#[tokio::test(flavor = "current_thread")]
+async fn unschedulable_resume_without_pool_owner_evicts_nothing() {
+    let store = FakeSandboxStore::new();
+    store.insert(resuming_filesystem("sbx-direct", seconds_ago(30)));
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+
+    reconcile(
+        "default",
+        "sbx-direct",
+        ctx(&store, Arc::new(unschedulable_adapter())),
+    )
+    .await
+    .expect("reconcile succeeds");
+
+    let st = store
+        .peek("sbx-direct")
+        .expect("present")
+        .status
+        .expect("status");
+    assert!(st.condition_is_true(AWAITING_CAPACITY_CONDITION));
+    assert_eq!(st.capacity_evicted_member, None);
+    assert!(store.deleted.lock().expect("poisoned").is_empty());
+}
+
+/// An unreadable pool is never evicted from: the list error is retried on the
+/// next requeue, and a later pass evicts normally.
+#[tokio::test(flavor = "current_thread")]
+async fn failed_pool_list_evicts_nothing_then_retries() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+    store.arm_list_pool_members_failure("p");
+    let adapter = Arc::new(unschedulable_adapter());
+
+    reconcile("default", "sbx-claimed", ctx(&store, adapter.clone()))
+        .await
+        .expect("a list failure is not a reconcile error");
+    assert!(store.deleted.lock().expect("poisoned").is_empty());
+
+    reconcile("default", "sbx-claimed", ctx(&store, adapter))
+        .await
+        .expect("retry pass");
+    assert_eq!(
+        *store.deleted.lock().expect("poisoned"),
+        vec!["sbx-p-young".to_owned()]
+    );
+}
+
+/// Only unbound members exist: deleting one frees nothing, so nothing is
+/// deleted and the sandbox just keeps waiting.
+#[tokio::test(flavor = "current_thread")]
+async fn only_unbound_members_means_no_eviction() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-pending", "9", 5, None));
+
+    reconcile(
+        "default",
+        "sbx-claimed",
+        ctx(&store, Arc::new(unschedulable_adapter())),
+    )
+    .await
+    .expect("reconcile succeeds");
+
+    let st = store
+        .peek("sbx-claimed")
+        .expect("present")
+        .status
+        .expect("status");
+    assert!(st.condition_is_true(AWAITING_CAPACITY_CONDITION));
+    assert!(store.deleted.lock().expect("poisoned").is_empty());
+}
+
+/// A listed member with no resourceVersion can't be deleted with a
+/// precondition, so it is skipped rather than deleted unconditionally.
+#[tokio::test(flavor = "current_thread")]
+async fn candidate_without_resource_version_is_skipped() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    let mut member = pool_member("sbx-p-young", "7", 60, Some("node-a"));
+    member.metadata.resource_version = None;
+    store.insert(member);
+
+    reconcile(
+        "default",
+        "sbx-claimed",
+        ctx(&store, Arc::new(unschedulable_adapter())),
+    )
+    .await
+    .expect("reconcile succeeds");
+
+    assert!(store.deleted.lock().expect("poisoned").is_empty());
+}
+
+/// Design B3 vs B2: the eviction is also refused when a member of a different
+/// template is the only bound one (template mismatch is never evicted).
+#[tokio::test(flavor = "current_thread")]
+async fn other_template_member_is_not_evicted() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    let mut member = pool_member("sbx-p-young", "7", 60, Some("node-a"));
+    member.spec.template_ref = "different".into();
+    store.insert(member);
+
+    reconcile(
+        "default",
+        "sbx-claimed",
+        ctx(&store, Arc::new(unschedulable_adapter())),
+    )
+    .await
+    .expect("reconcile succeeds");
+
+    assert!(store.deleted.lock().expect("poisoned").is_empty());
 }

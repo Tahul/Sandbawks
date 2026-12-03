@@ -411,6 +411,9 @@ pub struct FakeSandboxStore {
     /// Names whose next `patch_status` fails. Armed via
     /// [`FakeSandboxStore::arm_patch_status_failure`].
     patch_status_failures: Arc<Mutex<HashSet<String>>>,
+    /// Pool names whose next `list_pool_members` fails. Armed via
+    /// [`FakeSandboxStore::arm_list_pool_members_failure`].
+    list_pool_failures: Arc<Mutex<HashSet<String>>>,
 }
 
 impl FakeSandboxStore {
@@ -466,6 +469,15 @@ impl FakeSandboxStore {
             .lock()
             .expect("poisoned")
             .insert(name.to_owned());
+    }
+
+    /// Make the next `list_pool_members` of `pool_name` fail with a transport
+    /// error.
+    pub fn arm_list_pool_members_failure(&self, pool_name: &str) {
+        self.list_pool_failures
+            .lock()
+            .expect("poisoned")
+            .insert(pool_name.to_owned());
     }
 
     /// Finish a foreground deletion started by `delete_if_unchanged`: the
@@ -543,6 +555,14 @@ impl SandboxStore for FakeSandboxStore {
             .lock()
             .expect("poisoned")
             .push(namespace.to_owned());
+        if self
+            .list_pool_failures
+            .lock()
+            .expect("poisoned")
+            .remove(pool_name)
+        {
+            return Err(synthetic_transport_error("list_pool_members failure"));
+        }
         // Mirror the label selector the kube impl applies.
         Ok(self
             .inner
