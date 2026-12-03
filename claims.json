@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "a4d69e7531c9f608da48e34263557339322f39973e2e7866e6cf758bcc357560"
   },
-  "next_evidence_seq": 862,
+  "next_evidence_seq": 863,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "9761e75afa15eda3e65049853fa8b9125b50c4ce924ff547b6bec87a21213327"
+    "mac": "b82bdb9ea6c99b858065c1601408ac55a82a6d9bc904c4c157b962511a2c191b"
   },
   "claims": [
     {
@@ -43809,7 +43809,7 @@
     },
     {
       "id": "CLM-0580",
-      "statement": "The change modifies only markdown files: no file under crates/, deploy/ or other non-.md path differs from origin/milestone/81-resume-capacity",
+      "statement": "The change modifies only markdown documentation plus the claims.json audit ledger; no Rust, CRD, Helm or other runtime/deploy file changes",
       "kind": "constraint",
       "level": "artifact",
       "integrity_level": 2,
@@ -43838,6 +43838,18 @@
             "by": "server",
             "mac": "858b4759c7894cb87c38aaf92accd8cdd7f70a109aaedd169731ed3b13f6dc7a"
           }
+        },
+        {
+          "id": "EVD-0862",
+          "kind": "log",
+          "locator": "git diff --name-only origin/milestone/81-resume-capacity...HEAD (HEAD 62bd993); same piped through grep -vE '\\.md$|^claims\\.json$'",
+          "summary": "Six files changed: five .md (two changelog, plan, spec, site events.md) plus claims.json. Filtering out .md and claims.json leaves nothing, and git diff --stat for crates, deploy, Cargo.toml and Cargo.lock is empty.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T18:59:29.733154800Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d1a073155f3100f73692693ff8ea4a27d590fd62f2e631e8122de2bd391750b"
+          }
         }
       ],
       "verdicts": [
@@ -43853,13 +43865,26 @@
             "by": "server",
             "mac": "dba1848571d503d017391c629b0de370fc5f21ff099be6d6a7304c4ff1620da8"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited against the final file list at 62bd993: only five markdown files plus claims.json differ; no Rust, CRD, Helm or deploy file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0862"
+          ],
+          "recorded_at": "2026-12-03T18:59:33.189577550Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c01c24bc3f08e349f8b053ba9abde48f2fd8be59b2d3e0c1a54f1ad8b6dc26f"
+          }
         }
       ],
       "created_at": "2026-12-03T18:54:52.144316399Z",
-      "updated_at": "2026-12-03T18:56:26.926470443Z",
+      "updated_at": "2026-12-03T18:59:33.189577550Z",
       "seal": {
         "by": "server",
-        "mac": "122a0ee3f9009829529dd6dbf4bc575c4d2dcf12eff2c04948fd1863b1589852"
+        "mac": "549ca3ca299df53bbf9ae36cc61c2dcdc3672638ad8e0cb63a41f6af5a3c7aae"
       }
     },
     {
