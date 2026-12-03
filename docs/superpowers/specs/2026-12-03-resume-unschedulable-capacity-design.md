@@ -194,8 +194,10 @@ on promotion, and on re-park.
   so a fresh `/connect` that passes the A5 gate can't start a resume while the
   old Pod still exists.
 - Node match in B1 is approximated without reading Nodes: the member has an
-  assigned node and the resuming sandbox's `nodeSelector` is a subset of the
-  member's. Same pool and template makes this exact in practice.
+  assigned node and the resuming sandbox's **effective** `nodeSelector` is a
+  subset of the member's effective one. Effective means the Pod's selector: a
+  Sandbox with no `nodeSelector` inherits the template's, and warm-pool members
+  carry none of their own. Same pool and template makes this exact in practice.
 
 ## Testing
 

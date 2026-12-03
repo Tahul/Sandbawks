@@ -20,3 +20,14 @@ Date: 2026-12-03T15:42:54Z
 - `FakeSandboxStore::arm_list_pool_members_failure` for the list-failure test.
 
 The epic-level entry is owned by Task 10.
+
+## Review follow-up (PR #100)
+
+- Selection compares effective `nodeSelector`s (template inheritance
+  resolved with the same rule `resolve_pod_inputs` uses), so a resume that
+  names the template's selector matches inheriting pool members, and an
+  inheriting resume is constrained. `seek_capacity` reads the template; a
+  missing or unreadable one evicts nothing.
+- The counter and the Event are recorded right after the successful delete,
+  before the informational `capacityEvictedMember` patch, so a failing patch
+  cannot lose them.

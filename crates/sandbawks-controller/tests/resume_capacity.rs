@@ -62,11 +62,20 @@ fn base_sandbox(name: &str) -> Sandbox {
 /// Build the `Arc<ReconcileContext>` that `reconcile` expects. The store is
 /// cloned, and clones share state, so the test can still `peek` it.
 fn ctx(store: &FakeSandboxStore, adapter: Arc<FakeRuntimeAdapter>) -> Arc<ReconcileContext> {
+    ctx_with_templates(store, adapter, FakeSandboxTemplateStore::new())
+}
+
+/// Like [`ctx`], with a caller-supplied template store.
+fn ctx_with_templates(
+    store: &FakeSandboxStore,
+    adapter: Arc<FakeRuntimeAdapter>,
+    templates: FakeSandboxTemplateStore,
+) -> Arc<ReconcileContext> {
     Arc::new(ReconcileContext {
         store: Arc::new(store.clone()),
         adapter,
         snapshot_jobs: Arc::new(FakeSnapshotJobStore::new()),
-        templates: Arc::new(FakeSandboxTemplateStore::new()),
+        templates: Arc::new(templates),
         client: None,
         pvc_retention: PvcRetentionConfig::default(),
         usage_sink: Arc::new(sandbawks_controller::usage::NoopUsageSink),
@@ -718,8 +727,9 @@ async fn failed_bookkeeping_patch_after_eviction_does_not_evict_again() {
     store.insert(pool_member("sbx-p-old", "5", 600, Some("node-a")));
     store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
     store.arm_patch_status_failure("sbx-claimed");
+    let (failing_ctx, failing_events) = ctx_with_event_capture(&store, adapter.clone());
     assert!(
-        reconcile("default", "sbx-claimed", ctx(&store, adapter.clone()))
+        reconcile("default", "sbx-claimed", failing_ctx)
             .await
             .is_err(),
         "the failed record surfaces as a reconcile error and a requeue"
@@ -734,13 +744,20 @@ async fn failed_bookkeeping_patch_after_eviction_does_not_evict_again() {
         None
     );
 
-    reconcile("default", "sbx-claimed", ctx(&store, adapter))
+    let (retry_ctx, retry_events) = ctx_with_event_capture(&store, adapter);
+    reconcile("default", "sbx-claimed", retry_ctx)
         .await
         .expect("retry pass");
     assert_eq!(
         *store.deleted.lock().expect("poisoned"),
         vec!["sbx-p-young".to_owned()]
     );
+    // The delete took effect on the failing pass, so that pass emits the one
+    // Event even though its bookkeeping patch failed; the retry adds none.
+    let events = events_with_reason(&failing_events, "CapacityEviction");
+    assert_eq!(events.len(), 1, "Event for the effective eviction");
+    assert!(events[0].contains("sbx-p-young"), "{}", events[0]);
+    assert!(events_with_reason(&retry_events, "CapacityEviction").is_empty());
 }
 
 /// Design B3 failure injection: the delete takes effect but its response is
@@ -1015,4 +1032,129 @@ async fn conflict_and_no_candidate_passes_emit_no_capacity_eviction_event() {
         .await
         .expect("no-candidate pass");
     assert!(events_with_reason(&seen, "CapacityEviction").is_empty());
+}
+
+/// A template `tpl` whose `nodeSelector` is `pool=gpu`. Pool members carry no
+/// selector of their own, so their Pods inherit it.
+fn gpu_template_store() -> FakeSandboxTemplateStore {
+    use sandbawks_types::{SandboxTemplate, SandboxTemplateSpec};
+    let templates = FakeSandboxTemplateStore::strict();
+    templates.insert(SandboxTemplate::new(
+        "tpl",
+        SandboxTemplateSpec {
+            image: "ghcr.io/example.com/workload:latest".into(),
+            default_runtime_class: String::new(),
+            default_resources: ResourceRequests {
+                cpu: "1".parse().expect("valid cpu"),
+                memory: "1Gi".parse().expect("valid memory"),
+                ephemeral_storage: None,
+            },
+            envd_image: None,
+            default_timeout_seconds: 60,
+            network_policy: None,
+            tolerations: None,
+            node_selector: Some(BTreeMap::from([("pool".to_owned(), "gpu".to_owned())])),
+            security_context: None,
+            container_security_context: None,
+            volumes: None,
+            services: None,
+            default_user: None,
+            persistence_mode: None,
+            volume_claim_templates: None,
+            volume_claim_templates_policy: None,
+        },
+    ));
+    templates
+}
+
+/// Run one reconcile of a claimed, resuming sandbox against one bound pool
+/// member, with the `pool=gpu` template. `resume_selector` and
+/// `member_selector` are the stored `spec.nodeSelector` overrides. Returns the
+/// names `delete_if_unchanged` was called with.
+async fn evict_with_selectors(
+    resume_selector: Option<BTreeMap<String, String>>,
+    member_selector: Option<BTreeMap<String, String>>,
+) -> Vec<String> {
+    let store = FakeSandboxStore::new();
+    let mut resuming = claimed_resuming("sbx-claimed");
+    resuming.spec.node_selector = resume_selector;
+    store.insert(resuming);
+    let mut member = pool_member("sbx-p-young", "7", 60, Some("node-a"));
+    member.spec.node_selector = member_selector;
+    store.insert(member);
+    reconcile(
+        "default",
+        "sbx-claimed",
+        ctx_with_templates(
+            &store,
+            Arc::new(unschedulable_adapter()),
+            gpu_template_store(),
+        ),
+    )
+    .await
+    .expect("reconcile succeeds");
+    let deleted = store.deleted.lock().expect("poisoned").clone();
+    deleted
+}
+
+fn selector(pool: &str) -> Option<BTreeMap<String, String>> {
+    Some(BTreeMap::from([("pool".to_owned(), pool.to_owned())]))
+}
+
+/// A resume that explicitly selects the template's own selector still matches
+/// members, whose Pods inherited that selector.
+#[tokio::test(flavor = "current_thread")]
+async fn explicit_resume_selector_matching_the_template_evicts_inheriting_member() {
+    assert_eq!(
+        evict_with_selectors(selector("gpu"), None).await,
+        vec!["sbx-p-young".to_owned()]
+    );
+}
+
+/// A resume inheriting the template's restrictive selector is constrained: a
+/// member whose Pod opted out of it (explicit empty selector) is not evicted.
+#[tokio::test(flavor = "current_thread")]
+async fn inheriting_resume_is_constrained_by_the_template_selector() {
+    assert!(evict_with_selectors(None, Some(BTreeMap::new()))
+        .await
+        .is_empty());
+}
+
+/// Effective selectors that differ do not match, even though the stored
+/// member selector is absent.
+#[tokio::test(flavor = "current_thread")]
+async fn differing_effective_selectors_do_not_evict() {
+    assert!(evict_with_selectors(selector("cpu"), None).await.is_empty());
+}
+
+/// Two inheriting sandboxes share the template's selector and match.
+#[tokio::test(flavor = "current_thread")]
+async fn both_inheriting_the_template_selector_evicts() {
+    assert_eq!(
+        evict_with_selectors(None, None).await,
+        vec!["sbx-p-young".to_owned()]
+    );
+}
+
+/// Without a readable template the selectors can't be resolved, so nothing is
+/// evicted.
+#[tokio::test(flavor = "current_thread")]
+async fn missing_template_evicts_nothing() {
+    let store = FakeSandboxStore::new();
+    store.insert(claimed_resuming("sbx-claimed"));
+    store.insert(pool_member("sbx-p-young", "7", 60, Some("node-a")));
+
+    reconcile(
+        "default",
+        "sbx-claimed",
+        ctx_with_templates(
+            &store,
+            Arc::new(unschedulable_adapter()),
+            FakeSandboxTemplateStore::strict(),
+        ),
+    )
+    .await
+    .expect("reconcile succeeds");
+
+    assert!(store.deleted.lock().expect("poisoned").is_empty());
 }
