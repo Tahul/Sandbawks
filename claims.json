@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "a5de24beb99038798745896287c4ac97f52237445643145bec4a89a52cb6287f"
   },
-  "next_evidence_seq": 798,
+  "next_evidence_seq": 800,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "38463c26fc92325426ffe31029873bd50805c0d32e55dd19bf66d86b5b7b0824"
+    "mac": "d7b0daf08cbbc1f74471b44b0b4e0e33c3247185a701944a1f3131df708be5dc"
   },
   "claims": [
     {
@@ -39214,6 +39214,28 @@
             "by": "server",
             "mac": "50d83515c25e45bcb27a323a6bec6787725c2257e61072a1249e9f43b595edf0"
           }
+        },
+        {
+          "id": "EVD-0798",
+          "kind": "test",
+          "locator": "crates/sandbawks-controller/src/capacity_eviction.rs:44-111; reconcile.rs:2292-2410 seek_capacity; pod_adapter.rs:3207; cargo test -p sandbawks-controller --test resume_capacity (32 passed); --lib capacity_eviction (7 passed)",
+          "summary": "Independent read at a22a748: is_eviction_candidate checks pool label, no claimed-at annotation, no deletionTimestamp, same template_ref, name present and != resuming; eviction_candidates_best_first adds status.assignedNode is_some. seek_capacity reads the resume Pod's selector via adapter.pod_node_selector (real impl does pods.get_opt and spec.node_selector; template is not consulted), returns without evicting on missing podRef, None, or Err; for each candidate it reads that member's Pod selector, skips on missing podRef/None/Err, and picks the first where node_selector_satisfied (wanted subset of has). Tests (run by me, all green): template_change_after_resume_pod_creation_does_not_evict_a_cpu_member, member_pod_selector_superset_of_the_resume_pods_evicts, unconstrained_resume_pod_evicts_any_bound_member, unreadable_resume_pod_evicts_nothing (missing and read-error), candidate_with_unreadable_pod_is_skipped_for_the_next (404 Pod and no podRef), plus unit tests for each exclusion. Minor gap: a candidate-only read error (Err) is not tested separately from the resume-Pod error, but the code path is a plain skip.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2330,
+                "end": 2410
+              },
+              "commit": "a22a748b49375beb5f469b56e057e3a5b16dae0b"
+            }
+          },
+          "recorded_at": "2026-12-03T16:15:05.159348951Z",
+          "seal": {
+            "by": "server",
+            "mac": "54771f02998173580f04d988eddbe6a542f4625639f271e32a4cf0bde2983856"
+          }
         }
       ],
       "verdicts": [
@@ -39242,13 +39264,27 @@
             "by": "server",
             "mac": "ea38dc4309ce78be022b8aa169c2be00335aecc551a9871a73c409214074bcca"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Code and tests I ran at a22a748 match every clause: filter criteria, assignedNode requirement, selectors read from actual Pods via pod_node_selector (template not consulted), unreadable candidate skipped, unreadable resume Pod evicts nothing.",
+          "auditor": "claude-sonnet-5-5-auditor",
+          "evidence_ids": [
+            "EVD-0798",
+            "EVD-0793"
+          ],
+          "recorded_at": "2026-12-03T16:15:09.620051770Z",
+          "seal": {
+            "by": "server",
+            "mac": "c7ac113b7c027e2d4f6cd3dec12707298cea536f00cc3f1999e877f676f73fc9"
+          }
         }
       ],
       "created_at": "2026-12-03T15:56:53.102122215Z",
-      "updated_at": "2026-12-03T16:13:11.534919248Z",
+      "updated_at": "2026-12-03T16:15:09.620051770Z",
       "seal": {
         "by": "server",
-        "mac": "2fd74962b981cec9af693cf6da9ee46f8d4a8db7aeb4d7f839569055eed4bdee"
+        "mac": "81bfb83668a6fbae0cbdc5ba84723050eb9ca6e20f6b2687f8f64c3fcacba4b5"
       }
     },
     {
@@ -39767,6 +39803,28 @@
             "by": "server",
             "mac": "da763e97befcc727b58d18311437dae7748e6b6c8d613af1c9e8b82bfc2436d3"
           }
+        },
+        {
+          "id": "EVD-0799",
+          "kind": "test",
+          "locator": "reconcile.rs:2412-2470 seek_capacity delete match; store.rs:394-401 and 615-; cargo test -p sandbawks-controller --lib seek_capacity (3 passed); --test sandbox_store_kube delete_if_unchanged (2 passed)",
+          "summary": "Independent read at a22a748: record_recovery(CapacityEviction) appears only in the Ok(DeleteOutcome::Deleted) arm, before the capacityEvictedMember patch (which uses ? afterwards), so a failing patch still leaves the count. AlreadyGone, Err(Conflict) and Err(other, including transport errors for a lost response) arms do not count; early returns (no candidate, terminating member) never reach it. KubeSandboxStore maps 200 to Deleted, 404 to AlreadyGone, 409 to Conflict, others to Kube error (test delete_if_unchanged_maps_apiserver_statuses). Fake store models lost response as a delete that takes effect but returns Err(Kube); the retry then sees a terminating member and returns early. Ran the three seek_capacity tests: 409 pass +0 then +1 on success; patch-failure +1 once, retry still +1; 404 and lost response +0 on both passes. All green.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2412,
+                "end": 2470
+              },
+              "commit": "a22a748b49375beb5f469b56e057e3a5b16dae0b"
+            }
+          },
+          "recorded_at": "2026-12-03T16:15:05.209508862Z",
+          "seal": {
+            "by": "server",
+            "mac": "305136915ba722f1a59031a70bf9336ad2ac9764ebd4ad20fc63ee700203a854"
+          }
         }
       ],
       "verdicts": [
@@ -39795,13 +39853,27 @@
             "by": "server",
             "mac": "3536926c939a78777c6632f35f1a0c69c4a2adbfde7e0fcbc36689ea755bb7a7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The counter call sits only in the DeleteOutcome::Deleted arm ahead of the fallible patch; 404, 409, other errors (lost response) and early returns never count; tests I ran confirm each case and the kube store status mapping.",
+          "auditor": "claude-sonnet-5-5-auditor",
+          "evidence_ids": [
+            "EVD-0799",
+            "EVD-0796"
+          ],
+          "recorded_at": "2026-12-03T16:15:09.649921086Z",
+          "seal": {
+            "by": "server",
+            "mac": "c63af2a4929ea0e1f9ebc2d38e0ac3b921d9597c2926aab6ca40e9de9fcaecea"
+          }
         }
       ],
       "created_at": "2026-12-03T15:56:53.102122215Z",
-      "updated_at": "2026-12-03T16:13:11.713118310Z",
+      "updated_at": "2026-12-03T16:15:09.649921086Z",
       "seal": {
         "by": "server",
-        "mac": "8f5acf656f0672f23a4e0d8b48fd51ad8775f71179ac79d7f29e1de84393c584"
+        "mac": "f5ddf90521a0bc1b9e47b6771dff91d81de9da775cae15bf6df951bb92757c68"
       }
     },
     {
