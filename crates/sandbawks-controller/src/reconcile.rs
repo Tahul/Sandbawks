@@ -2886,7 +2886,13 @@ fn termination_cause_to_failure(
             memory_limit: Some(limit),
         } => (
             FailureReason::PodEvicted,
-            format!("sandbox exceeded its {limit} memory budget while {phase} (OOMKilled)"),
+            // The kubelet reports `OOMKilled` both when the container hit its own
+            // limit and when the node ran short and the kernel picked it (likely
+            // for a sandbox using more than it requested), so don't claim which.
+            format!(
+                "sandbox was OOMKilled while {phase} (memory limit {limit}): it reached its \
+                 limit, or the node ran short of memory"
+            ),
         ),
         PodTerminationCause::OomKilled { memory_limit: None } => (
             FailureReason::PodEvicted,
@@ -3630,6 +3636,15 @@ async fn resolve_pod_inputs<'s>(
     // it opts into `filesystem`.
     effective_persistence
         .validate_for_runtime_class(effective.spec.runtime_class_name.as_deref())?;
+
+    // Guardrail: limits apart from requests (`cpuLimit` / `memoryLimit`) only
+    // where they hold up, and never below their request. Same edge and reason
+    // as the guards around it: the gateway admits API creates, this catches
+    // hand-applied CRs and warm-pool members.
+    effective.spec.resources.validate_limits(
+        effective.spec.runtime_class_name.as_deref(),
+        effective_persistence,
+    )?;
 
     // Guardrail (issue #61): `privileged` and non-default capability adds are
     // Kata-only. Checked here for the same reason as the persistence guard
@@ -4936,6 +4951,8 @@ mod tests {
                     cpu: "1".parse().expect("valid cpu"),
                     memory: "1Gi".parse().expect("valid memory"),
                     ephemeral_storage: None,
+                    cpu_limit: None,
+                    memory_limit: None,
                 },
                 timeout_seconds,
                 auto_pause,
@@ -5304,6 +5321,8 @@ mod tests {
             cpu: "2".parse().expect("valid cpu"),
             memory: "2Gi".parse().expect("valid memory"),
             ephemeral_storage: None,
+            cpu_limit: None,
+            memory_limit: None,
         };
         sb.metadata.annotations = Some(BTreeMap::from([(
             sandbawks_types::API_KEY_NAME_ANNOTATION.to_owned(),
@@ -7171,6 +7190,8 @@ mod tests {
                         cpu: "1".parse().expect("valid cpu"),
                         memory: "1Gi".parse().expect("valid memory"),
                         ephemeral_storage: None,
+                        cpu_limit: None,
+                        memory_limit: None,
                     },
                     envd_image: None,
                     default_timeout_seconds: 60,
@@ -7290,6 +7311,8 @@ mod tests {
                         cpu: "1".parse().expect("valid cpu"),
                         memory: "1Gi".parse().expect("valid memory"),
                         ephemeral_storage: None,
+                        cpu_limit: None,
+                        memory_limit: None,
                     },
                     envd_image: None,
                     default_timeout_seconds: 60,
@@ -7402,6 +7425,8 @@ mod tests {
                         cpu: "1".parse().expect("valid cpu"),
                         memory: "1Gi".parse().expect("valid memory"),
                         ephemeral_storage: None,
+                        cpu_limit: None,
+                        memory_limit: None,
                     },
                     envd_image: None,
                     default_timeout_seconds: 60,
@@ -7514,6 +7539,8 @@ mod tests {
                         cpu: "1".parse().expect("valid cpu"),
                         memory: "1Gi".parse().expect("valid memory"),
                         ephemeral_storage: None,
+                        cpu_limit: None,
+                        memory_limit: None,
                     },
                     envd_image: None,
                     default_timeout_seconds: 60,
@@ -7613,6 +7640,8 @@ mod tests {
                         cpu: "1".parse().expect("valid cpu"),
                         memory: "1Gi".parse().expect("valid memory"),
                         ephemeral_storage: None,
+                        cpu_limit: None,
+                        memory_limit: None,
                     },
                     envd_image: None,
                     default_timeout_seconds: 60,
@@ -7719,6 +7748,8 @@ mod tests {
                         cpu: "1".parse().expect("valid cpu"),
                         memory: "1Gi".parse().expect("valid memory"),
                         ephemeral_storage: None,
+                        cpu_limit: None,
+                        memory_limit: None,
                     },
                     envd_image: None,
                     default_timeout_seconds: 60,
@@ -7853,6 +7884,8 @@ mod tests {
                         cpu: "1".parse().expect("valid cpu"),
                         memory: "1Gi".parse().expect("valid memory"),
                         ephemeral_storage: None,
+                        cpu_limit: None,
+                        memory_limit: None,
                     },
                     envd_image: None,
                     default_timeout_seconds: 60,
